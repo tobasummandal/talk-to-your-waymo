@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+.pytest_cache/
+
+# X-CPS share overlay and run outputs (see docs/REPO_NOTES.md §5)
+build/
+outputs/
+
+# Secrets
+.env
+
+# Local tooling
+.claude/settings.local.json
+.DS_Store

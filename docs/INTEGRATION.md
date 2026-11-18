@@ -1,0 +1,251 @@
+# Integration plan: conversation layer around an unmodified X-CPS
+
+X-CPS stays an unmodified, pinned dependency at `external/xcps-shared`
+(`6d4e683b93ebade4c7dfacb6bbaffd6ea043ceb3`). Everything below lives in this repo. File and
+function names refer to the pinned commit, relative to `external/xcps-shared/`; see
+`docs/REPO_NOTES.md` for what each one does. Tags: **[confirmed from code]** = the named seam
+exists with the stated signature/behaviour; **[inferred]** = a design judgement about how it will
+behave once built.
+
+## 0. Ground rules and the seams we rely on
+
+| Seam | Where | Why it matters |
+|---|---|---|
+| `LLMClient` protocol: one method `complete(messages, *, model, temperature, max_tokens) -> str` | `src/xcps/explain/llm/client.py` | Every X-CPS LLM call goes through an injected client, so we can pass our own client to add style directives, conversation memory, streaming, timing and logging without touching X-CPS [confirmed from code]. |
+| `Question(id, text, category, subcategory, time_s, prompt_revision, agent_id)` | `src/xcps/explain/question.py` | `agent_id` forces grounding to a specific road user (`question_grounding` → `ground_agent`), so our memory can resolve "that car" and hand X-CPS a fully resolved question [confirmed from code]. |
+| `explain_xcps(ctx, q, llm, cfg, recorded, *, classification, key_info, models, edited)` | `src/xcps/explain/methods/xcps.py` | Accepts a precomputed `Classification` and `KeyInfo`, so we can classify with our own (single, faster) call and skip X-CPS's two query calls [confirmed from code]. |
+| `SceneContext` protocol and `open_context(scene_dir, mode, outputs_dir)` | `src/xcps/explain/context.py` | All answers read the scene through this protocol, so we can supply our own context implementation (live/stitched) [confirmed from code]. |
+| `DefaultModels` with a per-(context, frame, settings) attribution cache | `src/xcps/explain/methods/xcps.py` | We can subclass it to time and pre-compute attributions [confirmed from code]. |
+| `ExplanationResult.evidence`, `evidence_minimal`, `prompt`, `messages`, `meta` | `src/xcps/explain/result.py` | Everything needed for grounding chips and the console inspector is already returned [confirmed from code]. |
+| `XCPS_SHARE_ROOT` | `src/xcps/paths.py` `share_root` | Lets us run X-CPS against a share overlay in our repo so no output lands in the submodule [confirmed from code]. |
+
+**Import strategy** [inferred]: add `external/xcps-shared/src` to `PYTHONPATH` (or a `.pth` file in
+our venv); install dependencies from `external/xcps-shared/requirements/core.txt`; create
+`build/xcps-share/` with symlinks `data`, `checkpoints`, `configs`, `prompts`, `results` → the
+submodule's folders plus a real `outputs/`; export `XCPS_SHARE_ROOT=build/xcps-share`. Never run
+`pip install -e` on the submodule (it writes `src/xcps.egg-info/` there).
+
+Planned layout of our package (not built yet; the mocks are the current deliverable):
+
+```
+xcps_conversation/
+  drive.py        # DriveSequence: global clock over one or more scenes
+  live_context.py # LiveSceneContext: SceneContext over a growing frame range
+  memory.py       # ConversationMemory: turns, entities, coreference
+  emotion.py      # EmotionEstimator + override
+  driving_ctx.py  # DrivingContextDetector: events from tracks
+  styled_llm.py   # StyledClient(LLMClient): style + memory + streaming + timing
+  fast_path.py    # provisional answers from scene data, no LLM
+  answer.py       # orchestration: ack → provisional → full → staleness check
+  proactive.py    # event → unprompted explanation
+  grounding.py    # evidence → citation chips with frame links
+```
+
+---
+
+## 1. Conversation memory
+
+**Goal.** Follow-ups such as "why did it do that again?" or "is that the same car?" resolve to the
+right road user, ego action and moment.
+
+**How, without modifying X-CPS.**
+
+1. `memory.py` keeps a list of turns: global time asked, segment + local frame, question text, our
+   classification, the resolved `agent_id`, the ego action explained, the answer summary, and the
+   evidence chips. It also keeps an entity table: `agent_id` → descriptions used so far ("the car
+   crossing ahead", "the blue car"), first/last time mentioned, last relative position.
+2. Before calling X-CPS, a resolver rewrites the follow-up into a self-contained question and sets
+   `Question.agent_id` and `time_s`:
+   - pronouns/definite references ("it", "that car", "the same car") → most recent salient entity
+     (recency + event salience);
+   - "again" / "that" for an action → the last explained ego action and its frame;
+   - "the same car?" → compare `agent_id` of the current candidate (from
+     `src/xcps/explain/query/spatial.py` `agent_features` at the current frame) with the remembered
+     one; the answer is a fact from the track ids, so it needs no LLM.
+3. The resolved `Question` goes into `explain_xcps(..., classification=..., key_info=...)`; with
+   `agent_id` set, `question_grounding` calls `ground_agent` instead of re-parsing words
+   [confirmed from code].
+4. A compact memory summary (last 3 turns, entity table) is added as an extra system message by
+   `StyledClient` (§2), so the answer can say "the same car as before".
+
+**Needs a workaround?** No for resolution. **Partly** for wording: X-CPS templates have a single
+`{user_query}` slot and no history slot (`prompts/type_c_why_action_prompt_template.txt`)
+[confirmed from code]. Workaround: the extra system message from `StyledClient` (C/D/E prompts are
+sent as one user message, so a leading system message is additive; for A/B the client merges it
+with X-CPS's own system message) [inferred].
+
+## 2. Emotion detection and adaptation
+
+**Detection** (`emotion.py`), fully ours:
+
+- Input: the question text (and, later, optional voice prosody). Output: `{state: calm | curious |
+  anxious | confused, confidence, reason}`.
+- v0: lexical rules (exclamation and repeated "?", safety words "hit", "crash", "safe", "scared",
+  "too close"; curiosity cues "how does", "what data", "planner", "why exactly"; confusion cues
+  "I don't get", "what does that mean", "huh", repeated question); confidence from rule agreement;
+  the reason names the matched cues.
+- v1: the same labels from a small classifier or one cheap LLM call that also classifies the
+  question category (replacing X-CPS's `classify` + `extract_key_info` calls, which we then pass in
+  through `classification=`/`key_info=`) [inferred].
+- Override: the passenger can pin a state; a pinned state wins over the estimate until cleared.
+  Overrides are logged as labels for evaluating the estimator.
+
+**Adaptation**: `StyledClient` (implements `LLMClient`, wraps `OpenAIClient` from
+`src/xcps/explain/llm/client.py`) prepends a style directive:
+
+| State | Directive |
+|---|---|
+| anxious | ≤ 2 short sentences, lead with the current safety fact (gap, speed, closing rate), no jargon, no speculation |
+| curious | full X-CPS structure: planner decision, predictor forecast, sensor evidence, top features and scores |
+| confused | plain words, one analogy, no numbers beyond one key distance/speed, define any term used |
+| calm | X-CPS default, trimmed to ~3 sentences |
+
+Safety constraint: style may change tone and length, never the facts; anxious answers must not
+claim safety the evidence does not support (e.g. the planner ignoring a red light is stated, not
+hidden).
+
+**Needs a workaround?** **Yes, for answer format.** X-CPS's C/D/E templates hard-code a
+3-paragraph, numbers-heavy structure ("Generate a natural 3-paragraph explanation following this
+EXACT structure", `prompts/type_c_why_action_prompt_template.txt`) [confirmed from code]; a system
+directive asking for one sentence fights that instruction. Least invasive options, in order:
+
+1. **Reimplement the last stage only** (recommended): call X-CPS's evidence builders directly and
+   render our own templates from the same compact evidence. For C: `cd_evidence(...)` and
+   `minimal_input_why(...)` in `src/xcps/explain/answers/why.py`, then our prompt instead of
+   `why_prompt`; for D: `minimal_input_why_not` in `why_not.py`. The evidence and grounding stay
+   X-CPS's; only the prose instruction changes [inferred].
+2. **Prompt overlay**: our share overlay (§0) may hold its own `prompts/` folder with same-named
+   templates, since `render` reads `paths.prompts_dir()` = `<share root>/prompts`
+   (`src/xcps/explain/llm/prompts.py`) [confirmed from code]. Works for any category without
+   touching code, but must keep every placeholder name and silently diverges if the pin moves.
+3. **Post-hoc restyle**: a second, short LLM call that rewrites X-CPS's answer for the state. No
+   coupling, but adds 1-3 s and can drop facts.
+
+## 3. Driving-context adaptation
+
+**Detection** (`driving_ctx.py`), ours, reading X-CPS data through `SceneContext`
+(`ego_state`, `ego_history`, `agent_state`, `agent_history`, `agent_prediction`,
+`red_light_probability`, `ego_plan` in `src/xcps/explain/context.py`):
+
+| Event | Rule (v0) |
+|---|---|
+| hard braking | ego longitudinal acceleration (differenced from `vx, vy` over 0.3 s; the format has no acceleration field) < −3 m/s² |
+| lead slowing | the same-lane agent ahead (`spatial.agent_features`: lateral offset < `SAME_LANE_M` 2.0 m, in front) decelerates < −1.5 m/s² or time-gap < 1.5 s |
+| cut-in | an agent's lateral offset crosses from adjacent-lane band (2-6 m) into same-lane band ahead within 25 m |
+| crossing traffic | an agent ahead with velocity component across the ego heading > 3 m/s and predicted path intersecting the ego plan corridor |
+| red light | `traffic_light_command == "red"` or `red_light_probability > 0.5` (both are shown separately) |
+| cruising | none of the above for ≥ 3 s |
+
+**Adaptation**: an active event caps the answer at one sentence and moves it ahead of the queue;
+cruising allows the state-appropriate length. Context and emotion combine as `min(length)`: an
+anxious passenger during cruising still gets two sentences; a curious one during a cut-in gets one
+sentence plus "more after this" with the full answer deferred until the event clears.
+
+**Needs a workaround?** No for detection. **Data gap**: X-CPS scenes carry no map or lanes
+(`docs/data_format.md`; lanes are approximated by lateral offset in `src/xcps/explain/query/spatial.py`)
+and the shipped study scenes contain no braking or cut-in (`docs/REPO_NOTES.md` §2). Workaround:
+offset-band heuristics as above, and a synthetic test scene in the X-CPS format (as in the mocks)
+until real cut-in data is converted [inferred].
+
+## 4. Grounding
+
+**How.** Every `ExplanationResult` carries the evidence its prompt was built from
+(`evidence`, `evidence_minimal`) and the question's frame (`meta`, the grounding artifact
+`grounding.json`) [confirmed from code]. `grounding.py` flattens that into chips:
+
+- planner decision → "ego 9.9 → 9.9 m/s, heading 177.4°" (from the C planner summary in
+  `why.py` `_planner_summary`);
+- top features → "ego heading t−2 (SHAP 2.10)" (from `backtrack` chains);
+- grounded agent → "agent 2, 28.8 m behind-left, 12.0 m/s" (from `spatial.agent_features`);
+- detector → "red p = 0.50 @ 9.0 s" (`red_light_probability`).
+
+Each chip stores `(segment, frame)`; clicking it seeks the replay. Fast-path (provisional) answers
+produce chips directly from `SceneContext` reads.
+
+**Needs a workaround?** **Minor.** X-CPS does not link sentences of the answer to evidence items;
+it only returns the evidence set. Workaround: show the evidence list per answer (as the mocks do);
+optionally ask the model (through our own template, §2 option 1) to emit chip ids inline [inferred].
+
+## 5. Proactive explanations
+
+**How.** `proactive.py` subscribes to `driving_ctx.py` events. On an event it:
+
+1. immediately emits a one-line template explanation from scene data (fast path, no LLM), e.g.
+   "Vehicle crossing 60 m ahead; it clears our lane in under a second, keeping 9.7 m/s";
+2. optionally schedules a full X-CPS C question at the event frame, built as
+   `Question(id, text="Why did the ego <action> at <t> s?", category="C",
+   subcategory="WHY_ACTION", time_s=t, agent_id=<event agent>)` and run through `explain_xcps`;
+   the result is offered as "more detail" rather than pushed;
+3. rate-limits (one proactive message per 8 s, never during an active passenger question) and
+   records the event in memory, so "why did it do that?" right after resolves to the event.
+
+**Needs a workaround?** No; it uses public functions. Proactive content for the red-light case
+must say that the planner does not read the light (`configs/system/av_stack.yaml`).
+
+## 6. Latency handling and the moving car
+
+**How.**
+
+1. `answer.py` runs each X-CPS call in a worker process (KernelSHAP is CPU-bound and blocking).
+2. Instant acknowledgement + provisional answer from `fast_path.py` (scene reads only, < 100 ms).
+3. `StyledClient` streams the final GPT-4o call (`stream=True` on the OpenAI SDK) and forwards
+   tokens to the UI, while still returning the full string to X-CPS as the protocol requires.
+4. Speculative attribution: a `DefaultModels` subclass precomputes `attribution(ctx, frame)` for
+   frames where events start, so a later C/D question at that frame skips KernelSHAP
+   (`DefaultModels.attribution` already caches per context, frame and settings) [confirmed from
+   code that the cache exists; benefit inferred].
+5. Staleness check when the full answer arrives: compare the driving context at ask time and now
+   (event started/ended, lead vehicle changed, speed change > 2 m/s, segment change). If changed,
+   show "things changed since you asked" with a one-line update from the fast path; the original
+   answer stays attached to the moment it was asked about.
+6. Timing: wrap `explain_xcps` and override `DefaultModels.attribute` in the subclass to time
+   attribution separately; log per-stage latency for the console.
+
+**Needs a workaround?** **Yes, two.**
+
+- *No cancellation*: `explain_xcps` and KernelSHAP have no cancel hook [confirmed from code].
+  Workaround: run each answer in its own process and terminate it when superseded.
+- *No streaming*: `OpenAIClient.complete` returns the full text [confirmed from code]. Workaround:
+  our streaming `LLMClient` implementation (same protocol), no X-CPS change.
+
+## 7. Longer scenes / continuous drive
+
+**How.**
+
+- **Replay of several scenes** (what the mocks do): `drive.py` maps a global clock to
+  `(segment, local frame)` and opens one `SceneContext` per segment with `open_context(scene_dir,
+  "default", outputs_dir=...)`. Questions are answered against the segment's own context. Segment
+  boundaries are discontinuous (positions jump), so the UI labels the drive as simulated.
+- **One long continuous scene**: the scene format allows any `num_frames` (`validate_scene_dict`
+  only requires ≥ 1) [confirmed from code]. Longer nuPlan-mini logs can be converted into
+  `scene.json` files by our own converter (X-CPS's `tools/dev/import_training_corpus.py` needs the
+  legacy archive, which is not shipped) and run with `xcps run predictor/planner` into our overlay's
+  `outputs/` [inferred].
+- **Live/online**: `ModelDrivenContext` reads precomputed outputs and "never runs a model"
+  (`src/xcps/explain/context.py`) [confirmed from code].
+
+**Needs a workaround?** **Yes, for online operation.** Workaround: `live_context.py` implements the
+`SceneContext` protocol (or subclasses `ModelDrivenContext`) over a growing buffer, calling
+`xcps.inference.run.run_predictor`/`run_planner` per new frame and exposing only frames ≤ now.
+Study-compat mode remains limited to the three study scenes (it needs `study_inputs.json`).
+
+## 8. Pause vs keep driving (study condition)
+
+Pausing is a property of our replay clock (`drive.py`), not of X-CPS: the clock stops while an
+answer is pending. Keep-driving advances the clock and relies on §6 staleness handling. Both modes
+call X-CPS identically, so the comparison isolates the interaction effect.
+
+## 9. Summary of features that need a workaround
+
+| Feature | Blocker in X-CPS | Least invasive workaround |
+|---|---|---|
+| Emotion/context-specific answer length and tone | C/D/E templates hard-code a 3-paragraph format | Reimplement only the prompt stage in our repo on top of `cd_evidence` / `minimal_input_why` / `minimal_input_why_not`; fallback: prompt overlay via `XCPS_SHARE_ROOT` |
+| Conversation memory in the answer text | Templates have no history slot | Resolve references before calling (`Question.agent_id`), add memory as a system message through our `StyledClient` |
+| Streaming partial answers | `OpenAIClient.complete` is blocking | Own streaming `LLMClient` |
+| Cancelling stale answers | No cancel hook in attribution/answers | One worker process per answer, terminate on supersede |
+| Online / continuous driving | `ModelDrivenContext` needs precomputed outputs | Own `SceneContext` implementation over a growing buffer |
+| Long drives | Shipped scenes are 12.4 s | Segment sequencing (now) and own nuPlan → `scene.json` converter (later) |
+| Writing outputs outside the submodule | Outputs go to `<share root>/outputs` | Share overlay + `XCPS_SHARE_ROOT` |
+| Cut-in / braking context | No map; no such events in the data | Offset-band heuristics; synthetic scene in X-CPS format until real data is converted |
+
+No feature requires forking or editing X-CPS.

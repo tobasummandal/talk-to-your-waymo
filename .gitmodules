@@ -1,0 +1,3 @@
+[submodule "external/xcps-shared"]
+	path = external/xcps-shared
+	url = https://github.com/guochenghe-wilson/xcps-shared
