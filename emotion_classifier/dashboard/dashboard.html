@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passenger Emotion Classifier</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #6f6d68;
+    --track: #eeede8;
+    --border: rgba(11, 11, 11, 0.10);
+    --button-bg: #0b0b0b;
+    --button-text: #ffffff;
+    --good: #0ca30c;
+    --critical: #d03b3b;
+    /* one fixed color per emotion (categorical slots 1-4, validated for color-vision deficiency) */
+    --anxious: #2a78d6;
+    --calm: #eb6834;
+    --curious: #1baf7a;
+    --confused: #eda100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #9a9890;
+      --track: #2c2c2a;
+      --border: rgba(255, 255, 255, 0.10);
+      --button-bg: #f0efec;
+      --button-text: #0b0b0b;
+      --anxious: #3987e5;
+      --calm: #d95926;
+      --curious: #199e70;
+      --confused: #c98500;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #9a9890;
+    --track: #2c2c2a;
+    --border: rgba(255, 255, 255, 0.10);
+    --button-bg: #f0efec;
+    --button-text: #0b0b0b;
+    --anxious: #3987e5;
+    --calm: #d95926;
+    --curious: #199e70;
+    --confused: #c98500;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 48px; }
+
+  header { margin-bottom: 24px; }
+  h1 { font-size: 1.75rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subtitle { margin: 0; color: var(--text-secondary); }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  /* ---------- question input ---------- */
+  label.field-label { display: block; font-weight: 600; margin-bottom: 8px; }
+  textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    background: var(--page);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    resize: vertical;
+    min-height: 56px;
+  }
+  textarea:focus-visible, button:focus-visible { outline: 2px solid var(--anxious); outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 9px 16px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+  }
+  button.primary { background: var(--button-bg); color: var(--button-text); border-color: transparent; }
+  button:disabled { opacity: 0.55; cursor: progress; }
+  .hint { color: var(--text-muted); font-size: 0.85rem; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+  .examples span { color: var(--text-muted); font-size: 0.85rem; }
+  .chip {
+    max-width: 100%;
+    text-align: left;
+    font-weight: 400;
+    font-size: 0.85rem;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .truth {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--page);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+  .truth strong { color: var(--text-primary); }
+
+  /* ---------- summary ---------- */
+  .summary {
+    margin: 20px 0 16px;
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    min-height: 1.6em;
+  }
+  .summary strong { color: var(--text-primary); }
+  .error { color: var(--critical); font-weight: 600; }
+
+  /* ---------- model cards ---------- */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+  .card { display: flex; flex-direction: column; gap: 16px; transition: opacity 0.15s; }
+  .card.loading { opacity: 0.5; }
+  .card h2 { font-size: 1.05rem; margin: 0; }
+  .card .detail { margin: 2px 0 0; color: var(--text-muted); font-size: 0.85rem; }
+
+  .prediction { display: flex; align-items: center; gap: 14px; }
+  .prediction .emoji { font-size: 3rem; line-height: 1; }
+  .prediction .word { font-size: 1.6rem; font-weight: 700; text-transform: capitalize; }
+  .prediction .confidence { color: var(--text-secondary); font-size: 0.9rem; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
+  .badge .icon { font-weight: 700; }
+  .badge.good .icon { color: var(--good); }
+  .badge.bad .icon { color: var(--critical); }
+
+  .bars { display: flex; flex-direction: column; gap: 4px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 112px 1fr 58px;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 6px;
+    margin: 0 -6px;
+    border-radius: 6px;
+    cursor: default;
+  }
+  .bar-row:hover { background: var(--page); }
+  .bar-label { font-size: 0.9rem; color: var(--text-secondary); white-space: nowrap; text-transform: capitalize; }
+  .bar-row.top .bar-label { color: var(--text-primary); font-weight: 700; }
+  .track { height: 10px; background: var(--track); border-radius: 0 4px 4px 0; overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 0 4px 4px 0; transition: width 0.45s ease; }
+  .bar-value { text-align: right; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+  .bar-row.top .bar-value { color: var(--text-primary); font-weight: 700; }
+  .timing { color: var(--text-muted); font-size: 0.8rem; margin-top: auto; }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+    z-index: 10;
+  }
+  .tooltip .tt-head { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+  .tooltip .swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .tooltip .tt-model { color: var(--text-muted); }
+
+  footer { margin-top: 28px; color: var(--text-muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Passenger Emotion Classifier</h1>
+    <p class="subtitle">Ask a question a passenger might ask an autonomous vehicle and compare what three models think the passenger is feeling.</p>
+  </header>
+
+  <section class="panel" aria-label="Question input">
+    <label class="field-label" for="question">Passenger question</label>
+    <textarea id="question" rows="2" maxlength="1000" placeholder="e.g. Why did we just brake so hard?"></textarea>
+    <div class="actions">
+      <button class="primary" id="classify">Classify</button>
+      <button id="random">🎲 Random test question</button>
+      <span class="hint">Enter to classify · Shift+Enter for a new line</span>
+    </div>
+    <div class="examples" id="examples">
+      <span>Try:</span>
+    </div>
+    <div class="truth" id="truth" hidden></div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="cards" id="cards" aria-label="Model predictions"></section>
+
+  <footer>
+    Random questions come from the held-out test set (20% of the dataset), so no model saw them during training.
+    Bars show each model's probability for every emotion.
+  </footer>
+</main>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script>
+  const EMOJI = { anxious: "😰", calm: "😌", curious: "🤔", confused: "😕" };
+  const emojiFor = (emotion) => EMOJI[emotion] || "❓";
+  const colorFor = (emotion) => `var(--${emotion}, var(--text-muted))`;
+  const pct = (p, digits = 1) => `${(p * 100).toFixed(digits)}%`;
+
+  const EXAMPLES = [
+    "Why did we just slam on the brakes?",
+    "What's our ETA to the airport?",
+    "How does the car know when a pedestrian is about to cross?",
+    "Wait, why are we turning here? This isn't the route.",
+  ];
+
+  const els = {
+    question: document.getElementById("question"),
+    classify: document.getElementById("classify"),
+    random: document.getElementById("random"),
+    examples: document.getElementById("examples"),
+    truth: document.getElementById("truth"),
+    summary: document.getElementById("summary"),
+    cards: document.getElementById("cards"),
+    tooltip: document.getElementById("tooltip"),
+  };
+
+  let trueEmotion = null;   // set only when the question came from the test set
+  let models = [];
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function setBusy(busy) {
+    els.classify.disabled = busy;
+    els.random.disabled = busy;
+    els.cards.querySelectorAll(".card").forEach((c) => c.classList.toggle("loading", busy));
+  }
+
+  function renderEmptyCards() {
+    els.cards.replaceChildren(...models.map((m) => {
+      const card = el("article", "panel card");
+      const head = el("div");
+      head.append(el("h2", null, m.name), el("p", "detail", m.detail));
+      card.append(head, el("p", "hint", "Waiting for a question…"));
+      return card;
+    }));
+  }
+
+  function renderTruth() {
+    if (!trueEmotion) { els.truth.hidden = true; return; }
+    els.truth.replaceChildren(
+      document.createTextNode("From the held-out test set · True emotion: "),
+      el("strong", null, `${emojiFor(trueEmotion)} ${trueEmotion}`),
+    );
+    els.truth.hidden = false;
+  }
+
+  function renderSummary(results) {
+    const counts = {};
+    results.forEach((r) => { counts[r.emotion] = (counts[r.emotion] || 0) + 1; });
+    const emotions = Object.keys(counts);
+    els.summary.replaceChildren();
+    if (emotions.length === 1) {
+      const e = emotions[0];
+      els.summary.append("All three models agree: ", el("strong", null, `${emojiFor(e)} ${e}`));
+    } else {
+      els.summary.append("The models disagree: ");
+      emotions.forEach((e, i) => {
+        if (i) els.summary.append(" · ");
+        els.summary.append(el("strong", null, `${emojiFor(e)} ${e}`), ` (${counts[e]})`);
+      });
+    }
+    if (trueEmotion) {
+      const correct = results.filter((r) => r.emotion === trueEmotion).length;
+      els.summary.append(` — ${correct} of 3 correct`);
+    }
+  }
+
+  function renderCards(results) {
+    els.cards.replaceChildren(...results.map((r) => {
+      const card = el("article", "panel card");
+
+      const head = el("div");
+      head.append(el("h2", null, r.name), el("p", "detail", r.detail));
+
+      const prediction = el("div", "prediction");
+      const text = el("div");
+      text.append(
+        el("div", "word", r.emotion),
+        el("div", "confidence", `${pct(r.probabilities[r.emotion])} confident`),
+      );
+      if (trueEmotion) {
+        const ok = r.emotion === trueEmotion;
+        const badge = el("div", `badge ${ok ? "good" : "bad"}`);
+        badge.append(el("span", "icon", ok ? "✓" : "✗"), el("span", null, ok ? "Correct" : "Incorrect"));
+        text.append(badge);
+      }
+      prediction.append(el("div", "emoji", emojiFor(r.emotion)), text);
+      prediction.setAttribute("aria-label", `${r.name} predicts ${r.emotion}`);
+
+      // bars stay in the same emotion order on every card so they're easy to compare across models
+      const bars = el("div", "bars");
+      const fills = [];
+      Object.entries(r.probabilities).forEach(([emotion, p]) => {
+        const row = el("div", `bar-row${emotion === r.emotion ? " top" : ""}`);
+        const track = el("div", "track");
+        const fill = el("div", "fill");
+        fill.style.background = colorFor(emotion);
+        track.append(fill);
+        fills.push([fill, p]);
+        row.append(
+          el("span", "bar-label", `${emojiFor(emotion)} ${emotion}`),
+          track,
+          el("span", "bar-value", pct(p)),
+        );
+        row.setAttribute("aria-label", `${emotion}: ${pct(p, 2)}`);
+        row.addEventListener("mousemove", (ev) => showTooltip(ev, r.name, emotion, p));
+        row.addEventListener("mouseleave", hideTooltip);
+        bars.append(row);
+      });
+
+      card.append(head, prediction, bars, el("div", "timing", `Answered in ${r.ms.toFixed(0)} ms`));
+      // animate the bars in on the next frame
+      requestAnimationFrame(() => fills.forEach(([fill, p]) => { fill.style.width = `${Math.max(p * 100, 0.5)}%`; }));
+      return card;
+    }));
+  }
+
+  function showTooltip(ev, modelName, emotion, p) {
+    const tt = els.tooltip;
+    const headRow = el("div", "tt-head");
+    const swatch = el("span", "swatch");
+    swatch.style.background = colorFor(emotion);
+    headRow.append(swatch, `${emojiFor(emotion)} ${emotion}: ${pct(p, 2)}`);
+    tt.replaceChildren(headRow, el("div", "tt-model", modelName));
+    tt.hidden = false;
+    const pad = 14;
+    const { width, height } = tt.getBoundingClientRect();
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + width > window.innerWidth - 8) x = ev.clientX - width - pad;
+    if (y + height > window.innerHeight - 8) y = ev.clientY - height - pad;
+    tt.style.left = `${x}px`;
+    tt.style.top = `${y}px`;
+  }
+  function hideTooltip() { els.tooltip.hidden = true; }
+
+  async function classify() {
+    const question = els.question.value.trim();
+    if (!question) {
+      els.summary.replaceChildren(el("span", "error", "Type a question first, or pick a random one."));
+      els.question.focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+      renderSummary(data.results);
+      renderCards(data.results);
+    } catch (err) {
+      els.summary.replaceChildren(el("span", "error", `Couldn't classify: ${err.message}. Is dashboard.py still running?`));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function randomQuestion() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/random");
+      const item = await res.json();
+      els.question.value = item.question;
+      trueEmotion = item.emotion;
+      renderTruth();
+    } catch (err) {
+      els.summary.replaceChildren(el("span", "error", "Couldn't reach the dashboard server. Is dashboard.py still running?"));
+      setBusy(false);
+      return;
+    }
+    await classify();
+  }
+
+  // typing a new question means we no longer know the true label
+  els.question.addEventListener("input", () => { trueEmotion = null; renderTruth(); });
+  els.question.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); classify(); }
+  });
+  els.classify.addEventListener("click", classify);
+  els.random.addEventListener("click", randomQuestion);
+
+  EXAMPLES.forEach((q) => {
+    const chip = el("button", "chip", q);
+    chip.addEventListener("click", () => {
+      els.question.value = q;
+      trueEmotion = null;
+      renderTruth();
+      classify();
+    });
+    els.examples.append(chip);
+  });
+
+  (async function init() {
+    try {
+      models = await (await fetch("/api/models")).json();
+    } catch {
+      models = [];
+    }
+    renderEmptyCards();
+    randomQuestion();  // start with a real example on screen
+  })();
+</script>
+</body>
+</html>

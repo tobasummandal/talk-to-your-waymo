@@ -1,0 +1,12 @@
+{
+  "model_type": "bag_of_words",
+  "input_dim": 980,
+  "hidden_dim": 128,
+  "num_classes": 4,
+  "id_to_emotion": {
+    "0": "anxious",
+    "1": "calm",
+    "2": "curious",
+    "3": "confused"
+  }
+}

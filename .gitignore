@@ -15,3 +15,6 @@ outputs/
 # Local tooling
 .claude/settings.local.json
 .DS_Store
+
+# Fine-tuned GPT-2 weights (~480 MB, over GitHub's 100 MB limit); regenerate with emotion_classifier/fine_tune_gpt.ipynb
+emotion_classifier/saved_models/gpt2/model.safetensors
