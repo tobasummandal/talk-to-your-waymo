@@ -87,7 +87,7 @@ is 0.79–1.00, but some anxious and calm questions land there too). Each notebo
 Python 3 with:
 
 ```
-pip install torch pandas scikit-learn nltk joblib transformers evaluate tqdm jupyter
+pip install torch pandas scikit-learn nltk joblib transformers evaluate tqdm jupyter shap
 ```
 
 - `nltk` downloads its `stopwords` and `punkt_tab` data on first use (the bag-of-words notebook and
@@ -147,8 +147,11 @@ python dashboard/dashboard.py              # opens http://127.0.0.1:8000
 python dashboard/dashboard.py --port 8080 --no-browser
 ```
 
-It needs all three folders under `saved_models/` (run each notebook's Save model section first),
-uses only Python's built-in HTTP server, listens only on `127.0.0.1`, and can be started from
+It loads whichever models exist under `saved_models/` (run each notebook's Save model section
+first). A model that can't be loaded, such as GPT-2 on a fresh clone without its weights, is
+skipped with a message in the terminal and a note on the page; the dashboard only refuses to start
+if no model loads at all. `load_predictor` raises `ModelNotAvailableError` with the fix in its
+message in the same situations. The dashboard uses only Python's built-in HTTP server, listens only on `127.0.0.1`, and can be started from
 either this folder or `dashboard/`. Stop it with Ctrl+C.
 
 ## Notes and limitations

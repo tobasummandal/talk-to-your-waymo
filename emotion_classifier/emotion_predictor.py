@@ -25,11 +25,36 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
+import shap
+
 PREDICTOR_CONFIG = "predictor_config.json"
+
+# Which notebook regenerates each model, for error messages
+_NOTEBOOKS = {
+    "bag_of_words": "bag_of_words.ipynb",
+    "transformer_encoder": "transformer_encoder.ipynb",
+    "gpt2": "fine_tune_gpt.ipynb",
+}
+
+
+class ModelNotAvailableError(RuntimeError):
+    """A saved model can't be loaded (missing folder, missing weights, or a missing library).
+
+    The message says how to fix it. Callers that can carry on without that model (like the
+    dashboard) catch this and skip it.
+    """
 
 
 def _read_config(model_dir):
-    with open(Path(model_dir) / PREDICTOR_CONFIG, encoding="utf-8") as f:
+    path = Path(model_dir) / PREDICTOR_CONFIG
+    if not path.exists():
+        name = Path(model_dir).name
+        notebook = _NOTEBOOKS.get(name, "that model's notebook")
+        raise ModelNotAvailableError(
+            f"No saved model at {model_dir} ({PREDICTOR_CONFIG} is missing). "
+            f"Run the 'Save model' section of {notebook} first."
+        )
+    with open(path, encoding="utf-8") as f:
         config = json.load(f)
     # JSON object keys are always strings; turn the class IDs back into ints
     config["id_to_emotion"] = {int(k): v for k, v in config["id_to_emotion"].items()}
@@ -40,6 +65,20 @@ def write_config(model_dir, config):
     """Used by the notebooks to save the settings needed to rebuild a model."""
     with open(Path(model_dir) / PREDICTOR_CONFIG, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2)
+
+
+def _shap_word_tokenizer(text, return_offsets_mapping=True):
+    """Split text into words and punctuation marks for SHAP's text masker.
+
+    SHAP's built-in regex tokenizer drops trailing punctuation (the "?" in most questions), so the
+    model would never see it. Here each word or punctuation run is its own token, carrying its
+    trailing whitespace so that joining the tokens rebuilds the original text exactly.
+    """
+    matches = list(re.finditer(r"\w+\s*|[^\w\s]+\s*", text))
+    out = {"input_ids": [m.group() for m in matches]}
+    if return_offsets_mapping:
+        out["offset_mapping"] = [m.span() for m in matches]
+    return out
 
 
 class EmotionPredictor:
@@ -70,6 +109,58 @@ class EmotionPredictor:
         if isinstance(probs, dict):
             return max(probs, key=probs.get)
         return [max(p, key=p.get) for p in probs]
+
+    # ---------------------------------------------------------------- SHAP explainability
+
+    def _shap_predict(self, texts):
+        """Probability matrix (n, num_classes) for SHAP. SHAP passes a numpy array of strings."""
+        # Masked words leave extra spaces behind; collapse them so the model sees normal text.
+        texts = [" ".join(str(t).split()) for t in texts]
+        with torch.no_grad():
+            return torch.softmax(self._logits(texts), dim=-1).cpu().numpy()
+
+    def _shap_explainer(self):
+        # Built once and reused. The same word-level masker is used for every model so their
+        # explanations can be compared side by side. A "masked" word is deleted from the question
+        # (mask_token=""), which for the bag-of-words model is exactly "this word's TF-IDF is 0".
+        if getattr(self, "_explainer", None) is None:
+            masker = shap.maskers.Text(_shap_word_tokenizer, collapse_mask_token=True)
+            masker.mask_token = ""  # set after construction: the constructor can't tokenize an empty string
+            output_names = [self.id_to_emotion[i] for i in sorted(self.id_to_emotion)]
+            self._explainer = shap.Explainer(self._shap_predict, masker, output_names=output_names)
+        return self._explainer
+
+    def explain(self, questions, max_evals=500, batch_size=50):
+        """SHAP explanation of how each word in the question(s) pushed each emotion's probability.
+
+        Returns a shap.Explanation with shape (num_questions, num_words, num_emotions). For each
+        question and emotion, the word values add up to (that emotion's probability) - (its
+        probability when every word is removed). Useful views:
+
+            exp = predictor.explain("Why did the car just slam on the brakes?")
+            shap.plots.text(exp)                    # interactive per-word highlighting (notebook)
+            exp[0, :, "anxious"].values             # per-word contributions to "anxious"
+            exp[0].data                             # the words those values line up with
+
+        max_evals caps the number of model calls per question (more = more exact, slower).
+        """
+        single = isinstance(questions, str)
+        batch = [questions] if single else list(questions)
+        return self._shap_explainer()(batch, max_evals=max_evals, batch_size=batch_size, silent=True)
+
+    def top_words(self, question, emotion=None, k=5, max_evals=500):
+        """The k words that most raised the probability of `emotion` (default: the predicted emotion).
+
+        Returns (emotion, [(word, shap_value), ...]) sorted from most to least supportive. Negative
+        values mean the word pushed *away* from that emotion.
+        """
+        exp = self.explain(question, max_evals=max_evals)[0]
+        if emotion is None:
+            emotion = self.predict(question)
+        values = exp[:, emotion].values
+        words = [w.strip() for w in exp.data]
+        ranked = sorted(zip(words, values.tolist()), key=lambda wv: wv[1], reverse=True)
+        return emotion, [(w, v) for w, v in ranked if w][:k]
 
 
 # --------------------------------------------------------------------------------------------
@@ -313,7 +404,10 @@ class GPT2Predictor(EmotionPredictor):
         self.model.to(self.device).eval()
 
     def _logits(self, questions):
-        inputs = self.tokenizer(questions, padding=True, truncation=True, return_tensors="pt").to(self.device)
+        # GPT-2 can't run on zero tokens (SHAP asks about the question with every word removed),
+        # so an empty question becomes just the end-of-text token.
+        questions = [q if q.strip() else self.tokenizer.eos_token for q in questions]
+        inputs = self.tokenizer(questions,padding=True, truncation=True, return_tensors="pt").to(self.device)
         return self.model(**inputs).logits
 
 
@@ -327,6 +421,36 @@ _PREDICTORS = {
 
 
 def load_predictor(model_dir, device="cpu"):
-    """Load any model saved by one of the notebooks. model_dir is its folder under saved_models/."""
+    """Load any model saved by one of the notebooks. model_dir is its folder under saved_models/.
+
+    Raises ModelNotAvailableError (with instructions) if the model hasn't been saved yet, its weights
+    are missing, or a library it needs isn't installed.
+    """
     config = _read_config(model_dir)
-    return _PREDICTORS[config["model_type"]](model_dir, config, device)
+    model_type = config.get("model_type")
+    if model_type not in _PREDICTORS:
+        raise ModelNotAvailableError(f"Unknown model_type {model_type!r} in {Path(model_dir) / PREDICTOR_CONFIG}.")
+    notebook = _NOTEBOOKS[model_type]
+
+    # The weights are the file most likely to be missing: GPT-2's are gitignored (~480 MB), so a fresh
+    # clone has the gpt2/ folder and its config but nothing to load.
+    weight_files = {
+        "bag_of_words": ["model.pt"],
+        "transformer_encoder": ["model.pt"],
+        "gpt2": ["model.safetensors", "pytorch_model.bin"],  # either format works with from_pretrained
+    }[model_type]
+    if not any((Path(model_dir) / f).exists() for f in weight_files):
+        raise ModelNotAvailableError(
+            f"{model_type} weights not found in {model_dir} (expected {' or '.join(weight_files)}). "
+            f"Run {notebook} (including its 'Save model' section) to regenerate them."
+        )
+
+    try:
+        return _PREDICTORS[model_type](model_dir, config, device)
+    except ImportError as e:
+        raise ModelNotAvailableError(f"Can't load {model_type}: {e}. Install the missing package and retry.") from e
+    except (OSError, RuntimeError, ValueError, KeyError) as e:
+        # e.g. a corrupt or half-written weights file, or weights saved from a different architecture
+        raise ModelNotAvailableError(
+            f"Couldn't load {model_type} from {model_dir}: {e}. Re-run {notebook} to save it again."
+        ) from e

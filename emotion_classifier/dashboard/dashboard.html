@@ -23,6 +23,7 @@
     --calm: #eb6834;
     --curious: #1baf7a;
     --confused: #eda100;
+    --neg: #a3a19a;  /* neutral gray for words that push AWAY from the selected emotion */
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -40,6 +41,7 @@
       --calm: #d95926;
       --curious: #199e70;
       --confused: #c98500;
+      --neg: #6f6d68;
     }
   }
   :root[data-theme="dark"] {
@@ -57,6 +59,7 @@
     --calm: #d95926;
     --curious: #199e70;
     --confused: #c98500;
+    --neg: #6f6d68;
   }
 
   * { box-sizing: border-box; }
@@ -141,7 +144,17 @@
   .error { color: var(--critical); font-weight: 600; }
 
   /* ---------- model cards ---------- */
-  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 16px; }
+  .missing-note {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px dashed var(--border);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  .missing-note code { font-size: 0.85em; }
+  .card-error { color: var(--critical); font-size: 0.9rem; margin: 0; }
   @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
   .card { display: flex; flex-direction: column; gap: 16px; transition: opacity 0.15s; }
   .card.loading { opacity: 0.5; }
@@ -175,7 +188,45 @@
   .fill { height: 100%; width: 0; border-radius: 0 4px 4px 0; transition: width 0.45s ease; }
   .bar-value { text-align: right; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
   .bar-row.top .bar-value { color: var(--text-primary); font-weight: 700; }
+  .bar-row.selected { background: var(--page); box-shadow: inset 3px 0 0 var(--text-secondary); }
+  .bar-row { cursor: pointer; }
   .timing { color: var(--text-muted); font-size: 0.8rem; margin-top: auto; }
+
+  /* ---------- SHAP explanation ---------- */
+  .shap { border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .shap h3 { font-size: 0.95rem; margin: 0; }
+  .shap h3 .target { text-transform: capitalize; }
+  .shap .sub { margin: 2px 0 0; color: var(--text-muted); font-size: 0.8rem; }
+  .shap-text { font-size: 1rem; line-height: 2; }
+  .shap-text .tok { border-radius: 4px; padding: 2px 1px; white-space: pre-wrap; cursor: default; }
+  .shap-text .tok.neg { text-decoration: underline dotted var(--text-muted); text-underline-offset: 4px; }
+  .shap-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--text-muted); }
+  .shap-legend .key { display: inline-flex; align-items: center; gap: 5px; }
+  .shap-legend .swatch { width: 12px; height: 12px; border-radius: 3px; }
+
+  .shap-bars { display: flex; flex-direction: column; gap: 2px; }
+  .shap-row {
+    display: grid;
+    grid-template-columns: minmax(60px, 96px) 1fr 64px;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+    margin: 0 -6px;
+    border-radius: 6px;
+  }
+  .shap-row:hover { background: var(--page); }
+  .shap-word { font-size: 0.88rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shap-track { position: relative; height: 10px; }
+  .shap-track::before { /* zero line */
+    content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-muted); opacity: 0.6;
+  }
+  .shap-fill { position: absolute; top: 0; height: 100%; }
+  .shap-fill.pos { left: calc(50% + 1px); border-radius: 0 4px 4px 0; }
+  .shap-fill.neg { right: calc(50% + 1px); border-radius: 4px 0 0 4px; background: var(--neg); }
+  .shap-value { text-align: right; font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+  .shap-axis { display: grid; grid-template-columns: minmax(60px, 96px) 1fr 64px; gap: 8px; font-size: 0.72rem; color: var(--text-muted); }
+  .shap-axis .ends { display: flex; justify-content: space-between; }
+  .shap-math { font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
   .tooltip {
     position: fixed;
@@ -200,7 +251,7 @@
 <main>
   <header>
     <h1>Passenger Emotion Classifier</h1>
-    <p class="subtitle">Ask a question a passenger might ask an autonomous vehicle and compare what three models think the passenger is feeling.</p>
+    <p class="subtitle">Ask a question a passenger might ask an autonomous vehicle and compare what each model thinks the passenger is feeling.</p>
   </header>
 
   <section class="panel" aria-label="Question input">
@@ -215,6 +266,7 @@
       <span>Try:</span>
     </div>
     <div class="truth" id="truth" hidden></div>
+    <div class="missing-note" id="missing" hidden></div>
   </section>
 
   <div class="summary" id="summary" aria-live="polite"></div>
@@ -224,6 +276,8 @@
   <footer>
     Random questions come from the held-out test set (20% of the dataset), so no model saw them during training.
     Bars show each model's probability for every emotion.
+    Under each model, SHAP shows how much each word moved that probability, in percentage points;
+    a word's value is its average effect when it is removed from the question in different combinations with the other words.
   </footer>
 </main>
 
@@ -251,10 +305,16 @@
     summary: document.getElementById("summary"),
     cards: document.getElementById("cards"),
     tooltip: document.getElementById("tooltip"),
+    missing: document.getElementById("missing"),
   };
 
   let trueEmotion = null;   // set only when the question came from the test set
   let models = [];
+  let cardRefs = {};        // model key -> { result, rows, shapBox, timing } for the cards on screen
+  let selected = {};        // model key -> emotion whose SHAP explanation is shown
+  let explanations = {};    // model key -> /api/explain result for the current question
+  let explainError = null;
+  let runId = 0;            // bumps on every classify so late explanations for an old question are ignored
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -279,6 +339,16 @@
     }));
   }
 
+  // models the server couldn't load (e.g. GPT-2 weights not downloaded/regenerated yet)
+  function renderMissing(missing) {
+    if (!missing.length) { els.missing.hidden = true; return; }
+    els.missing.replaceChildren(
+      el("strong", null, `Not loaded: ${missing.map((m) => m.name).join(", ")}. `),
+      el("span", null, missing.map((m) => m.reason).join(" ")),
+    );
+    els.missing.hidden = false;
+  }
+
   function renderTruth() {
     if (!trueEmotion) { els.truth.hidden = true; return; }
     els.truth.replaceChildren(
@@ -289,13 +359,21 @@
   }
 
   function renderSummary(results) {
+    results = results.filter((r) => !r.error);
     const counts = {};
     results.forEach((r) => { counts[r.emotion] = (counts[r.emotion] || 0) + 1; });
     const emotions = Object.keys(counts);
     els.summary.replaceChildren();
-    if (emotions.length === 1) {
+    if (!results.length) {
+      els.summary.append(el("span", "error", "None of the models could answer. See the cards below."));
+      return;
+    }
+    if (results.length === 1) {
       const e = emotions[0];
-      els.summary.append("All three models agree: ", el("strong", null, `${emojiFor(e)} ${e}`));
+      els.summary.append("Only one model answered: ", el("strong", null, `${emojiFor(e)} ${e}`));
+    } else if (emotions.length === 1) {
+      const e = emotions[0];
+      els.summary.append(`All ${results.length} models agree: `, el("strong", null, `${emojiFor(e)} ${e}`));
     } else {
       els.summary.append("The models disagree: ");
       emotions.forEach((e, i) => {
@@ -305,16 +383,21 @@
     }
     if (trueEmotion) {
       const correct = results.filter((r) => r.emotion === trueEmotion).length;
-      els.summary.append(` — ${correct} of 3 correct`);
+      els.summary.append(` — ${correct} of ${results.length} correct`);
     }
   }
 
   function renderCards(results) {
+    cardRefs = {};
     els.cards.replaceChildren(...results.map((r) => {
       const card = el("article", "panel card");
 
       const head = el("div");
       head.append(el("h2", null, r.name), el("p", "detail", r.detail));
+      if (r.error) {
+        card.append(head, el("p", "card-error", `This model failed on this question: ${r.error}`));
+        return card;
+      }
 
       const prediction = el("div", "prediction");
       const text = el("div");
@@ -334,8 +417,17 @@
       // bars stay in the same emotion order on every card so they're easy to compare across models
       const bars = el("div", "bars");
       const fills = [];
+      const rows = {};
       Object.entries(r.probabilities).forEach(([emotion, p]) => {
         const row = el("div", `bar-row${emotion === r.emotion ? " top" : ""}`);
+        rows[emotion] = row;
+        // clicking an emotion switches the SHAP view below to explain that emotion
+        row.tabIndex = 0;
+        row.setAttribute("role", "button");
+        row.addEventListener("click", () => selectEmotion(r.key, emotion));
+        row.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectEmotion(r.key, emotion); }
+        });
         const track = el("div", "track");
         const fill = el("div", "fill");
         fill.style.background = colorFor(emotion);
@@ -352,20 +444,154 @@
         bars.append(row);
       });
 
-      card.append(head, prediction, bars, el("div", "timing", `Answered in ${r.ms.toFixed(0)} ms`));
+      const shapBox = el("section", "shap");
+      shapBox.setAttribute("aria-label", `${r.name}: which words mattered`);
+      const timing = el("div", "timing", `Answered in ${r.ms.toFixed(0)} ms`);
+      card.append(head, prediction, bars, shapBox, timing);
+      cardRefs[r.key] = { result: r, rows, shapBox, timing };
+      selected[r.key] = r.emotion;
+      renderShap(r.key);
       // animate the bars in on the next frame
       requestAnimationFrame(() => fills.forEach(([fill, p]) => { fill.style.width = `${Math.max(p * 100, 0.5)}%`; }));
       return card;
     }));
   }
 
+  // ---------------------------------------------------------------- SHAP view
+
+  const pts = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}`;  // probability points
+  const MAX_SHAP_BARS = 6;
+  const SHAP_EPS = 0.0005;  // below 0.05 points a word effectively didn't matter (e.g. words bag-of-words ignores)
+
+  function selectEmotion(key, emotion) {
+    selected[key] = emotion;
+    renderShap(key);
+  }
+
+  function renderShap(key) {
+    const ref = cardRefs[key];
+    if (!ref) return;
+    const emotion = selected[key];
+    Object.entries(ref.rows).forEach(([e, row]) => {
+      row.classList.toggle("selected", e === emotion);
+      row.setAttribute("aria-pressed", String(e === emotion));
+    });
+
+    const box = ref.shapBox;
+    const data = explanations[key];
+    const heading = el("div");
+    const h3 = el("h3");
+    h3.append("Why ", el("span", "target", `${emojiFor(emotion)} ${emotion}`), "?");
+    heading.append(h3);
+    if (!data || data.error) {
+      const msg = data?.error ? `Couldn't explain this model: ${data.error}` : (explainError || "Working out which words mattered…");
+      heading.append(el("p", "sub", msg));
+      box.replaceChildren(heading);
+      return;
+    }
+    heading.append(el("p", "sub", `How much each word raised or lowered this model's ${emotion} probability (SHAP). Click an emotion above to switch.`));
+
+    const values = data.values[emotion];
+    const maxAbs = Math.max(1e-6, ...values.map(Math.abs));
+    const color = colorFor(emotion);
+
+    // 1) the question itself, each word tinted by how strongly it pushed toward (color) or away (gray)
+    const text = el("p", "shap-text");
+    data.tokens.forEach((tok, i) => {
+      const v = values[i];
+      const strength = Math.round((Math.abs(v) / maxAbs) * 70);
+      const span = el("span", `tok${v < -SHAP_EPS ? " neg" : ""}`, tok);
+      span.style.background = `color-mix(in srgb, ${v >= 0 ? color : "var(--neg)"} ${strength}%, transparent)`;
+      span.addEventListener("mousemove", (ev) => showWordTooltip(ev, tok.trim(), v, emotion));
+      span.addEventListener("mouseleave", hideTooltip);
+      text.append(span);
+    });
+    const legend = el("div", "shap-legend");
+    [[color, `pushes toward ${emotion}`], ["var(--neg)", `pushes away (dotted)`]].forEach(([c, label]) => {
+      const item = el("span", "key");
+      const sw = el("span", "swatch");
+      sw.style.background = c;
+      item.append(sw, label);
+      legend.append(item);
+    });
+
+    // 2) diverging bars for the most influential words
+    const ranked = data.tokens
+      .map((tok, i) => ({ word: tok.trim(), v: values[i] }))
+      .filter((d) => d.word && Math.abs(d.v) >= SHAP_EPS)
+      .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))
+      .slice(0, MAX_SHAP_BARS);
+    const bars = el("div", "shap-bars");
+    ranked.forEach((d) => {
+      const row = el("div", "shap-row");
+      const track = el("div", "shap-track");
+      const fill = el("div", `shap-fill ${d.v >= 0 ? "pos" : "neg"}`);
+      fill.style.width = `${(Math.abs(d.v) / maxAbs) * 50}%`;
+      if (d.v >= 0) fill.style.background = color;
+      track.append(fill);
+      row.append(el("span", "shap-word", d.word), track, el("span", "shap-value", `${pts(d.v)} pts`));
+      row.setAttribute("aria-label", `"${d.word}": ${pts(d.v)} percentage points toward ${emotion}`);
+      row.addEventListener("mousemove", (ev) => showWordTooltip(ev, d.word, d.v, emotion));
+      row.addEventListener("mouseleave", hideTooltip);
+      bars.append(row);
+    });
+    const axis = el("div", "shap-axis");
+    const ends = el("div", "ends");
+    ends.append(el("span", null, "← away"), el("span", null, "toward →"));
+    axis.append(el("span"), ends, el("span"));
+
+    // 3) the arithmetic SHAP guarantees: no-words baseline + all word contributions = the model's probability
+    const base = data.base[emotion];
+    const total = base + values.reduce((a, b) => a + b, 0);
+    const math = el("div", "shap-math", `With no words: ${pct(base)} → with the full question: ${pct(total)}`);
+
+    box.replaceChildren(heading, text, legend, bars, axis, math);
+  }
+
+  function showWordTooltip(ev, word, v, emotion) {
+    const headRow = el("div", "tt-head");
+    const swatch = el("span", "swatch");
+    swatch.style.background = v >= 0 ? colorFor(emotion) : "var(--neg)";
+    headRow.append(swatch, `"${word}": ${pts(v)} pts`);
+    placeTooltip(ev, [headRow, el("div", "tt-model", `${v >= 0 ? "toward" : "away from"} ${emotion}`)]);
+  }
+
+  async function explain(question, run) {
+    explanations = {};
+    explainError = null;
+    try {
+      const res = await fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+      if (run !== runId) return;  // a newer question was asked meanwhile
+      data.results.forEach((x) => { explanations[x.key] = x; });
+      Object.keys(cardRefs).forEach((key) => {
+        const x = explanations[key];
+        if (x && !x.error) cardRefs[key].timing.textContent += ` · explained in ${x.ms.toFixed(0)} ms`;
+        renderShap(key);
+      });
+    } catch (err) {
+      if (run !== runId) return;
+      explainError = `Couldn't compute the word explanation: ${err.message}`;
+      Object.keys(cardRefs).forEach(renderShap);
+    }
+  }
+
   function showTooltip(ev, modelName, emotion, p) {
-    const tt = els.tooltip;
     const headRow = el("div", "tt-head");
     const swatch = el("span", "swatch");
     swatch.style.background = colorFor(emotion);
     headRow.append(swatch, `${emojiFor(emotion)} ${emotion}: ${pct(p, 2)}`);
-    tt.replaceChildren(headRow, el("div", "tt-model", modelName));
+    placeTooltip(ev, [headRow, el("div", "tt-model", `${modelName} · click to explain`)]);
+  }
+
+  function placeTooltip(ev, children) {
+    const tt = els.tooltip;
+    tt.replaceChildren(...children);
     tt.hidden = false;
     const pad = 14;
     const { width, height } = tt.getBoundingClientRect();
@@ -385,6 +611,7 @@
       return;
     }
     setBusy(true);
+    const run = ++runId;
     try {
       const res = await fetch("/api/predict", {
         method: "POST",
@@ -393,8 +620,12 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+      if (run !== runId) return;
+      explanations = {};
+      explainError = null;
       renderSummary(data.results);
       renderCards(data.results);
+      explain(question, run);  // not awaited: predictions show now, word explanations fill in after
     } catch (err) {
       els.summary.replaceChildren(el("span", "error", `Couldn't classify: ${err.message}. Is dashboard.py still running?`));
     } finally {
@@ -439,10 +670,13 @@
 
   (async function init() {
     try {
-      models = await (await fetch("/api/models")).json();
+      const info = await (await fetch("/api/models")).json();
+      models = info.models || [];
+      renderMissing(info.missing || []);
     } catch {
       models = [];
     }
+    els.cards.style.setProperty("--cols", Math.max(models.length, 1));
     renderEmptyCards();
     randomQuestion();  // start with a real example on screen
   })();
