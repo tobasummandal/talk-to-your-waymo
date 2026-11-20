@@ -72,6 +72,14 @@
   }
   main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 48px; }
 
+  nav.pages { display: flex; gap: 4px; margin-bottom: 18px; font-size: 0.9rem; }
+  nav.pages a {
+    color: var(--text-secondary); text-decoration: none; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  nav.pages a:hover { border-color: var(--border); }
+  nav.pages a[aria-current="page"] { color: var(--text-primary); font-weight: 600; background: var(--surface); border-color: var(--border); }
+
   header { margin-bottom: 24px; }
   h1 { font-size: 1.75rem; margin: 0 0 4px; letter-spacing: -0.01em; }
   .subtitle { margin: 0; color: var(--text-secondary); }
@@ -249,6 +257,10 @@
 </head>
 <body>
 <main>
+  <nav class="pages" aria-label="Dashboard pages">
+    <a href="/" aria-current="page">Compare models</a>
+    <a href="/hmm">Emotion over time</a>
+  </nav>
   <header>
     <h1>Passenger Emotion Classifier</h1>
     <p class="subtitle">Ask a question a passenger might ask an autonomous vehicle and compare what each model thinks the passenger is feeling.</p>

@@ -15,6 +15,10 @@ Three models of increasing size are trained on the same data and compared:
 
 Accuracy is on the same held-out 400 questions for all three models (see [Data](#data)).
 
+A classifier labels one question at a time. To follow how the passenger's emotion changes over a
+conversation, a hidden Markov model ([hmm.py](hmm.py)) combines each new label with the earlier ones
+(see [Tracking emotion over a conversation](#tracking-emotion-over-a-conversation-hmm)).
+
 ## Folder layout
 
 ```
@@ -24,15 +28,20 @@ emotion_classifier/
   bag_of_words.ipynb                train + evaluate + save the TF-IDF model
   transformer_encoder.ipynb         train + evaluate + save the from-scratch transformer
   fine_tune_gpt.ipynb               fine-tune + evaluate + save GPT-2
-  emotion_predictor.py              load any saved model and predict on new questions
+  emotion_predictor.py              load any saved model and predict on new questions;
+                                    save/load the confusion matrix used as the HMM sensor model
+  hmm.py                            HMM that tracks the passenger's emotion over a conversation
+  hmm_parameters.py                 hand-set HMM transition and starting probabilities
   saved_models/
     bag_of_words/                   model.pt, tfidf_vectorizer.joblib, predictor_config.json
     transformer_encoder/            model.pt, vocab.json, predictor_config.json
     gpt2/                           Hugging Face config + tokenizer, predictor_config.json
                                     (weights are gitignored; see Notes)
+    */confusion_matrix.json         every model: test-set confusion matrix (HMM sensor model)
   dashboard/
-    dashboard.py                    local web server comparing the three models
-    dashboard.html                  the page it serves
+    dashboard.py                    local web server for both dashboard pages
+    dashboard.html                  page 1: compare the three models on one question
+    hmm.html                        page 2: the HMM's estimate over a long conversation
 ```
 
 ## Data
@@ -107,7 +116,9 @@ Open a notebook and run it top to bottom. Each one:
 1. reads and splits the dataset,
 2. trains the model with a fixed seed (42) so results are reproducible,
 3. prints test accuracy, a classification report, and a confusion matrix,
-4. in its **Save model** section, writes the model to `saved_models/<name>/`, reloads it through
+4. in its **Save model** section, writes the model and its test-set confusion matrix
+   (`confusion_matrix.json`, see [Sensor model](#sensor-model-the-confusion-matrix)) to
+   `saved_models/<name>/`, reloads it through
    `emotion_predictor.py`, and checks that the reloaded model gives the same predictions on all 400
    test questions.
 
@@ -136,11 +147,106 @@ predictor.predict(["Are we okay?", "How far is the next stop?"])   # lists work 
 so calling code does not need to know which model it is using. Each predictor takes raw question
 text and applies its own preprocessing. Pass `device="cuda"` to run on a GPU.
 
-## Comparison dashboard
+## Tracking emotion over a conversation (HMM)
 
-A local web page that runs a question through all three models at once and shows each model's
-prediction, probabilities, and inference time. It can also draw a random question from the test
-set (never from training data) together with its true label.
+The HMM treats the passenger's true emotion at each question as a hidden state and the classifier's
+label for that question as a noisy observation of it. After every question it updates a probability
+for each of the four emotions, using three ingredients:
+
+| Ingredient | Meaning | Where it comes from |
+|---|---|---|
+| Sensor (emission) model | P(classifier says *j* \| passenger feels *i*) | the classifier's test-set confusion matrix |
+| Transitions | P(emotion at the next question \| emotion at this one) | set by hand in [hmm_parameters.py](hmm_parameters.py) |
+| Starting probabilities | P(emotion at the first question) | set by hand in [hmm_parameters.py](hmm_parameters.py) |
+
+Each classifier gets its own sensor model, so the HMM trusts a label from GPT-2 more than one from
+bag of words.
+
+### Sensor model: the confusion matrix
+
+The sensor model is the row-normalized test-set confusion matrix. Each model folder has
+`confusion_matrix.json`:
+
+| Field | Content |
+|---|---|
+| `emotions` | Class names in class-ID order; the row and column order of both matrices |
+| `counts` | `counts[i][j]`: test questions with true emotion *i* that the model labelled *j* |
+| `p_pred_given_true` | Each row of `counts` divided by its total: P(predicted *j* \| true *i*) |
+| `n_test`, `accuracy` | 400 test questions, and the model's accuracy on them |
+
+```python
+from emotion_predictor import load_emission_matrix
+
+emotions, B = load_emission_matrix("saved_models/gpt2")   # B[i, j] = P(predict j | true i)
+```
+
+`load_emission_matrix` adds 1 to every count before normalizing (`smoothing=1.0`; pass 0 for the
+raw matrix). Each emotion has only about 100 test questions, so several confusions never happen in
+the test set (GPT-2 never labels a confused question as anything else). A 0 in the emission matrix
+would let a single prediction rule out a hidden state permanently.
+
+Confusion counts on the test set (rows: true emotion; columns: predicted, in the order anxious /
+calm / curious / confused):
+
+| | Bag of words | Transformer encoder | GPT-2 |
+|---|---|---|---|
+| anxious | 77 / 9 / 7 / 15 | 84 / 11 / 2 / 11 | 93 / 3 / 2 / 10 |
+| calm | 4 / 77 / 8 / 14 | 6 / 86 / 5 / 6 | 5 / 86 / 6 / 6 |
+| curious | 12 / 14 / 66 / 2 | 0 / 13 / 81 / 0 | 0 / 5 / 89 / 0 |
+| confused | 5 / 13 / 2 / 75 | 2 / 2 / 0 / 91 | 0 / 0 / 0 / 95 |
+
+### Transitions and starting probabilities
+
+[hmm_parameters.py](hmm_parameters.py) holds `TRANSITIONS` (a table keyed by emotion name: row = this
+question's emotion, column = the next question's) and `INITIAL`. The dataset's questions are
+independent of each other, so these can't be learned from it; they are set by hand. Each row must
+sum to 1. To check the file after editing it:
+
+```
+python hmm_parameters.py
+```
+
+It lists any missing value, negative value, or row that doesn't sum to 1. `hmm_parameters.load()`
+returns the same numbers as numpy arrays, in the same emotion order as the sensor model.
+
+A larger diagonal in `TRANSITIONS` makes the HMM slower to change its mind after a single surprising
+label; a smaller one makes it follow the classifier more closely.
+
+### Using the HMM
+
+```python
+from emotion_predictor import load_predictor
+from hmm import HMM
+
+predictor = load_predictor("saved_models/gpt2")
+hmm = HMM("saved_models/gpt2")          # sensor model = this classifier's confusion matrix
+
+for question in ["What's our ETA?", "Why did we just slam on the brakes?"]:
+    hmm.update(predictor.predict(question))
+
+hmm.most_likely_emotion()        # -> "confused"
+hmm.get_current_distribution()   # -> {"anxious": 0.06, "calm": 0.16, "curious": 0.01, "confused": 0.77}
+hmm.history                      # the distribution after each question, oldest first
+hmm.observations                 # the classifier labels it has seen
+hmm.reset()                      # start a new conversation
+```
+
+- `HMM(model_dir, smoothing=1.0)` raises `ValueError` if `hmm_parameters.py` is incomplete, and
+  `ModelNotAvailableError` if the model folder has no `confusion_matrix.json`.
+- The first `update` combines the label with `INITIAL` directly. Every later one first applies the
+  transitions, then the label.
+- The observation is the classifier's single most likely label (`predict`), not its probabilities
+  (`predict_proba`). The confusion matrix measures how often that label is right, and the classifiers
+  are often overconfident, so adding their probabilities would count the same evidence twice.
+
+## Dashboard
+
+A local web server with two pages, linked at the top of each:
+
+- **Compare models** (`/`): runs a question through all three models at once and shows each model's
+  prediction, probabilities, inference time, and which words mattered (SHAP). It can also draw a
+  random question from the test set (never from training data) together with its true label.
+- **Emotion over time** (`/hmm`): a long conversation tracked by the HMM (see below).
 
 ```
 python dashboard/dashboard.py              # opens http://127.0.0.1:8000
@@ -154,16 +260,39 @@ if no model loads at all. `load_predictor` raises `ModelNotAvailableError` with 
 message in the same situations. The dashboard uses only Python's built-in HTTP server, listens only on `127.0.0.1`, and can be started from
 either this folder or `dashboard/`. Stop it with Ctrl+C.
 
+### Emotion over time (HMM page)
+
+`http://127.0.0.1:8000/hmm` runs a long conversation through the HMM in [hmm.py](hmm.py). Pick a
+classifier (GPT-2 by default, if it loaded), then ask questions
+(typed or drawn at random from the test set) one after another. After each question the page shows:
+
+- the HMM's current estimate next to the classifier's label for the last question;
+- a chart of the HMM's belief after every question (one stacked column per question), with rows
+  comparing the classifier's label and the HMM's most likely emotion, ringed where they disagree;
+- the conversation as a table, and the HMM's parameters (transitions, the classifier's confusion
+  matrix as sensor model, starting probabilities).
+
+**Reset experiment** clears the conversation; changing the classifier also resets it. The page keeps
+the conversation and the server replays it through the HMM on every question, so nothing is stored
+on the server. A classifier needs its `confusion_matrix.json` to appear here, and every value in
+`hmm_parameters.py` must be filled in; restart the dashboard after editing that file.
+
 ## Notes and limitations
 
 - **GPT-2 weights are not in git.** `saved_models/gpt2/model.safetensors` is about 480 MB, over
   GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The other files in
   `saved_models/gpt2/` are committed. After cloning, run `fine_tune_gpt.ipynb` once to regenerate
   the weights (about 7 minutes on CPU) before loading the GPT-2 model or starting the dashboard.
-- The classifier sees only the text of a question. Tone of voice, earlier turns in the
-  conversation, and what the car is doing are not inputs.
+- The classifier sees only the text of a question. Tone of voice and what the car is doing are not
+  inputs. Earlier questions reach the estimate only through the HMM, and only as their labels.
 - All results come from one dataset and one split; questions phrased very differently from the
   dataset may be classified less accurately than the test numbers suggest.
+- The HMM's transition and starting probabilities are guesses, not measurements: the dataset has no
+  real conversations to learn them from. The sensor model rests on about 100 test questions per
+  emotion, written to show one clear emotion each, so real passengers are probably misclassified more
+  often than the confusion matrices say.
+- Random test questions are independent of each other, so a "conversation" built from them on the
+  HMM page doesn't follow realistic emotion changes.
 
 ## Sources
 

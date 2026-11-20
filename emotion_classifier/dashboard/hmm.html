@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emotion Over Time</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #6f6d68;
+    --track: #eeede8;
+    --grid: rgba(11, 11, 11, 0.08);
+    --border: rgba(11, 11, 11, 0.10);
+    --button-bg: #0b0b0b;
+    --button-text: #ffffff;
+    --critical: #d03b3b;
+    /* same fixed color per emotion as the comparison page (stack order anxious, calm, curious, confused
+       passes the adjacent-pair colorblind checks; emoji labels cover the non-adjacent pairs) */
+    --anxious: #2a78d6;
+    --calm: #eb6834;
+    --curious: #1baf7a;
+    --confused: #eda100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #9a9890;
+      --track: #2c2c2a;
+      --grid: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.10);
+      --button-bg: #f0efec;
+      --button-text: #0b0b0b;
+      --anxious: #3987e5;
+      --calm: #d95926;
+      --curious: #199e70;
+      --confused: #c98500;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #9a9890;
+    --track: #2c2c2a;
+    --grid: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.10);
+    --button-bg: #f0efec;
+    --button-text: #0b0b0b;
+    --anxious: #3987e5;
+    --calm: #d95926;
+    --curious: #199e70;
+    --confused: #c98500;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+
+  nav.pages { display: flex; gap: 4px; margin-bottom: 18px; font-size: 0.9rem; }
+  nav.pages a {
+    color: var(--text-secondary); text-decoration: none; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  nav.pages a:hover { border-color: var(--border); }
+  nav.pages a[aria-current="page"] { color: var(--text-primary); font-weight: 600; background: var(--surface); border-color: var(--border); }
+
+  header { margin-bottom: 20px; }
+  h1 { font-size: 1.75rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .subtitle { margin: 0; color: var(--text-secondary); max-width: 760px; }
+  .sub { margin: 0 0 14px; color: var(--text-muted); font-size: 0.85rem; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ---------- controls ---------- */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .toolbar label { font-weight: 600; }
+  select, textarea, button { font: inherit; color: var(--text-primary); }
+  select {
+    background: var(--page); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  }
+  .toolbar .spacer { flex: 1; }
+  .turns { color: var(--text-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  textarea {
+    width: 100%; font-size: 1.05rem; background: var(--page); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; resize: vertical; min-height: 52px;
+  }
+  textarea:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--anxious); outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+  button {
+    font-weight: 600; border-radius: 8px; padding: 9px 16px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  button.primary { background: var(--button-bg); color: var(--button-text); border-color: transparent; }
+  button.danger { color: var(--critical); }
+  button:disabled { opacity: 0.55; cursor: progress; }
+  .hint { color: var(--text-muted); font-size: 0.85rem; }
+  .status { margin-top: 10px; min-height: 1.4em; font-size: 0.95rem; color: var(--text-secondary); }
+  .error { color: var(--critical); font-weight: 600; }
+  .note {
+    margin-top: 12px; padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--border);
+    color: var(--text-secondary); font-size: 0.9rem;
+  }
+
+  /* ---------- current state ---------- */
+  .now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  @media (max-width: 760px) { .now { grid-template-columns: 1fr; } }
+  .big { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .big .emoji { font-size: 3rem; line-height: 1; }
+  .big .word { font-size: 1.6rem; font-weight: 700; text-transform: capitalize; }
+  .big .confidence { color: var(--text-secondary); font-size: 0.9rem; }
+  .eyebrow { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; }
+  .bars { display: flex; flex-direction: column; gap: 4px; }
+  .bar-row { display: grid; grid-template-columns: 112px 1fr 58px; align-items: center; gap: 10px; padding: 3px 0; }
+  .bar-label { font-size: 0.9rem; color: var(--text-secondary); white-space: nowrap; text-transform: capitalize; }
+  .bar-row.top .bar-label, .bar-row.top .bar-value { color: var(--text-primary); font-weight: 700; }
+  .track { height: 10px; background: var(--track); border-radius: 0 4px 4px 0; overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 0 4px 4px 0; transition: width 0.45s ease; }
+  .bar-value { text-align: right; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+  .empty { color: var(--text-muted); font-size: 0.95rem; }
+
+  /* ---------- chart ---------- */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px; }
+  .legend .key { display: inline-flex; align-items: center; gap: 6px; text-transform: capitalize; }
+  .legend .swatch { width: 12px; height: 12px; border-radius: 3px; }
+  .chart-scroll { overflow-x: auto; overflow-y: hidden; }
+  svg.chart { display: block; }
+  svg.chart text { font-family: inherit; }
+  .axis-label { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .row-label { fill: var(--text-secondary); font-size: 11px; font-weight: 600; }
+  .direct-label { fill: var(--text-primary); font-size: 12px; text-transform: capitalize; }
+  .gridline { stroke: var(--grid); stroke-width: 1; }
+  .baseline { stroke: var(--text-muted); stroke-width: 1; opacity: 0.6; }
+  .hover-col { fill: var(--text-primary); opacity: 0; }
+  .hover-col.on { opacity: 0.06; }
+  .mismatch { fill: none; stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 2 2; }
+
+  /* ---------- conversation table ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; }
+  td.num { font-variant-numeric: tabular-nums; color: var(--text-muted); width: 32px; }
+  td .cap { text-transform: capitalize; white-space: nowrap; }
+  td .meta { color: var(--text-muted); font-size: 0.8rem; white-space: nowrap; }
+  td .truth { color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 2px; }
+  .mini { display: flex; height: 10px; width: 140px; border-radius: 3px; overflow: hidden; gap: 1px; background: var(--surface); }
+  .table-scroll { max-height: 420px; overflow-y: auto; }
+  @media (max-width: 760px) { .col-belief { display: none; } }
+
+  details summary { cursor: pointer; font-weight: 600; }
+  .matrices { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 14px; }
+  .matrix td, .matrix th { text-align: center; font-variant-numeric: tabular-nums; padding: 6px; }
+  .matrix th:first-child, .matrix td:first-child { text-align: left; }
+  .matrix th, .matrix td:first-child { text-transform: capitalize; }
+  .matrix caption { text-align: left; font-weight: 600; margin-bottom: 6px; }
+  .matrix .caption-sub { display: block; font-weight: 400; color: var(--text-muted); font-size: 0.8rem; }
+
+  .tooltip {
+    position: fixed; pointer-events: none; background: var(--surface); color: var(--text-primary);
+    border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); border-radius: 8px;
+    padding: 8px 10px; font-size: 0.85rem; z-index: 10; max-width: 320px;
+  }
+  .tooltip .tt-q { color: var(--text-secondary); margin-bottom: 6px; }
+  .tooltip .tt-row { display: grid; grid-template-columns: 12px 1fr auto; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+  .tooltip .tt-row.top { font-weight: 700; }
+  .tooltip .swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .tooltip .tt-foot { color: var(--text-muted); margin-top: 6px; font-size: 0.8rem; }
+
+  footer { margin-top: 28px; color: var(--text-muted); font-size: 0.85rem; max-width: 820px; }
+</style>
+</head>
+<body>
+<main>
+  <nav class="pages" aria-label="Dashboard pages">
+    <a href="/">Compare models</a>
+    <a href="/hmm" aria-current="page">Emotion over time</a>
+  </nav>
+  <header>
+    <h1>Emotion Over Time</h1>
+    <p class="subtitle">Have a conversation with the car one question at a time. A classifier labels each question, and the hidden Markov model combines those labels with how emotions tend to change to estimate how the passenger feels.</p>
+  </header>
+
+  <div class="stack">
+    <section class="panel" aria-label="Conversation input">
+      <div class="toolbar">
+        <label for="model">Classifier</label>
+        <select id="model"></select>
+        <span class="spacer"></span>
+        <span class="turns" id="turns">0 questions</span>
+        <button class="danger" id="reset">Reset experiment</button>
+      </div>
+      <textarea id="question" rows="2" maxlength="1000" placeholder="e.g. Why did we just brake so hard?" aria-label="Passenger question"></textarea>
+      <div class="actions">
+        <button class="primary" id="send">Ask</button>
+        <button id="random">🎲 Random test question</button>
+        <span class="hint">Enter to ask · Shift+Enter for a new line · changing the classifier resets the experiment</span>
+      </div>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="note" id="missing" hidden></div>
+    </section>
+
+    <section class="panel now" aria-label="Current estimate">
+      <div>
+        <p class="eyebrow">HMM estimate now</p>
+        <div id="belief"></div>
+      </div>
+      <div>
+        <p class="eyebrow">Classifier on the last question</p>
+        <div id="lastObs"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="HMM belief over time">
+      <h2>What the HMM believes after each question</h2>
+      <p class="sub">Each column is one question: the share of each color is the HMM's probability for that emotion. The rows underneath compare the classifier's label with the HMM's most likely emotion; a dashed ring marks questions where they disagree. Hover a column for details.</p>
+      <div class="legend" id="legend"></div>
+      <div class="chart-scroll" id="chartScroll"><div id="chart"></div></div>
+    </section>
+
+    <section class="panel" aria-label="Conversation">
+      <h2>Conversation</h2>
+      <p class="sub">Newest first. The same numbers as the chart, as a table.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>#</th><th>Question</th><th>Classifier said</th><th class="col-belief">HMM belief</th><th>HMM thinks</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <details>
+        <summary>HMM parameters</summary>
+        <div class="matrices" id="matrices"></div>
+      </details>
+    </section>
+  </div>
+
+  <footer>
+    The classifier's single most likely label is the HMM's observation; its sensor model is that classifier's test-set confusion matrix
+    (with add-one smoothing). Transition and starting probabilities come from <code>hmm_parameters.py</code>; restart
+    <code>dashboard.py</code> after editing them. Random questions come from the held-out test set, are independent of each other, and show their true emotion.
+  </footer>
+</main>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script>
+  const EMOJI = { anxious: "😰", calm: "😌", curious: "🤔", confused: "😕" };
+  const emojiFor = (e) => EMOJI[e] || "❓";
+  const colorFor = (e) => `var(--${e}, var(--text-muted))`;
+  const pct = (p, digits = 1) => `${(p * 100).toFixed(digits)}%`;
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  const els = Object.fromEntries(
+    ["model", "reset", "turns", "question", "send", "random", "status", "missing", "belief", "lastObs",
+     "legend", "chart", "chartScroll", "log", "matrices", "tooltip"].map((id) => [id, document.getElementById(id)])
+  );
+
+  let info = null;       // /api/hmm/info
+  let emotions = [];     // fixed order, also the stacking order (bottom to top)
+  let turns = [];        // { question, truth, prediction, probabilities, prior, belief, most_likely }
+  let pendingTruth = null;
+  let runId = 0;         // bumps on reset so a reply for an old experiment is dropped
+
+  function el(tag, className, text) {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function svg(tag, attrs = {}, text) {
+    const n = document.createElementNS(SVGNS, tag);
+    Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  const argmax = (dist) => Object.keys(dist).reduce((a, b) => (dist[b] > dist[a] ? b : a));
+
+  function setBusy(busy) {
+    [els.send, els.random, els.reset, els.model].forEach((b) => { b.disabled = busy; });
+  }
+  function setStatus(content, isError = false) {
+    els.status.replaceChildren(isError ? el("span", "error", content) : content);
+  }
+
+  // ---------------------------------------------------------------- current estimate
+
+  function barList(dist, top) {
+    const bars = el("div", "bars");
+    const fills = [];
+    emotions.forEach((e) => {
+      const row = el("div", `bar-row${e === top ? " top" : ""}`);
+      const track = el("div", "track");
+      const fill = el("div", "fill");
+      fill.style.background = colorFor(e);
+      track.append(fill);
+      fills.push([fill, dist[e]]);
+      row.append(el("span", "bar-label", `${emojiFor(e)} ${e}`), track, el("span", "bar-value", pct(dist[e])));
+      row.setAttribute("aria-label", `${e}: ${pct(dist[e], 2)}`);
+      bars.append(row);
+    });
+    requestAnimationFrame(() => fills.forEach(([f, p]) => { f.style.width = `${Math.max(p * 100, 0.5)}%`; }));
+    return bars;
+  }
+
+  function bigLabel(emotion, line) {
+    const big = el("div", "big");
+    const text = el("div");
+    text.append(el("div", "word", emotion), el("div", "confidence", line));
+    big.append(el("div", "emoji", emojiFor(emotion)), text);
+    return big;
+  }
+
+  function renderNow() {
+    els.turns.textContent = `${turns.length} question${turns.length === 1 ? "" : "s"}`;
+    if (!turns.length) {
+      const start = info ? info.initial : null;
+      els.belief.replaceChildren(el("p", "empty", "No questions yet. Before the first question the HMM uses the starting probabilities:"));
+      if (start) els.belief.append(barList(start, argmax(start)));
+      els.lastObs.replaceChildren(el("p", "empty", "Ask a question to see the classifier's label."));
+      return;
+    }
+    const t = turns[turns.length - 1];
+    els.belief.replaceChildren(
+      bigLabel(t.most_likely, `${pct(t.belief[t.most_likely])} probability after ${turns.length} question${turns.length === 1 ? "" : "s"}`),
+      barList(t.belief, t.most_likely),
+    );
+    els.lastObs.replaceChildren(
+      bigLabel(t.prediction, `${pct(t.probabilities[t.prediction])} confident`),
+      barList(t.probabilities, t.prediction),
+    );
+  }
+
+  // ---------------------------------------------------------------- chart
+
+  function renderLegend() {
+    els.legend.replaceChildren(...emotions.map((e) => {
+      const k = el("span", "key");
+      const sw = el("span", "swatch");
+      sw.style.background = colorFor(e);
+      k.append(sw, `${emojiFor(e)} ${e}`);
+      return k;
+    }));
+  }
+
+  function renderChart() {
+    const container = els.chartScroll.clientWidth || 800;
+    const n = turns.length;
+    const M = { left: 96, right: 104, top: 10 };
+    const plotH = 220, stripGap = 14, stripH = 22;
+    const MIN_STEP = 22;
+    const step = n ? Math.max(MIN_STEP, Math.min(64, (container - M.left - M.right) / n)) : 0;
+    const plotW = n ? step * n : container - M.left - M.right;
+    const W = Math.max(container, M.left + plotW + M.right);
+    const stripY1 = M.top + plotH + stripGap;           // classifier row
+    const stripY2 = stripY1 + stripH + 6;                // HMM row
+    const axisY = stripY2 + stripH + 16;
+    const H = axisY + 6;
+    const y = (p) => M.top + (1 - p) * plotH;
+
+    const root = svg("svg", { class: "chart", width: W, height: H, role: "img",
+      "aria-label": n ? `HMM belief over ${n} questions` : "No questions yet" });
+
+    // recessive grid + percent labels
+    [0, 0.25, 0.5, 0.75, 1].forEach((p) => {
+      root.append(svg("line", { class: p === 0 ? "baseline" : "gridline", x1: M.left, x2: M.left + plotW, y1: y(p), y2: y(p) }));
+      root.append(svg("text", { class: "axis-label", x: M.left - 8, y: y(p) + 4, "text-anchor": "end" }, `${p * 100}%`));
+    });
+    root.append(svg("text", { class: "row-label", x: M.left - 8, y: stripY1 + stripH / 2 + 4, "text-anchor": "end" }, "Classifier"));
+    root.append(svg("text", { class: "row-label", x: M.left - 8, y: stripY2 + stripH / 2 + 4, "text-anchor": "end" }, "HMM"));
+
+    if (!n) {
+      root.append(svg("text", { class: "axis-label", x: M.left + plotW / 2, y: M.top + plotH / 2, "text-anchor": "middle" },
+        "Ask a question to start the experiment"));
+      els.chart.replaceChildren(root);
+      return;
+    }
+
+    const GAP = 2;                       // surface gap between columns and between stacked segments
+    const colW = Math.max(step - GAP, 4);
+    turns.forEach((t, i) => {
+      const x0 = M.left + i * step + GAP / 2;
+      const g = svg("g");
+      // stacked column, anxious at the bottom; 2px surface gaps between segments
+      let acc = 0;
+      emotions.forEach((e) => {
+        const p = t.belief[e];
+        const top = y(acc + p), bottom = y(acc);
+        const h = bottom - top - (acc > 0 ? GAP : 0);
+        if (h > 0.5) g.append(svg("rect", { x: x0, y: top, width: colW, height: h, fill: colorFor(e) }));
+        acc += p;
+      });
+      // the two label rows: emoji when there's room, otherwise a colored dot
+      [[t.prediction, stripY1], [t.most_likely, stripY2]].forEach(([e, sy]) => {
+        const cx = x0 + colW / 2, cy = sy + stripH / 2;
+        if (step >= 20) {
+          g.append(svg("text", { x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 14 }, emojiFor(e)));
+        } else {
+          g.append(svg("circle", { cx, cy, r: 4, fill: colorFor(e) }));
+        }
+      });
+      if (t.prediction !== t.most_likely) {
+        g.append(svg("rect", { class: "mismatch", x: x0, y: stripY1 - 2, width: colW, height: stripY2 + stripH + 2 - (stripY1 - 2), rx: 6 }));
+      }
+      // x tick labels: every question when there's room, else every 5th
+      const every = step >= 28 ? 1 : 5;
+      if ((i + 1) % every === 0 || i === 0) {
+        g.append(svg("text", { class: "axis-label", x: x0 + colW / 2, y: axisY, "text-anchor": "middle" }, String(i + 1)));
+      }
+      // hover target: the full column height, wider than the marks
+      const hit = svg("rect", { class: "hover-col", x: M.left + i * step, y: M.top, width: step, height: stripY2 + stripH - M.top });
+      hit.addEventListener("mousemove", (ev) => { hit.classList.add("on"); showTurnTooltip(ev, i); });
+      hit.addEventListener("mouseleave", () => { hit.classList.remove("on"); hideTooltip(); });
+      g.append(hit);
+      root.append(g);
+    });
+
+    // direct labels for the latest column, on bands thick enough to hold text
+    const last = turns[n - 1];
+    let acc = 0;
+    emotions.forEach((e) => {
+      const p = last.belief[e];
+      if (y(acc) - y(acc + p) >= 14) {
+        root.append(svg("text", { class: "direct-label", x: M.left + plotW + 8, y: (y(acc) + y(acc + p)) / 2 + 4 },
+          `${emojiFor(e)} ${e}`));
+      }
+      acc += p;
+    });
+
+    els.chart.replaceChildren(root);
+    els.chartScroll.scrollLeft = els.chartScroll.scrollWidth;  // keep the newest question in view
+  }
+
+  function showTurnTooltip(ev, i) {
+    const t = turns[i];
+    const children = [el("div", "tt-q", `${i + 1}. ${t.question.length > 120 ? t.question.slice(0, 117) + "…" : t.question}`)];
+    emotions.forEach((e) => {
+      const row = el("div", `tt-row${e === t.most_likely ? " top" : ""}`);
+      const sw = el("span", "swatch");
+      sw.style.background = colorFor(e);
+      row.append(sw, el("span", null, `${emojiFor(e)} ${e}`), el("span", null, pct(t.belief[e])));
+      children.push(row);
+    });
+    const foot = el("div", "tt-foot");
+    foot.append(`Classifier said ${emojiFor(t.prediction)} ${t.prediction} (${pct(t.probabilities[t.prediction])})`);
+    foot.append(el("br"), `Before this question the HMM expected ${emojiFor(argmax(t.prior))} ${argmax(t.prior)} (${pct(t.prior[argmax(t.prior)])})`);
+    if (t.truth) foot.append(el("br"), `True emotion (test set): ${emojiFor(t.truth)} ${t.truth}`);
+    children.push(foot);
+    placeTooltip(ev, children);
+  }
+
+  function placeTooltip(ev, children) {
+    const tt = els.tooltip;
+    tt.replaceChildren(...children);
+    tt.hidden = false;
+    const pad = 14;
+    const { width, height } = tt.getBoundingClientRect();
+    let x = ev.clientX + pad, yy = ev.clientY + pad;
+    if (x + width > window.innerWidth - 8) x = ev.clientX - width - pad;
+    if (yy + height > window.innerHeight - 8) yy = ev.clientY - height - pad;
+    tt.style.left = `${Math.max(8, x)}px`;
+    tt.style.top = `${Math.max(8, yy)}px`;
+  }
+  function hideTooltip() { els.tooltip.hidden = true; }
+
+  // ---------------------------------------------------------------- conversation table
+
+  function renderLog() {
+    if (!turns.length) {
+      const tr = el("tr");
+      const td = el("td", "empty", "No questions yet.");
+      td.colSpan = 5;
+      tr.append(td);
+      els.log.replaceChildren(tr);
+      return;
+    }
+    els.log.replaceChildren(...turns.map((t, i) => {
+      const tr = el("tr");
+      const q = el("td");
+      q.append(t.question);
+      if (t.truth) q.append(el("span", "truth", `Test set · true emotion: ${emojiFor(t.truth)} ${t.truth}`));
+      const said = el("td");
+      said.append(el("span", "cap", `${emojiFor(t.prediction)} ${t.prediction}`), el("br"), el("span", "meta", `${pct(t.probabilities[t.prediction])} confident`));
+      const mini = el("div", "mini");
+      mini.setAttribute("aria-label", emotions.map((e) => `${e} ${pct(t.belief[e])}`).join(", "));
+      emotions.forEach((e) => {
+        const seg = el("span");
+        seg.style.width = `${t.belief[e] * 100}%`;
+        seg.style.background = colorFor(e);
+        mini.append(seg);
+      });
+      const beliefTd = el("td", "col-belief");
+      beliefTd.append(mini);
+      const thinks = el("td");
+      thinks.append(el("span", "cap", `${emojiFor(t.most_likely)} ${t.most_likely}`), el("br"), el("span", "meta", pct(t.belief[t.most_likely])));
+      tr.append(el("td", "num", String(i + 1)), q, said, beliefTd, thinks);
+      return tr;
+    }).reverse());
+  }
+
+  // ---------------------------------------------------------------- parameters
+
+  function matrixTable(title, subtitle, rowsLabel, matrix) {
+    const table = el("table", "matrix");
+    const cap = el("caption", null, title);
+    cap.append(el("span", "caption-sub", subtitle));
+    const head = el("tr");
+    head.append(el("th", null, rowsLabel), ...emotions.map((e) => el("th", null, emojiFor(e))));
+    const thead = el("thead");
+    thead.append(head);
+    const tbody = el("tbody");
+    emotions.forEach((r) => {
+      const tr = el("tr");
+      tr.append(el("td", null, `${emojiFor(r)} ${r}`));
+      emotions.forEach((c) => {
+        const v = matrix[r][c];
+        const td = el("td", null, v.toFixed(2));
+        // one-hue shading by magnitude
+        td.style.background = `color-mix(in srgb, var(--anxious) ${Math.round(v * 45)}%, transparent)`;
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    table.append(cap, thead, tbody);
+    return table;
+  }
+
+  function renderMatrices() {
+    const m = info.models.find((x) => x.key === els.model.value);
+    const tables = [
+      matrixTable("Transitions", "P(next emotion = column | current emotion = row), from hmm_parameters.py", "from \\ to", info.transitions),
+    ];
+    if (m) tables.push(matrixTable(`Sensor model: ${m.name}`, "P(classifier says column | true emotion = row), test-set confusion matrix", "true \\ said", m.emission));
+    // starting probabilities: one row, not a matrix
+    const st = el("table", "matrix");
+    const cap = el("caption", null, "Starting probabilities");
+    cap.append(el("span", "caption-sub", "P(emotion at the first question), from hmm_parameters.py"));
+    const hr = el("tr");
+    hr.append(...emotions.map((e) => el("th", null, `${emojiFor(e)} ${e}`)));
+    const br = el("tr");
+    br.append(...emotions.map((e) => el("td", null, info.initial[e].toFixed(2))));
+    const thead = el("thead"); thead.append(hr);
+    const tbody = el("tbody"); tbody.append(br);
+    st.append(cap, thead, tbody);
+    els.matrices.replaceChildren(...tables, st);
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  function renderAll() {
+    renderNow();
+    renderChart();
+    renderLog();
+  }
+
+  function resetExperiment(message) {
+    runId++;
+    turns = [];
+    pendingTruth = null;
+    renderAll();
+    if (info) renderMatrices();
+    setStatus(message || "");
+  }
+
+  async function ask() {
+    const question = els.question.value.trim();
+    if (!question) {
+      setStatus("Type a question first, or pick a random one.", true);
+      els.question.focus();
+      return;
+    }
+    const run = runId;
+    const model = els.model.value;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/hmm/step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, model, observations: turns.map((t) => t.prediction) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+      if (run !== runId) return;  // the experiment was reset while waiting
+      turns.push({ ...data, truth: pendingTruth });
+      pendingTruth = null;
+      els.question.value = "";
+      setStatus("");
+      renderAll();
+    } catch (err) {
+      setStatus(`Couldn't ask: ${err.message}. Is dashboard.py still running?`, true);
+    } finally {
+      setBusy(false);
+      els.question.focus();
+    }
+  }
+
+  async function randomQuestion() {
+    setBusy(true);
+    try {
+      const item = await (await fetch("/api/random")).json();
+      els.question.value = item.question;
+      pendingTruth = item.emotion;
+    } catch {
+      setStatus("Couldn't reach the dashboard server. Is dashboard.py still running?", true);
+      setBusy(false);
+      return;
+    }
+    await ask();
+  }
+
+  els.question.addEventListener("input", () => { pendingTruth = null; });
+  els.question.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); ask(); }
+  });
+  els.send.addEventListener("click", ask);
+  els.random.addEventListener("click", randomQuestion);
+  els.reset.addEventListener("click", () => resetExperiment("Experiment reset."));
+  els.model.addEventListener("change", () => {
+    const name = els.model.selectedOptions[0]?.textContent || "the new classifier";
+    resetExperiment(`Switched to ${name}; the experiment was reset.`);
+  });
+  let resizeTimer;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 100); });
+
+  (async function init() {
+    try {
+      info = await (await fetch("/api/hmm/info")).json();
+    } catch {
+      setStatus("Couldn't reach the dashboard server. Is dashboard.py still running?", true);
+      return;
+    }
+    emotions = info.emotions;
+    if (info.missing?.length) {
+      els.missing.replaceChildren(
+        el("strong", null, `Not available here: ${info.missing.map((m) => m.name).join(", ")}. `),
+        el("span", null, info.missing.map((m) => m.reason).join(" ")),
+      );
+      els.missing.hidden = false;
+    }
+    if (!info.models.length) {
+      setStatus("No classifier has both saved weights and a confusion matrix, so the HMM can't run.", true);
+      setBusy(true);
+      return;
+    }
+    els.model.replaceChildren(...info.models.map((m) => {
+      const o = el("option", null, m.name);
+      o.value = m.key;
+      return o;
+    }));
+    // default to the most accurate classifier that loaded (they're listed smallest to largest)
+    els.model.value = info.models[info.models.length - 1].key;
+    renderLegend();
+    resetExperiment();
+  })();
+</script>
+</body>
+</html>

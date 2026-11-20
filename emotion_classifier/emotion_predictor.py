@@ -28,6 +28,7 @@ import torch.nn as nn
 import shap
 
 PREDICTOR_CONFIG = "predictor_config.json"
+CONFUSION_MATRIX_FILE = "confusion_matrix.json"
 
 # Which notebook regenerates each model, for error messages
 _NOTEBOOKS = {
@@ -65,6 +66,67 @@ def write_config(model_dir, config):
     """Used by the notebooks to save the settings needed to rebuild a model."""
     with open(Path(model_dir) / PREDICTOR_CONFIG, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2)
+
+
+# --------------------------------------------------------------------------------------------
+# Confusion matrix -> sensor (emission) model for an HMM over the passenger's emotion
+# --------------------------------------------------------------------------------------------
+
+def write_confusion_matrix(model_dir, y_true, y_pred, id_to_emotion):
+    """Used by the notebooks to save the test-set confusion matrix next to the model.
+
+    Writes confusion_matrix.json with:
+      emotions          class names in class-ID order (the row/column order of both matrices)
+      counts            counts[i][j] = test questions whose true emotion is i and prediction is j
+      p_pred_given_true each row of counts divided by its total: P(classifier says j | true emotion i),
+                        the emission matrix of an HMM whose hidden state is the true emotion
+    """
+    class_ids = sorted(id_to_emotion)
+    index = {c: k for k, c in enumerate(class_ids)}
+    counts = [[0] * len(class_ids) for _ in class_ids]
+    for t, p in zip(y_true, y_pred):
+        counts[index[int(t)]][index[int(p)]] += 1
+
+    p_pred_given_true = [
+        [c / sum(row) if sum(row) else 0.0 for c in row] for row in counts
+    ]
+    n = sum(map(sum, counts))
+    data = {
+        "emotions": [id_to_emotion[c] for c in class_ids],
+        "rows": "true emotion",
+        "columns": "predicted emotion",
+        "n_test": n,
+        "accuracy": sum(counts[k][k] for k in range(len(class_ids))) / n if n else 0.0,
+        "counts": counts,
+        "p_pred_given_true": p_pred_given_true,
+    }
+    path = Path(model_dir) / CONFUSION_MATRIX_FILE
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    return path
+
+
+def load_emission_matrix(model_dir, smoothing=1.0):
+    """Return (emotions, B) where B[i, j] = P(classifier predicts emotions[j] | true emotion is emotions[i]).
+
+    Built from the saved test-set counts with add-`smoothing` (Laplace) smoothing, so no entry is
+    exactly 0: with only ~100 test questions per emotion, a confusion that never showed up in the
+    test set is unlikely, not impossible, and a 0 would let one observation rule a state out forever.
+    Pass smoothing=0 for the raw row-normalized matrix.
+    """
+    import numpy as np
+
+    path = Path(model_dir) / CONFUSION_MATRIX_FILE
+    if not path.exists():
+        name = Path(model_dir).name
+        notebook = _NOTEBOOKS.get(name, "that model's notebook")
+        raise ModelNotAvailableError(
+            f"No confusion matrix at {path}. Run the 'Save model' section of {notebook} first."
+        )
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    counts = np.asarray(data["counts"], dtype=float) + smoothing
+    return data["emotions"], counts / counts.sum(axis=1, keepdims=True)
 
 
 def _shap_word_tokenizer(text, return_offsets_mapping=True):
