@@ -249,16 +249,17 @@ class FakeTranscriber:
     """Whisper with its VAD on hears nothing in the screamed clip (the same Silero model); with the VAD
     off it hears `words_without_vad`."""
 
-    def __init__(self, words_without_vad):
+    def __init__(self, words_without_vad, avg_logprob=-0.3, no_speech_prob=0.1):
         from speech.transcriber import Transcript
 
         self.Transcript, self.words_without_vad, self.calls = Transcript, words_without_vad, []
+        self.avg_logprob, self.no_speech_prob = avg_logprob, no_speech_prob
 
     def transcribe(self, pcm16k, vad_filter=None):
         self.calls.append(vad_filter)
         if vad_filter is False and self.words_without_vad:
             text = " ".join(w for w, _, _ in self.words_without_vad)
-            return self.Transcript(text, list(self.words_without_vad), -0.3, 0.1)
+            return self.Transcript(text, list(self.words_without_vad), self.avg_logprob, self.no_speech_prob)
         return self.Transcript("", [], float("-inf"), 1.0)
 
 
@@ -285,6 +286,18 @@ def test_pipeline_loud_clip_with_no_words_even_without_vad_abstains():
     turn = _pipeline(asr, [0.8]).process(voice(2.0, amp=0.5), passenger_id="p")
     assert asr.calls == [None, False]
     assert turn.arousal_bin is None and turn.audio_abstain_reason == "loud sound but no words recognised"
+
+
+@pytest.mark.parametrize("avg_logprob, no_speech_prob", [(-0.7, 0.8), (-1.4, 0.2)])
+def test_pipeline_loud_clip_with_only_untrusted_words_abstains(avg_logprob, no_speech_prob):
+    """Regression: without its VAD Whisper hallucinates short text on noise ("Thank you." over a horn).
+    Words the estimator would not trust (no-speech above 0.6 or logprob below -1, its defaults) must
+    not count as speech for the loud-clip check, or the horn reads as a tense voice."""
+    asr = FakeTranscriber([("Thank", 0.2, 0.5), ("you.", 0.5, 0.8)], avg_logprob, no_speech_prob)
+    turn = _pipeline(asr, [0.8]).process(voice(2.0, amp=0.5), passenger_id="p")
+    assert asr.calls == [None, False]
+    assert turn.arousal_bin is None and turn.audio_abstain_reason == "loud sound but no words recognised"
+    assert turn.transcript == "Thank you." and turn.no_speech_prob == no_speech_prob
 
 
 def test_pipeline_does_not_retranscribe_a_clip_the_vad_heard():

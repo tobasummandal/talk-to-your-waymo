@@ -102,7 +102,8 @@ def loud_segments(pcm16k, min_dbfs=-30.0, min_total_s=0.3, frame_ms=30, hop_ms=1
     fails the channel's signal-to-noise check. The live pipeline also needs recognised words before
     it uses a clip found this way (ProsodyEstimator.score); since the recogniser's own VAD is the same
     Silero model and usually drops such a clip too, SpeechPipeline.process transcribes it again
-    without that VAD when the first pass heard no words.
+    without that VAD when the first pass heard no words. Words from a transcript the estimator would
+    not trust (no-speech probability above 0.6 or log-probability below -1) do not count.
     """
     x = np.asarray(pcm16k, dtype=np.float64)
     frame, hop = SAMPLE_RATE * frame_ms // 1000, SAMPLE_RATE * hop_ms // 1000

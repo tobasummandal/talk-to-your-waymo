@@ -33,6 +33,7 @@ from hmm import HMM
 
 from . import style as style_mod
 from .prosody import DEFAULT_SENSOR_DIR, VOICE_WORDS, load_prosody_config, mode_sensor_file
+from .transcriber import MAX_NO_SPEECH_PROB, MIN_ASR_LOGPROB
 
 EC_DIR = Path(__file__).resolve().parents[1]
 SAVED_MODELS = EC_DIR / "saved_models"
@@ -61,7 +62,7 @@ def default_audio_sensor(sensor_dir=None, baseline=None, backend=None):
 
 class EmotionEstimator:
     def __init__(self, text_model_dir=DEFAULT_TEXT_MODEL, audio_sensor=None, predictor=None,
-                 audio_weight=1.0, cost=None, min_asr_logprob=-1.0, max_no_speech_prob=0.6,
+                 audio_weight=1.0, cost=None, min_asr_logprob=MIN_ASR_LOGPROB, max_no_speech_prob=MAX_NO_SPEECH_PROB,
                  smoothing=1.0, override_log=None):
         """
         text_model_dir: a classifier folder under saved_models/ (its predictor and confusion matrices).
