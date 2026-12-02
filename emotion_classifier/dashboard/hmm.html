@@ -850,7 +850,7 @@
       o.value = m.key;
       return o;
     }));
-    // default to the most accurate classifier that loaded (they're listed smallest to largest)
+    // default to the last classifier that loaded (dashboard.py MODELS order: the ASR-robust ones come last)
     els.model.value = info.models[info.models.length - 1].key;
     renderLegend();
     resetExperiment();
