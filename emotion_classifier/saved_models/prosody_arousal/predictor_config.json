@@ -24,36 +24,44 @@
     "about": "Selectable ('baseline': false, --raw on the CLI and dashboard). Fixed cutoffs on the model's raw arousal score (~0..1), full weight from the first question, no per-passenger state. Raw levels shift between recording setups, so these cutoffs transfer poorly.",
     "cutoffs": {
       "audeering": {
-        "low_below": 0.4,
-        "high_from": 0.55
+        "low_below": 0.35,
+        "high_from": 0.493
       },
       "odyssey": {
-        "low_below": 0.38,
-        "high_from": 0.55
+        "low_below": 0.282,
+        "high_from": 0.401
       }
     },
-    "cutoffs_source": "Provisional, from 60 acted CREMA-D clips (design doc 5.2; mean arousal neutral 0.33, sad 0.28, fear 0.47, happy 0.61, anger 0.68 with audeering). Refit on the team's recordings with speech/build_arousal_sensor.py --refit-cutoffs.",
-    "sensor_file": "confusion_matrix.json"
+    "cutoffs_source": "Measured 2026-12-02 with speech/open_corpora.py on acted studio speech (RAVDESS, CREMA-D, JL-Corpus): tertiles of the calm and anxious clips, equal weight per state and per corpus. An upper bound; acted corpora are not a car microphone. Raw levels shift between recording setups (neutral speech with audeering: RAVDESS 0.43, CREMA-D 0.31, JL-Corpus 0.27), so these transfer poorly; baseline mode is the default.",
+    "sensor_file": {
+      "audeering": "confusion_matrix.json",
+      "odyssey": "confusion_matrix_odyssey.json"
+    }
   },
   "baseline_mode": {
     "about": "Default ('baseline': true). Cutoffs on z = arousal - the passenger's baseline: the mean arousal of their first baseline_turns usable questions in this ride (no prerecorded voice sample; calibrate() can set it from neutral sentences instead). Before a baseline exists (the first question), z is taken against population_mean and the channel counts at weight_before_baseline. A rider who is already tense at the first questions sets a high baseline, so later tense questions read calmer than they are.",
     "cutoffs": {
       "audeering": {
-        "low_below": -0.05,
-        "high_from": 0.1
+        "low_below": -0.014,
+        "high_from": 0.152
       },
       "odyssey": {
-        "low_below": -0.05,
-        "high_from": 0.1
+        "low_below": -0.014,
+        "high_from": 0.111
       }
     },
     "baseline_turns": 2,
     "population_mean": {
-      "audeering": 0.33,
-      "odyssey": 0.32
+      "audeering": 0.335,
+      "odyssey": 0.289
     },
     "weight_before_baseline": 0.5,
-    "sensor_file": "confusion_matrix_baseline.json"
+    "sensor_file": {
+      "audeering": "confusion_matrix_baseline.json",
+      "odyssey": "confusion_matrix_baseline_odyssey.json"
+    },
+    "cutoffs_source": "Measured 2026-12-02 with speech/open_corpora.py on acted studio speech (RAVDESS, CREMA-D, JL-Corpus): tertiles of the calm and anxious clips, equal weight per state and per corpus. An upper bound; acted corpora are not a car microphone. z uses each speaker's own baseline (2 neutral clips).",
+    "population_mean_source": "Mean arousal of neutral speech, averaged over RAVDESS, CREMA-D and JL-Corpus with equal weight (speech/open_corpora.py)."
   },
   "abstain": {
     "min_voiced_s": 0.8,

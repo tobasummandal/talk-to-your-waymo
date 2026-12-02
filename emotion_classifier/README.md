@@ -52,7 +52,8 @@ emotion_classifier/
   requirements.txt                  packages for everything above
   requirements-speech.txt           + packages for the speech path
   speech/                           speech front end: Transcriber, ProsodyEstimator, SpeechTurn,
-                                    EmotionEstimator, style policy, CLI, recording kit, sensor builder
+                                    EmotionEstimator, style policy, CLI, open-corpora voice measurement
+                                    (open_corpora.py), optional recording kit and sensor builder
   tools/asr_roundtrip.py            TTS -> speech recogniser -> classifier evaluation
   tools/train_asr_robust.py         retrains bag of words and transformer for transcripts
   asr_transcripts/                  the round trip's transcripts (text only), used for retraining
@@ -60,10 +61,11 @@ emotion_classifier/
     bag_of_words_asr/               ASR-robust retrained models (new folders; the originals are untouched)
     transformer_encoder_asr/
     */confusion_matrix_asr.json     text sensor model measured on speech-recogniser transcripts
-    prosody_arousal/                voice channel: config + sensor model (ASSUMED placeholder until the
-                                    team's recordings are measured)
+    prosody_arousal/                voice channel: config + sensor models per mode and backend (calm and
+                                    anxious rows measured on open acted corpora; curious, confused assumed)
   tests/                            pytest suite (python -m pytest tests)
-  recordings/                       the team's voice recordings (gitignored, never committed)
+  corpora/                          RAVDESS, CREMA-D, JL-Corpus downloads and scores (gitignored)
+  recordings/                       optional team voice recordings (gitignored, never committed)
 ```
 
 ## Data
@@ -278,7 +280,7 @@ A local web server with two pages, linked at the top of each:
 python dashboard/dashboard.py              # opens http://127.0.0.1:8000
 python dashboard/dashboard.py --port 8080 --no-browser
 python dashboard/dashboard.py --no-speech             # typed questions only; skip the speech models
-python dashboard/dashboard.py --asr-model base.en --arousal-backend odyssey --baseline
+python dashboard/dashboard.py --asr-model base.en --arousal-backend odyssey --raw     # raw voice cutoffs
 ```
 
 It loads whichever models exist under `saved_models/` (run each notebook's Save model section
@@ -370,24 +372,38 @@ python -m speech.cli q.wav --no-audio                       # transcript only, n
 
 Each question prints what was heard, both channels, the belief, the style, the reason and the
 latency of each stage (`--json` appends the full record). Models download on first use into the
-Hugging Face cache (`HF_HOME`); about 2 GB in all. Example, a calm question in a synthetic voice that
-the arousal model scores as tense:
+Hugging Face cache (`HF_HOME`); about 2 GB in all. `--raw` switches the voice channel to fixed raw
+cutoffs instead of the rider's own baseline. Example (default mode): three questions in macOS TTS voices.
+The first is calm-worded, but the arousal model scores the voice as tense:
 
 ```
 [1] calm1.wav  (3.35 s)
   heard:    'Could you tell me how far we are from the next stop? No rush.'  (logprob -0.19)
   text:     calm (sensor: asr)
-  voice:    high (arousal 0.63, weight 1)
-            - voice sounds tense / activated (arousal 0.63, 0.55 or above)
+  voice:    high (arousal 0.63, z +0.30, weight 0.5)
+            - voice sounds tense / activated (arousal 0.63, +0.30 vs a typical voice; no baseline for this
+              passenger yet, so it counts at weight 0.5)
             - pitch 180 Hz (moves 26 Hz)
             - level -14 dBFS
             - 4.5 words/s
-  belief:   anxious 0.31  calm 0.46  curious 0.19  confused 0.04  -> calm
+  belief:   anxious 0.30  calm 0.44  curious 0.21  confused 0.05  -> calm
   style:    anxious  (words and voice disagree)
-  reason:   words sound calm (100%); voice sounds tense / activated (arousal 0.63, 0.55 or above)
-            -> most likely calm (46%); answering in the anxious style because a 31% chance of anxiety
-            makes it the safer choice. Your words sound calm but your voice sounds tense, so I'll keep this short
+  reason:   words sound calm (100%); voice sounds tense / activated (...) -> most likely calm (44%); answering
+            in the anxious style because a 30% chance of anxiety makes it the safer choice. Your words sound
+            calm but your voice sounds tense, so I'll keep this short
+...
+[3] anx1.wav  (4.19 s)
+  heard:    'My heart is racing. Why did you brake so hard? Are we okay?'  (logprob -0.20)
+  text:     anxious (sensor: asr)
+  voice:    low (arousal 0.50, z -0.05, weight 1)
+            - voice sounds calm / low energy (-0.05 arousal vs your first questions)
+  belief:   anxious 0.32  calm 0.53  curious 0.11  confused 0.04  -> calm
+  style:    anxious  (words and voice disagree)
 ```
+
+Question 3 shows the baseline's weakness. The tense-sounding first question set a high baseline
+(0.63, then 0.55 with the second), so an anxious question at 0.50 reads "low". The belief leans calm,
+and only the expected-cost rule keeps the answer in the anxious style.
 
 ### The text channel
 
@@ -461,27 +477,45 @@ out confused (other seeds and Kate's model say curious).
 
 `speech/prosody.py`, configured by `saved_models/prosody_arousal/predictor_config.json`.
 
-**Default: the raw arousal score.** The pretrained model's arousal (about 0 to 1) is binned with fixed
-cutoffs (audeering: low below 0.40, high from 0.55) and enters the HMM at full weight from the first
-question. There is no per-passenger state. The cutoffs are provisional, set from 60 acted CREMA-D
-clips where the audeering model's mean arousal was neutral 0.33, sad 0.28, fear 0.47, happy 0.61,
-anger 0.68; `speech/build_arousal_sensor.py --refit-cutoffs` moves them to the team's recordings.
+**Default: each rider is compared with their own first questions** (`"baseline": true`). A rider in a
+robotaxi has no voice sample on file, and raw arousal levels shift with the microphone, the room and
+the speaker: with the same model, neutral speech scores 0.43 on RAVDESS, 0.31 on CREMA-D and 0.27 on
+JL-Corpus. So the bin uses z = arousal minus that rider's own level, the mean of their first two
+usable questions in this ride (questions the channel abstains on don't count). Nothing is recorded
+beforehand and nothing is kept between rides; the dashboard's **Reset experiment** starts a new rider.
 
-**Optional plus: a per-passenger baseline** (`"baseline": true` in the config, `--baseline` on the CLI
-and the dashboard). Voices differ, so the bin uses z = arousal minus that passenger's own level: the
-running mean of their first two usable questions, or the mean of all neutral sentences passed to
-`ProsodyEstimator.calibrate`. Before a baseline exists, z is taken against a population mean (0.33) and
-the channel counts at weight 0.5. It has its own cutoffs (low below -0.05, high from +0.10) and its
-own sensor model (`confusion_matrix_baseline.json`). In the design document's check, subtracting each
-speaker's own neutral level raised the fear-vs-neutral AUC from 0.76 to 0.80; the price is per-passenger
-state, a weaker first question, and a baseline that is only as neutral as the passenger's first
-questions: if those are already tense, later questions read as calmer than they are (on TTS clips, a
-tense first question made an anxious second one bin as low). Calibrating on neutral sentences avoids that.
+- **First question.** There is no baseline yet, so z is taken against a population mean (the mean
+  arousal of neutral speech over the three corpora: 0.335 for audeering, 0.289 for odyssey) and the
+  voice counts at weight 0.5.
+- **Second question:** z against the first; **third and later:** against the mean of the first two,
+  at full weight.
+- **Cutoffs on z** (measured, see below): audeering low below -0.014, high from +0.152; odyssey low
+  below -0.014, high from +0.111. Sensor model: `confusion_matrix_baseline.json` (audeering) or
+  `confusion_matrix_baseline_odyssey.json`.
+- **Weakness.** The baseline is only as calm as the rider's first questions. A rider who is already
+  anxious at the first question sets a high baseline, and their later tense questions read as "mid" or
+  even "low" (a rider who starts at 0.70 and stays at 0.68 reads "low" from the third question; the CLI example
+  above shows it). What still catches them: the first question itself, binned against the population
+  mean (a clearly tense voice reads "high", at half weight); the words, through the text channel; the
+  expected-cost style, which answers in the anxious style at a modest chance of anxiety; and the
+  rider's override.
+  `ProsodyEstimator.calibrate` (CLI `--calibrate`) can set the baseline from neutral sentences instead,
+  but a real ride has none.
+
+**Raw mode** (`--raw` on the CLI and the dashboard, `"baseline": false`, `baseline=False`): fixed
+cutoffs on the raw score (audeering low below 0.350, high from 0.493; odyssey 0.282 / 0.401), full
+weight from the first question, no per-rider state, sensor model `confusion_matrix.json` /
+`confusion_matrix_odyssey.json`. It is kept for comparison; its cutoffs do not transfer between
+recording setups (results below).
 
 In both modes the channel abstains (no observation) when the clip has under 0.8 s of speech (Silero VAD)
-or a signal-to-noise ratio under 5 dB. The reason text adds pitch, loudness and speaking rate (librosa;
-relative to the passenger's baseline in the baseline mode), phrased as observations ("voice sounds
-tense"), never as a diagnosis.
+or a signal-to-noise ratio under 5 dB. **Loudness fallback:** Silero VAD finds no speech at all in some
+shouted or screamed clips, so when it hears nothing in a clip with 30 ms frames at -30 dBFS or louder
+(adding up to at least 0.3 s), those loud stretches are used as the speech instead. Quiet clips are
+unaffected. In the live pipeline a clip found this way also needs at least one recognised word, so a
+horn or a slammed door is not read as a tense voice. The reason text adds pitch, loudness and speaking
+rate (librosa; relative to the rider's first questions in baseline mode), phrased as observations
+("voice sounds tense"), never as a diagnosis.
 
 **Models and licences.** Weights are downloaded at runtime into the Hugging Face cache, pinned to a
 revision, and never committed. Neither model's own code is run: their heads are declared in
@@ -493,44 +527,134 @@ revision, and never committed. Neither model's own code is run: their heads are 
 | `odyssey` | `3loi/SER-Odyssey-Baseline-WavLM-Multi-Attributes` (Odyssey 2024 challenge baseline, WavLM-large, MSP-Podcast) | **MIT** | use it if the code or demo may be released publicly or commercially; larger, slower to load |
 
 The speech recogniser (`Systran/faster-whisper-*`, Whisper weights) is MIT. The two arousal models
-score on similar but not identical scales (CREMA-D neutral 0.33 vs 0.32, anger 0.68 vs 0.71), so cutoffs
-and sensor matrices belong to one backend: after switching, rebuild them (the CLI warns when the
-matrix was made for another backend).
+score on similar but not identical scales (RAVDESS neutral 0.43 vs 0.30, calm 0.34 vs 0.22), so each
+backend has its own cutoffs and sensor models in `predictor_config.json` (`sensor_file` maps each
+backend to its file); `--arousal-backend odyssey` picks up its own. The CLI warns if a matrix was made
+for another backend.
 
-### Sensor model for the voice: record the team
+### Voice settings measured on open acted corpora
 
-`saved_models/prosody_arousal/confusion_matrix.json` (raw mode) and `confusion_matrix_baseline.json`
-(baseline mode) hold P(arousal bin | true emotion). **Both are ASSUMED placeholders** (hand-set in the
-design document: anxious low/mid/high = 0.15/0.35/0.50, calm 0.50/0.40/0.10, curious 0.25/0.45/0.30,
-confused 0.30/0.45/0.25, stored as pseudo-counts out of 100), marked `"status": "ASSUMED"`; the dashboard
-and CLI flag them. Synthetic speech can't replace them (TTS voices carry no emotion), so they must be
-measured on real voices:
+The team does not record its own voices: a rider in a real robotaxi has no recording on file. The voice
+channel's settings are measured instead on three openly licensed corpora of actors reading sentences in
+different emotions, with the app's own preprocessing (Silero VAD with the loudness fallback, trim,
+arousal) and both backends:
 
 ```
-python -m speech.record_kit --speaker justin --speaker-index 0      # each team member, index 0, 1, 2
-python -m speech.build_arousal_sensor recordings/*/manifest.jsonl --dry-run   # look first
-python -m speech.build_arousal_sensor recordings/*/manifest.jsonl            # write both matrices
+python -m speech.open_corpora                  # download (~1.5 GB, once), score with both backends, print the tables
+python -m speech.open_corpora --write          # ... and write the cutoffs and sensor models below
+python -m speech.open_corpora --report-only    # reprint from the cached scores
 ```
 
-Recording protocol (the only speakers are the three team members, recording themselves for this
-class demo):
+Downloads and scores go to `emotion_classifier/corpora/` (gitignored; `--cache` to put them elsewhere).
+No audio is committed. Scoring takes about 10 (audeering) to 16 (odyssey) minutes on a laptop CPU.
 
-- **Consent.** Each speaker reads and records a consent line and types their name to agree; anyone
-  can stop at any time and have their recordings deleted.
-- **What.** Per speaker: 5 neutral baseline sentences; 40 questions per state, each read the way its
-  dataset label says (held-out test questions first, different for each speaker); and an incongruent
-  set, 10 calm-worded questions read anxiously and 10 anxious-worded ones read calmly. About 185 clips,
-  30-40 minutes. After each clip, an optional 1-5 rating of how well the acted emotion came out.
-- **Where.** A quiet room, then optionally a parked car (`--condition parked`). Never record as the
-  driver.
-- **How.** Push-to-talk in the terminal (Enter to start, Enter to stop; keep, retake, skip, quit).
-  Quitting is safe; the same command resumes. Clips are 16 kHz WAV in `recordings/<speaker>/` with a
-  `manifest.jsonl` (clip, set, acted state, dataset label, question, condition, rating). `recordings/`
-  is gitignored: recordings stay on the recording laptop.
-- **Build.** `build_arousal_sensor.py` scores every clip, leaves out clips the channel would abstain on,
-  counts acted state x arousal bin for both modes, and reports how well arousal separates anxious from
-  calm (AUC overall and per speaker; the design document's bar is 0.70). Treat the numbers as acted-speech
-  upper bounds, and judge across speakers, not clips.
+| Corpus | Speakers, clips used | Licence | Source | Calm row | Anxious row | Report only |
+|---|---|---|---|---|---|---|
+| RAVDESS (Livingstone & Russo 2018) | 24 actors, 672 | CC BY-NC-SA 4.0 | Zenodo record 1188976 | calm, neutral | fearful | happy |
+| CREMA-D (Cao et al. 2014) | 91 actors, 3,629 | ODbL 1.0 | GitHub `CheyneyComputerScience/CREMA-D` | neutral | fear | happy |
+| JL-Corpus (James, Tian & Watson 2018) | 4 actors (New Zealand English), 1,200 | CC0 1.0 | Kaggle `tli725/jl-corpus` (public download, no sign-in; the GitHub repo has no audio) | - | anxious | excited, encouraging, happy, neutral |
+
+Curious and confused have no good open source, so those two rows stay **assumed** (the design
+document's hand-set values). Film and TV audio, emergency-call audio and StressID were left out.
+
+**Method.**
+- Each speaker's baseline imitates a ride: the mean of two of their usable neutral clips, drawn with a
+  fixed seed. A clip never contributes to its own baseline, and neither does another take of the same
+  sentence.
+- Cutoffs are the tertiles of the calm and anxious clips pooled with equal weight per state and, within
+  a state, per corpus, so CREMA-D's size doesn't dominate.
+- The rows are the per-corpus bin shares averaged the same way. They are stored as pseudo-counts out of
+  100, like the hand-set rows; the HMM adds 1 to every count, so no cell drops below about 1%.
+- AUC is P(a random clip of the first emotion scores higher than one of the second); intervals are 95%
+  bootstraps over speakers.
+- Clips the channel abstains on are left out, as at run time.
+
+**All of this is acted studio speech, so every number below is an upper bound.** Actors' fear is
+clearer than a nervous passenger's, and none of these microphones is a car's. The sensor models are
+marked `"status": "MEASURED_ACTED"` with a per-row `row_status`; the dashboard and CLI say so instead
+of "placeholder".
+
+**Separation** (AUC, raw score | z against the speaker's baseline):
+
+| Corpus: comparison | audeering raw | audeering z | odyssey raw | odyssey z |
+|---|---|---|---|---|
+| RAVDESS: fearful vs calm | 0.97 [0.93-1.00] | 0.98 [0.95-1.00] | 0.96 [0.92-0.99] | 0.97 [0.94-0.99] |
+| RAVDESS: fearful vs neutral | 0.92 [0.88-0.97] | 0.94 [0.89-0.98] | 0.90 [0.84-0.95] | 0.92 [0.86-0.97] |
+| CREMA-D: fear vs neutral | 0.71 [0.68-0.74] | 0.72 [0.68-0.76] | 0.64 [0.60-0.68] | 0.65 [0.61-0.70] |
+| JL-Corpus: anxious vs neutral | 0.97 [0.94-1.00] | 0.99 [0.97-1.00] | 0.97 [0.96-1.00] | 0.98 [0.97-1.00] |
+| **JL-Corpus: anxious vs excited** | **0.07** [0.00-0.14] | **0.09** [0.01-0.18] | **0.09** [0.00-0.17] | **0.07** [0.01-0.12] |
+| JL-Corpus: anxious vs encouraging | 0.45 [0.18-0.66] | 0.46 [0.23-0.64] | 0.43 [0.13-0.70] | 0.44 [0.14-0.69] |
+| JL-Corpus: anxious vs excited + encouraging | 0.26 [0.09-0.37] | 0.28 [0.12-0.40] | 0.27 [0.07-0.40] | 0.26 [0.07-0.40] |
+| JL-Corpus: anxious vs happy | 0.51 [0.28-0.70] | 0.50 [0.29-0.66] | 0.48 [0.18-0.76] | 0.48 [0.20-0.75] |
+| RAVDESS: fearful vs happy | 0.57 [0.49-0.65] | 0.56 [0.49-0.63] | 0.53 [0.46-0.60] | 0.52 [0.45-0.60] |
+| CREMA-D: fear vs happy | 0.35 [0.32-0.38] | 0.35 [0.32-0.38] | 0.32 [0.28-0.36] | 0.31 [0.28-0.35] |
+
+- **Anxious vs calm or neutral:** the voice separates them well in every corpus, above the design
+  document's bar of 0.70 except odyssey on CREMA-D's milder acting (0.64-0.65). CREMA-D over all 12
+  sentences gives 0.71 with audeering, below the 0.76 measured earlier on 2 of its sentences.
+- **Anxious vs excited (the JL-Corpus check): the voice cannot tell them apart, and gets the order
+  backwards.** Excited speech is more aroused than anxious speech in about 92% of pairs (AUC 0.07-0.09),
+  for both backends, raw or normalised. Against happy or encouraging it is a coin flip (0.43-0.57), and
+  against happy on CREMA-D it is backwards again (0.31-0.35). An excited rider's voice reads "high",
+  just like an anxious one. Only the words can separate them, which is why the voice is fused with the
+  text classifier rather than used alone. JL-Corpus has 4 speakers, so its intervals are wide. Its
+  public audio is the raw, unannotated release (not perceptually checked). It has no "enthusiastic"
+  label; "encouraging" is the closest.
+
+**The shipped sensor rows** (P(low / mid / high | state); curious and confused unchanged and assumed):
+
+| Mode, backend (cutoffs) | calm | anxious | was (assumed): calm / anxious |
+|---|---|---|---|
+| **baseline, audeering** (z: -0.014 / 0.152) | 0.57 / 0.41 / 0.02 | 0.10 / 0.25 / 0.65 | 0.50 / 0.40 / 0.10 · 0.15 / 0.35 / 0.50 |
+| baseline, odyssey (z: -0.014 / 0.111) | 0.54 / 0.45 / 0.01 | 0.13 / 0.21 / 0.66 | same |
+| raw, audeering (0.350 / 0.493) | 0.53 / 0.40 / 0.07 | 0.14 / 0.26 / 0.60 | same |
+| raw, odyssey (0.282 / 0.401) | 0.55 / 0.41 / 0.04 | 0.12 / 0.26 / 0.62 | same |
+
+Per corpus (baseline mode, audeering): calm reads low 67% on RAVDESS and 46% on CREMA-D; anxious reads
+high 71% on RAVDESS, 39% on CREMA-D and 85% on JL-Corpus. The measured rows make a "high" reading much
+stronger evidence than the placeholder did. After the HMM's add-one smoothing, a "high" reading is 22
+(audeering) to 34 (odyssey) times likelier for an anxious than a calm rider (the placeholder said 5).
+That is the acted-speech figure, and an excited rider reads "high" too (above).
+
+**Do the cutoffs transfer?** Cutoffs fitted on two corpora, then used to bin the third (share of
+clips; calm should read low, anxious high):
+
+| Held-out corpus | audeering raw | audeering z | odyssey raw | odyssey z |
+|---|---|---|---|---|
+| RAVDESS calm: low / high | 0.26 / **0.22** | 0.75 / 0.00 | 0.74 / 0.02 | 0.77 / 0.00 |
+| RAVDESS fearful: low / high | 0.02 / 0.95 | 0.06 / 0.71 | 0.07 / 0.76 | 0.08 / 0.75 |
+| CREMA-D neutral: low / high | 0.84 / 0.01 | 0.43 / 0.01 | 0.22 / 0.03 | 0.32 / 0.01 |
+| CREMA-D fear: low / high | **0.47** / 0.28 | 0.23 / 0.32 | 0.23 / 0.36 | 0.28 / 0.32 |
+| JL-Corpus anxious: low / high | 0.01 / 0.52 | 0.00 / 0.92 | 0.00 / 0.78 | 0.00 / 0.96 |
+
+With audeering's raw score, a corpus with a higher overall level (RAVDESS) reads 22% of its *calm* clips
+as "high", and a quieter one (CREMA-D) reads 47% of its *fear* clips as "low". With z, calm almost never
+reads "high" (0-1%) and fear reads "low" half as often. Odyssey's raw scale happens to sit closer across these three
+corpora (neutral 0.30, 0.31, 0.27), so its raw cutoffs transfer better here. A car microphone is a new
+setup, and z is what removes the offset either way: hence baseline mode is the default.
+
+**How often the voice channel abstains**, before and after the loudness fallback (audeering; the rule
+is the same for both backends):
+
+| Acted emotion | clips | abstained now | before the fallback |
+|---|---|---|---|
+| RAVDESS fearful, strong intensity | 96 | 5 (5%) | 9 (9%) |
+| RAVDESS fearful, normal | 96 | 1 (1%) | 1 (1%) |
+| RAVDESS happy, strong | 96 | 2 (2%) | 3 (3%) |
+| RAVDESS calm (both intensities), neutral, happy normal | 384 | 0 | 0 |
+| CREMA-D fear | 1,271 | 122 (10%) | 131 (10%) |
+| CREMA-D happy | 1,271 | 43 (3%) | 45 (4%) |
+| CREMA-D neutral | 1,087 | 25 (2%) | 25 (2%) |
+| JL-Corpus anxious / excited / encouraging / happy / neutral | 240 each | 5 / 9 / 2 / 0 / 1 | the same |
+
+The fallback recovers the screamed clips Silero misses entirely (actor 06's strong fear in RAVDESS: no
+speech found even at a lower VAD threshold; now found by loudness, SNR above 30 dB). What still
+abstains is mostly short or breathy fear: under 0.8 s of speech, or noisy.
+
+**Optional: measuring on the team's own microphone.** If anyone does record (with consent, on the demo's
+microphone), `python -m speech.record_kit` records acted questions with a manifest and
+`python -m speech.build_arousal_sensor recordings/*/manifest.jsonl [--dry-run] [--refit-cutoffs]`
+measures all four rows from them for the configured backend. `recordings/` is gitignored.
 
 ### Choosing the answer style
 
@@ -552,7 +676,7 @@ from speech.pipeline import SpeechPipeline
 from speech.estimator import EmotionEstimator
 from speech.audio import load_audio
 
-pipeline = SpeechPipeline()                       # small.en + audeering, raw-score mode
+pipeline = SpeechPipeline()                       # small.en + audeering, rider-baseline mode
 estimator = EmotionEstimator("saved_models/transformer_encoder_asr",
                              audio_sensor=pipeline.prosody.sensor_file)
 turn = pipeline.process(load_audio("question.wav"), passenger_id="p1", t_start=12.0)
@@ -575,17 +699,24 @@ python -m pytest tests
 
 Covers the HMM (exact reproduction of the original single-channel numbers, fusion, weights, abstaining
 channels), the `emotion_predictor.py` additions, the voice channel in both modes with a fake arousal
-model, the estimator, the style policy, the recording kit and sensor builder, and the dashboard routes.
-They need no speech models and no microphone.
+model (baseline mode as the default, the first-question weakness, the loudness fallback), the estimator,
+the style policy, the open-corpora measurement on synthetic scores, the recording kit and sensor
+builder, the CLI and dashboard mode flags, and the dashboard routes. They need no speech models, no
+downloads and no microphone.
 
 ### Limitations of the speech path
 
-- The voice channel's sensor model is a placeholder until the team's recordings are measured; until then
-  the voice moves the belief by assumed amounts.
+- The voice channel's cutoffs and its calm and anxious rows were measured on acted studio speech (RAVDESS,
+  CREMA-D, JL-Corpus): an upper bound, since acted fear is clearer than a nervous passenger and studio
+  microphones are not a car cabin. Its curious and confused rows are still assumed (no open corpus has
+  them).
+- The rider baseline is only as calm as the rider's first questions: someone already anxious when the
+  ride starts sets a high baseline, and their later tense questions read as "mid" or "low". The words,
+  the half-weight first question and the rider's override are the safeguards.
 - Everything was checked on synthetic (macOS TTS) speech, which is clearer than a passenger in a car:
   the recognition numbers are a floor, and TTS says nothing about the voice channel.
-- Acted emotion overstates real-world accuracy, three speakers is a small sample, and the speech-emotion
-  models are known to be uneven across speakers; the per-passenger override stays available.
+- The speech-emotion models are known to be uneven across speakers, and no real (not acted) anxious
+  passenger has been measured; the per-passenger override stays available.
 - `small.en` takes about 1.7-2.1 s per question on a laptop CPU (Apple silicon, 4 threads), `base.en`
   about 0.5 s; the voice model runs in parallel (0.4-0.5 s), and the classifier, HMM and style take
   under 20 ms. On a heavily loaded machine `small.en` took 3.5-4 s and `base.en` 0.8-1.3 s.

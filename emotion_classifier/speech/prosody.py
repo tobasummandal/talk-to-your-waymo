@@ -6,8 +6,8 @@ arousal of that rider's first `baseline_turns` usable questions in this ride. No
 voice sample beforehand. Bins use cutoffs on z and the baseline-mode sensor model. Until a
 baseline exists (the first question), z is taken against a population mean and the channel counts
 at reduced weight. Raw scores did not transfer between recording setups (the same model scores
-neutral speech 0.43 on RAVDESS and 0.32 on CREMA-D), while z removes each speaker's and
-microphone's offset. Weakness: a rider who is already tense at their first questions sets a high
+neutral speech 0.43 on RAVDESS, 0.31 on CREMA-D and 0.27 on JL-Corpus), while z removes each
+speaker's and microphone's offset. Weakness: a rider who is already tense at their first questions sets a high
 baseline, so later tense questions read calmer than they are; the words and the rider's override
 still count.
 

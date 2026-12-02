@@ -33,7 +33,7 @@ averaged the same way, stored as pseudo-counts out of 100 like the hand-set rows
 every count, so no cell drops below about 1%).
 
 Run from emotion_classifier/ (needs requirements-speech.txt; downloads ~1.5 GB once into the
-git-ignored cache, never into git; models run on the CPU, about 20 min per backend):
+git-ignored cache, never into git; models run on the CPU, 10-16 min per backend):
 
     python -m speech.open_corpora                         # download, score with both backends, report
     python -m speech.open_corpora --write                 # ... and update saved_models/prosody_arousal/
@@ -525,9 +525,12 @@ def write(reports, sensor_dir):
               "tertiles of the calm and anxious clips, equal weight per state and per corpus. An upper bound; "
               "acted corpora are not a car microphone.")
     config["baseline_mode"]["cutoffs_source"] = source + " z uses each speaker's own baseline (2 neutral clips)."
-    config["raw_mode"]["cutoffs_source"] = source + (" Raw levels shift between recording setups (neutral speech: "
-                                                     "RAVDESS 0.43 vs CREMA-D 0.32 with audeering), so these "
-                                                     "transfer poorly; baseline mode is the default.")
+    first, levels = next(iter(reports.items()))
+    neutral = ", ".join(f"{CORPORA[c]['name']} {m[BASELINE_EMOTION[c]]:.2f}"
+                        for c, m in levels["mean_arousal"].items() if BASELINE_EMOTION[c] in m)
+    config["raw_mode"]["cutoffs_source"] = source + (f" Raw levels shift between recording setups (neutral speech "
+                                                     f"with {first}: {neutral}), so these transfer poorly; baseline "
+                                                     "mode is the default.")
     config["baseline_mode"]["population_mean_source"] = ("Mean arousal of neutral speech, averaged over RAVDESS, "
                                                          "CREMA-D and JL-Corpus with equal weight (speech/open_corpora.py).")
     with open(sensor_dir / "predictor_config.json", "w", encoding="utf-8") as f:

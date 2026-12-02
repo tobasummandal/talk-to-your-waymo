@@ -140,8 +140,8 @@ agent_id=...)` is built, so X-CPS is untouched. Code: `emotion_classifier/speech
      **Default:** each rider is compared with their own first questions in the ride (no prerecorded
      voice sample): bins on arousal minus the mean of the rider's first two usable questions, with the
      first question counted at half weight against a population mean. Raw arousal levels shift between
-     recording setups (neutral speech scores 0.43 on RAVDESS and 0.32 on CREMA-D with the same model),
-     so fixed raw cutoffs (`--raw`, `"baseline": false`) stay selectable but are not the default.
+     recording setups (with one model, neutral speech scores 0.43 on RAVDESS, 0.31 on CREMA-D and 0.27
+     on JL-Corpus), so fixed raw cutoffs (`--raw`, `"baseline": false`) stay selectable but are not the default.
      Weakness: a rider already tense at the first questions sets a high baseline. Arousal only: audio
      valence re-reads the words.
 3. **Fusion.** `EmotionEstimator.observe_speech(turn)` labels the transcript with Kate's classifier
