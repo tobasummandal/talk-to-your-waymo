@@ -153,8 +153,10 @@ agent_id=...)` is built, so X-CPS is untouched. Code: `emotion_classifier/speech
    passenger's voice sounds tense; lead with the current safety fact"). The override still wins and is
    logged as a label for both channels.
 5. **Timing.** The clock starts when the passenger stops talking: the transcript is ready after the
-   recogniser (~1.3-1.8 s with `small.en` on a laptop CPU, ~0.4 s with `base.en`), so the 0.2 s
-   acknowledgement can use the speech-onset time and the provisional answer moves to ~1.5 s.
+   recogniser (~1.7-2.1 s with `small.en` on a laptop CPU, ~0.5 s with `base.en`; the voice model runs
+   alongside, and classifier + HMM + style add < 20 ms). The 0.2 s acknowledgement needs no transcript
+   (fire it when the button is released); the provisional answer moves to ~2 s with `small.en`
+   (~0.6 s with `base.en`).
    `SpeechTurn.words` carries word times on the drive clock: the memory resolver (§1) should set
    `time_s` from the referring word ("that car") or the speech onset, not the end of the utterance
    (at 10 m/s a 4 s question spans 40 m).

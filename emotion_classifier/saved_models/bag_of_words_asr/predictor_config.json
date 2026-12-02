@@ -1,0 +1,24 @@
+{
+  "model_type": "bag_of_words",
+  "input_dim": 1091,
+  "hidden_dim": 128,
+  "num_classes": 4,
+  "id_to_emotion": {
+    "0": "anxious",
+    "1": "calm",
+    "2": "curious",
+    "3": "confused"
+  },
+  "text_normalization": "spoken",
+  "trained_by": "tools/train_asr_robust.py",
+  "training_data": {
+    "typed_questions": 1600,
+    "examples": 2624,
+    "by_source": {
+      "typed": 1600,
+      "contractions": 723,
+      "transcript": 301
+    },
+    "transcripts": "base.en TTS round trip of the training split (tts_roundtrip.jsonl)"
+  }
+}

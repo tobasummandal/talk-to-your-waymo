@@ -1,0 +1,66 @@
+{
+  "emotions": [
+    "anxious",
+    "calm",
+    "curious",
+    "confused"
+  ],
+  "rows": "true emotion",
+  "columns": "predicted emotion",
+  "n_test": 1200,
+  "accuracy": 0.7375,
+  "counts": [
+    [
+      237,
+      16,
+      33,
+      38
+    ],
+    [
+      9,
+      219,
+      23,
+      58
+    ],
+    [
+      30,
+      46,
+      192,
+      14
+    ],
+    [
+      9,
+      33,
+      6,
+      237
+    ]
+  ],
+  "p_pred_given_true": [
+    [
+      0.7314814814814815,
+      0.04938271604938271,
+      0.10185185185185185,
+      0.11728395061728394
+    ],
+    [
+      0.02912621359223301,
+      0.7087378640776699,
+      0.0744336569579288,
+      0.18770226537216828
+    ],
+    [
+      0.10638297872340426,
+      0.16312056737588654,
+      0.6808510638297872,
+      0.04964539007092199
+    ],
+    [
+      0.031578947368421054,
+      0.11578947368421053,
+      0.021052631578947368,
+      0.8315789473684211
+    ]
+  ],
+  "measured_on": "faster-whisper small.en transcripts of the 400 test questions spoken by macOS TTS in 6 accents; conditions brown_snr0, brown_snr10, clean pooled",
+  "made_by": "tools/train_asr_robust.py"
+}

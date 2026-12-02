@@ -3,8 +3,8 @@
 Kate's transformer encoder loses 3-5.5 points on Whisper transcripts of its own test questions, and
 most of the flips have identical words: the recogniser punctuates differently ("X, why ...?" for the
 dataset's "X. Why ...?", no "!"), and the model learned the dataset's punctuation as a cue (design
-doc 5.1). This script trains the same architectures with the same hyperparameters and seed as the
-notebooks, but:
+doc 5.1). This script trains the same architectures with the same hyperparameters and seed (42) as
+the notebooks, but:
 
 1. normalisation: every question goes through emotion_predictor.normalize_spoken (lower case,
    punctuation dropped) in training and at prediction time (predictor_config.json
@@ -22,6 +22,15 @@ Run from emotion_classifier/ (a few minutes on a laptop CPU):
 
     python tools/train_asr_robust.py                       # both models
     python tools/train_asr_robust.py --models bag_of_words --transcripts asr_transcripts/tts_roundtrip.jsonl
+
+Experiments (keep them out of saved_models/ with --out-root):
+
+    python tools/train_asr_robust.py --models transformer_encoder --out-root /tmp/abl --suffix _s1 --seed 1
+    python tools/train_asr_robust.py --models transformer_encoder --out-root /tmp/abl --suffix _orig --texts typed-original
+
+--seed changes model initialisation and batch order only; the train/test split stays Kate's. The
+training loop is not bit-identical to the notebook's: --texts typed-original at seed 42 scores 83.5%
+on the typed test questions (the notebook's saved model: 85.5%; seeds 1 and 2: 86.5%, 84.75%).
 """
 
 import argparse
@@ -46,7 +55,8 @@ import emotion_predictor as ep  # noqa: E402
 DATA_CSV = EC_DIR / "av_passenger_questions_2000.csv"
 SAVED_MODELS = EC_DIR / "saved_models"
 DEFAULT_TRANSCRIPTS = EC_DIR / "asr_transcripts" / "tts_roundtrip.jsonl"
-SEED = 42
+SEED = 42        # model initialisation and batch order (--seed)
+SPLIT_SEED = 42  # Kate's train/test split; fixed, so every model is scored on the same 400 test questions
 TRAIN_PERCENTAGE = 0.8
 TRAINED_BY = "tools/train_asr_robust.py"
 
@@ -75,7 +85,7 @@ def toggle_contractions(text):
 def load_split():
     df = pd.read_csv(DATA_CSV)
     df["emotion_numerical"] = df["emotion"].map(constants.EMOTION_TO_ID)
-    train_df = df.sample(frac=TRAIN_PERCENTAGE, random_state=SEED)
+    train_df = df.sample(frac=TRAIN_PERCENTAGE, random_state=SPLIT_SEED)
     test_df = df.drop(train_df.index)
     return train_df, test_df
 
@@ -216,12 +226,25 @@ def main(argv=None):
     ap.add_argument("--transcripts", type=Path, default=DEFAULT_TRANSCRIPTS)
     ap.add_argument("--train-asr", default="base.en", help="recogniser whose training-split transcripts augment training")
     ap.add_argument("--eval-asr", default="small.en", help="recogniser whose test-split transcripts give confusion_matrix_asr.json")
-    ap.add_argument("--suffix", default="_asr", help="new folder = saved_models/<model><suffix>")
+    ap.add_argument("--suffix", default="_asr", help="new folder = <out-root>/<model><suffix>")
+    ap.add_argument("--out-root", type=Path, default=SAVED_MODELS,
+                    help="where the new model folders go (default saved_models/; point it elsewhere for experiments)")
+    ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--texts", choices=["augmented", "typed-normalized", "typed-original"], default="augmented",
+                    help="ablations: augmented (default: typed + transcripts + contraction variants, normalised); "
+                         "typed-normalized (typed questions only, normalised); typed-original (the notebooks' "
+                         "training texts, no normalisation)")
     args = ap.parse_args(argv)
+    globals()["SEED"] = args.seed
 
     train_df, test_df = load_split()
     transcripts = load_transcripts(args.transcripts)
-    pairs, sources = training_texts(train_df, transcripts, args.train_asr)
+    if args.texts == "augmented":
+        pairs, sources = training_texts(train_df, transcripts, args.train_asr)
+    else:
+        norm = ep.normalize_spoken if args.texts == "typed-normalized" else (lambda q: q)
+        pairs = [(norm(q), int(y)) for q, y in zip(train_df["question"], train_df["emotion_numerical"])]
+        sources = {"typed": len(pairs)}
     test_asr = test_transcripts(test_df, transcripts, args.eval_asr)
     print(f"training texts: {len(pairs)} {sources}; test: {len(test_df)} typed + {len(test_asr)} transcripts")
 
@@ -229,18 +252,21 @@ def main(argv=None):
     y_true_asr = [constants.EMOTION_TO_ID[r["emotion"]] for r in test_asr]
     conds = sorted({r["cond"] for r in test_asr})
     for name in args.models:
-        out_dir = SAVED_MODELS / f"{name}{args.suffix}"
+        out_dir = args.out_root / f"{name}{args.suffix}"
         if out_dir.resolve() == (SAVED_MODELS / name).resolve():
             raise SystemExit("Refusing to overwrite one of the notebooks' models; use a non-empty --suffix.")
-        print(f"\n== {name} -> {out_dir.relative_to(EC_DIR)}", flush=True)
+        print(f"\n== {name} -> {out_dir} (seed {args.seed}, {args.texts})", flush=True)
         t = time.perf_counter()
         config = TRAINERS[name](pairs, out_dir)
         config.update({
             "id_to_emotion": constants.ID_TO_EMOTION,
-            "text_normalization": "spoken",
+            "text_normalization": "none" if args.texts == "typed-original" else "spoken",
             "trained_by": TRAINED_BY,
+            "seed": args.seed,
             "training_data": {"typed_questions": int(len(train_df)), "examples": len(pairs), "by_source": sources,
-                              "transcripts": f"{args.train_asr} TTS round trip of the training split ({args.transcripts.name})"},
+                              "texts": args.texts,
+                              "transcripts": (f"{args.train_asr} TTS round trip of the training split ({args.transcripts.name})"
+                                              if args.texts == "augmented" else None)},
         })
         ep.write_config(out_dir, config)
         predictor = ep.load_predictor(out_dir)
