@@ -77,6 +77,8 @@ Two models (`configs/models.yaml`): **gpt-4o**, the model X-CPS was built and ev
 
 **Benchmark** (`benchmarks/conversations.json`): 8 scripted conversations, 34 turns, on the three
 X-CPS scenes, with gold labels for each turn: the road user, the moment and the question type.
+`benchmarks/long_drives.json` adds 4 conversations, 40 turns, over 2-minute nuPlan drives (run it
+with `--conversations benchmarks/long_drives.json`).
 
 **Metrics** (`src/xtalk/metrics.py`), reported on follow-up turns (turn 1 is the same question
 in every variant):
@@ -141,7 +143,7 @@ configs/models.yaml    models, prices, budget
    road user's new manoeuvre without CARLA (`needs_carla`); the benchmark avoids both.
 4. **Prices and the Sol model id are unverified** (`configs/models.yaml`). Costs are computed
    from the token counts the API returns, so only the dollar figure depends on the price table.
-5. **Study scenes are 12.4 s.** For longer drives, see "Long drives from nuPlan" below.
+5. **Study scenes are 12.4 s.** Longer drives come from nuPlan, with their own caveats: see "Long drives from nuPlan" below.
 
 ## Long drives from nuPlan
 
@@ -160,3 +162,36 @@ on 10 short scenes and is unreliable through turns. Conversion rules (frame rate
 road users are kept, camera groups) are listed at the top of `nuplan.py` and in each scene's
 `provenance.corrections`. Traffic-light state is left out for now (it needs nuPlan's map to know
 which light governs the ego), so ask light questions on the study scenes.
+
+**The four drives used** (`benchmarks/long_drives.json`: 4 conversations, 40 turns). nuPlan-mini
+(64 logs, 14.4 GB unzipped) was scanned straight from its zip one log at a time, and only these four
+logs were unzipped (1.1 GB). All are Las Vegas, 120 s each:
+
+| Scene | Log | `--start` | Road users | Avg speed |
+|---|---|---|---|---|
+| `nu_01` | `2021.06.09.17.23.18_veh-38_02526_03027` | 242 | 517 | 6.6 m/s |
+| `nu_02` | `2021.07.16.18.06.21_veh-38_03231_03712` | 182 | 342 | 3.5 m/s |
+| `nu_03` | `2021.06.09.11.54.15_veh-12_04366_04810` | 2 | 357 | 5.4 m/s |
+| `nu_04` | `2021.06.09.12.39.51_veh-26_05620_06003` | 242 | 463 | 7.6 m/s |
+
+`scenes/` and `outputs/` are git-ignored; rebuild them with the `convert ... --run-models` line above
+(about 20 minutes per drive).
+
+**What is different on real drives.**
+
+- *Crowds.* 40-100 road users are in view at once (the study scenes have 1-12). X-CPS copes: in
+  default mode the planner gets the 19 nearest at each frame (`xcps/data/windows.py`); about a third
+  are pedestrians on these drives. Memory snapshots keep the 8 nearest within 60 m plus every road
+  user the conversation has mentioned (`memory/snapshot.py`, `NEARBY_M`, `MAX_NEARBY`); without the
+  limit one update message ran to 4,300 characters.
+- *The planner is weaker here.* Its 0.5 s plan against the recorded path:
+
+  | Scenes | Mean plan error | Planned / actual distance travelled |
+  |---|---|---|
+  | study scenes | 0.8-1.4 m | 0.42-0.56 |
+  | `nu_01`, `nu_03`, `nu_04` | 2.2-2.5 m | 0.24-0.32 |
+  | `nu_02` (slowest) | 0.6 m | 0.30 |
+
+  It plans to travel less than the car did everywhere, so whenever the car moves its plan reads as
+  "braking". Explanations describe the planner's reasoning, which on these drives can differ from what
+  the human driver did. Grounding metrics (right road user, right moment) do not depend on this.
