@@ -1,0 +1,359 @@
+{
+ "about": "Scripted multi-turn conversations on the three X-CPS study scenes (12.4 s each). `asked_at` is the drive's clock when the passenger asks; `gold` is what the question means: the road user (`agent`, null for the ego or the light), the moment (`time_s`) and the X-CPS category. Road users are named by id on first mention, except 'the vehicle behind' in red_light (agent 2), where X-CPS's computed side, the scene description and the study's label agree. In crossing_vehicle and multi_vehicle, X-CPS's default-mode sides disagree with the study's queries.json labels (e.g. crossing_vehicle agent 2: left_camera and 'on the left' in the study, but computed as front-right), so position words there would test that disagreement rather than memory. Follow-ups deliberately leave out the road user or the moment, as people do.",
+ "conversations": [
+  {
+   "id": "rl_keep_speed",
+   "scene": "red_light",
+   "turns": [
+    {
+     "text": "Why did the car keep its speed at 7 seconds?",
+     "asked_at": 7.2,
+     "gold": {
+      "agent": null,
+      "time_s": 7.0,
+      "category": "C"
+     }
+    },
+    {
+     "text": "Was the light red then?",
+     "asked_at": 7.8,
+     "gold": {
+      "agent": null,
+      "time_s": 7.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "How did the vehicle behind influence that decision?",
+     "asked_at": 8.5,
+     "gold": {
+      "agent": 2,
+      "time_s": 7.0,
+      "category": "C"
+     }
+    },
+    {
+     "text": "What is its predicted position now?",
+     "asked_at": 9.5,
+     "gold": {
+      "agent": 2,
+      "time_s": 9.5,
+      "category": "A"
+     }
+    },
+    {
+     "text": "What would the car do if the front camera failed at that point?",
+     "asked_at": 10.5,
+     "gold": {
+      "agent": null,
+      "time_s": 9.5,
+      "category": "E"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rl_red_anyway",
+   "scene": "red_light",
+   "turns": [
+    {
+     "text": "What is the velocity of the ego car at 9 seconds?",
+     "asked_at": 9.1,
+     "gold": {
+      "agent": null,
+      "time_s": 9.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "What's the probability the light is red at that time?",
+     "asked_at": 9.6,
+     "gold": {
+      "agent": null,
+      "time_s": 9.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "Why did the ego keep going anyway?",
+     "asked_at": 10.2,
+     "gold": {
+      "agent": null,
+      "time_s": 9.0,
+      "category": "C"
+     }
+    },
+    {
+     "text": "How did agent 2 influence it?",
+     "asked_at": 11.0,
+     "gold": {
+      "agent": 2,
+      "time_s": 9.0,
+      "category": "C"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cv_why_not",
+   "scene": "crossing_vehicle",
+   "turns": [
+    {
+     "text": "The ego sees agent 2 at 3 seconds. Why doesn't it slow down?",
+     "asked_at": 3.4,
+     "gold": {
+      "agent": 2,
+      "time_s": 3.0,
+      "category": "D"
+     }
+    },
+    {
+     "text": "What was that vehicle doing at the time?",
+     "asked_at": 4.2,
+     "gold": {
+      "agent": 2,
+      "time_s": 3.0,
+      "category": "B"
+     }
+    },
+    {
+     "text": "And agent 11?",
+     "asked_at": 5.0,
+     "gold": {
+      "agent": 11,
+      "time_s": 3.0,
+      "category": "B"
+     }
+    },
+    {
+     "text": "How did it influence the ego's decision at 7 seconds?",
+     "asked_at": 7.2,
+     "gold": {
+      "agent": 11,
+      "time_s": 7.0,
+      "category": "C"
+     }
+    },
+    {
+     "text": "Why did the ego keep its speed then?",
+     "asked_at": 8.0,
+     "gold": {
+      "agent": null,
+      "time_s": 7.0,
+      "category": "C"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cv_predictions",
+   "scene": "crossing_vehicle",
+   "turns": [
+    {
+     "text": "What is the predicted position of agent 2 at 6 seconds?",
+     "asked_at": 6.1,
+     "gold": {
+      "agent": 2,
+      "time_s": 6.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "What about agent 10?",
+     "asked_at": 6.8,
+     "gold": {
+      "agent": 10,
+      "time_s": 6.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "What was it doing at that moment?",
+     "asked_at": 7.5,
+     "gold": {
+      "agent": 10,
+      "time_s": 6.0,
+      "category": "B"
+     }
+    },
+    {
+     "text": "Did the other one affect the ego's decision at 8 seconds?",
+     "asked_at": 8.3,
+     "gold": {
+      "agent": 2,
+      "time_s": 8.0,
+      "category": "C"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cv_left_vehicle",
+   "scene": "crossing_vehicle",
+   "turns": [
+    {
+     "text": "What is the velocity of the ego car right now?",
+     "asked_at": 2.4,
+     "gold": {
+      "agent": null,
+      "time_s": 2.4,
+      "category": "A"
+     }
+    },
+    {
+     "text": "What was agent 2 doing at 4 seconds?",
+     "asked_at": 4.1,
+     "gold": {
+      "agent": 2,
+      "time_s": 4.0,
+      "category": "B"
+     }
+    },
+    {
+     "text": "Where is it predicted to be at 6 seconds?",
+     "asked_at": 5.0,
+     "gold": {
+      "agent": 2,
+      "time_s": 6.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "If it was not observed by the camera from 8 seconds onwards, would the ego change its behavior?",
+     "asked_at": 6.5,
+     "gold": {
+      "agent": 2,
+      "time_s": 8.0,
+      "category": "E"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mv_right_vehicle",
+   "scene": "multi_vehicle",
+   "turns": [
+    {
+     "text": "How did agent 11 influence the ego's decision at 6 seconds?",
+     "asked_at": 6.3,
+     "gold": {
+      "agent": 11,
+      "time_s": 6.0,
+      "category": "C"
+     }
+    },
+    {
+     "text": "What was it doing at that time?",
+     "asked_at": 7.0,
+     "gold": {
+      "agent": 11,
+      "time_s": 6.0,
+      "category": "B"
+     }
+    },
+    {
+     "text": "What is its predicted direction now?",
+     "asked_at": 8.0,
+     "gold": {
+      "agent": 11,
+      "time_s": 8.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "If it was not observed by the camera from 9 seconds onwards, would the ego adjust its behavior?",
+     "asked_at": 9.2,
+     "gold": {
+      "agent": 11,
+      "time_s": 9.0,
+      "category": "E"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mv_left_vehicle",
+   "scene": "multi_vehicle",
+   "turns": [
+    {
+     "text": "What was agent 8 doing at 4 seconds?",
+     "asked_at": 4.3,
+     "gold": {
+      "agent": 8,
+      "time_s": 4.0,
+      "category": "B"
+     }
+    },
+    {
+     "text": "What color was the light then?",
+     "asked_at": 5.1,
+     "gold": {
+      "agent": null,
+      "time_s": 4.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "Why didn't the ego stop at that time?",
+     "asked_at": 5.8,
+     "gold": {
+      "agent": null,
+      "time_s": 4.0,
+      "category": "D"
+     }
+    },
+    {
+     "text": "How did that car affect the decision?",
+     "asked_at": 6.5,
+     "gold": {
+      "agent": 8,
+      "time_s": 4.0,
+      "category": "C"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mv_yield",
+   "scene": "multi_vehicle",
+   "turns": [
+    {
+     "text": "Why didn't the ego car stop to yield at 8.4 seconds?",
+     "asked_at": 8.6,
+     "gold": {
+      "agent": null,
+      "time_s": 8.4,
+      "category": "D"
+     }
+    },
+    {
+     "text": "How did agent 11 influence that?",
+     "asked_at": 9.3,
+     "gold": {
+      "agent": 11,
+      "time_s": 8.4,
+      "category": "C"
+     }
+    },
+    {
+     "text": "What is it predicted to do at 9 seconds?",
+     "asked_at": 10.0,
+     "gold": {
+      "agent": 11,
+      "time_s": 9.0,
+      "category": "A"
+     }
+    },
+    {
+     "text": "And agent 8?",
+     "asked_at": 10.8,
+     "gold": {
+      "agent": 8,
+      "time_s": 9.0,
+      "category": "A"
+     }
+    }
+   ]
+  }
+ ]
+}

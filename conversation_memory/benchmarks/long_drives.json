@@ -1,0 +1,69 @@
+{
+  "about": "Scripted conversations over the 2-minute nuPlan drives nu_01-nu_04 (Las Vegas, see the README's 'Long drives from nuPlan'). Same format and gold labels as conversations.json. The questions follow the drives' real stops and slow-downs, spread over the whole drive, so the clock moves 1-50 s between turns. Road users are named by id on first mention (the ids come from the converter: closest approach first). These drives have no traffic-light state, so nothing asks about the light. Written by the author of the memory rules, like conversations.json: not a held-out set.",
+  "conversations": [
+    {
+      "id": "nu01_stops",
+      "scene": "nu_01",
+      "turns": [
+        {"text": "Why are we stopped right now?", "asked_at": 12.5, "gold": {"agent": null, "time_s": 12.5, "category": "C"}},
+        {"text": "What was agent 114 doing at that moment?", "asked_at": 14.0, "gold": {"agent": 114, "time_s": 12.5, "category": "B"}},
+        {"text": "Where is it predicted to go now?", "asked_at": 18.0, "gold": {"agent": 114, "time_s": 18.0, "category": "A"}},
+        {"text": "What is agent 5 doing right now?", "asked_at": 21.0, "gold": {"agent": 5, "time_s": 21.0, "category": "B"}},
+        {"text": "Why did we start moving again ten seconds ago?", "asked_at": 31.0, "gold": {"agent": null, "time_s": 21.0, "category": "C"}},
+        {"text": "Why did the car stop this time?", "asked_at": 66.5, "gold": {"agent": null, "time_s": 66.5, "category": "C"}},
+        {"text": "How did agent 7 influence that?", "asked_at": 68.0, "gold": {"agent": 7, "time_s": 66.5, "category": "C"}},
+        {"text": "And agent 24?", "asked_at": 69.0, "gold": {"agent": 24, "time_s": 66.5, "category": "C"}},
+        {"text": "Why are we stopped again?", "asked_at": 112.5, "gold": {"agent": null, "time_s": 112.5, "category": "C"}},
+        {"text": "What is agent 9 doing now?", "asked_at": 114.0, "gold": {"agent": 9, "time_s": 114.0, "category": "B"}}
+      ]
+    },
+    {
+      "id": "nu02_crawl",
+      "scene": "nu_02",
+      "turns": [
+        {"text": "Why did we stop?", "asked_at": 14.5, "gold": {"agent": null, "time_s": 14.5, "category": "C"}},
+        {"text": "What was agent 2 doing then?", "asked_at": 16.0, "gold": {"agent": 2, "time_s": 14.5, "category": "B"}},
+        {"text": "Why is the car slowing down now?", "asked_at": 48.5, "gold": {"agent": null, "time_s": 48.5, "category": "C"}},
+        {"text": "How did agent 4 influence it?", "asked_at": 50.0, "gold": {"agent": 4, "time_s": 48.5, "category": "C"}},
+        {"text": "And agent 3?", "asked_at": 51.0, "gold": {"agent": 3, "time_s": 48.5, "category": "C"}},
+        {"text": "What is agent 11 behind us doing?", "asked_at": 58.5, "gold": {"agent": 11, "time_s": 58.5, "category": "B"}},
+        {"text": "Where is it predicted to be now?", "asked_at": 60.0, "gold": {"agent": 11, "time_s": 60.0, "category": "A"}},
+        {"text": "Why are we moving so slowly?", "asked_at": 90.5, "gold": {"agent": null, "time_s": 90.5, "category": "C"}},
+        {"text": "What is agent 4 doing at the moment?", "asked_at": 92.0, "gold": {"agent": 4, "time_s": 92.0, "category": "B"}}
+      ]
+    },
+    {
+      "id": "nu03_long_wait",
+      "scene": "nu_03",
+      "turns": [
+        {"text": "Why is the car slowing down?", "asked_at": 18.5, "gold": {"agent": null, "time_s": 18.5, "category": "C"}},
+        {"text": "How did agent 7 influence that?", "asked_at": 20.0, "gold": {"agent": 7, "time_s": 18.5, "category": "C"}},
+        {"text": "Why are we stopped?", "asked_at": 27.0, "gold": {"agent": null, "time_s": 27.0, "category": "C"}},
+        {"text": "What was agent 4 doing then?", "asked_at": 29.0, "gold": {"agent": 4, "time_s": 27.0, "category": "B"}},
+        {"text": "Why is the car still stopped?", "asked_at": 40.5, "gold": {"agent": null, "time_s": 40.5, "category": "C"}},
+        {"text": "What is agent 8 doing?", "asked_at": 42.0, "gold": {"agent": 8, "time_s": 42.0, "category": "B"}},
+        {"text": "Why did we start moving again?", "asked_at": 56.5, "gold": {"agent": null, "time_s": 56.5, "category": "C"}},
+        {"text": "Where is agent 8 predicted to go now?", "asked_at": 58.0, "gold": {"agent": 8, "time_s": 58.0, "category": "A"}},
+        {"text": "Why is the car braking now?", "asked_at": 86.5, "gold": {"agent": null, "time_s": 86.5, "category": "C"}},
+        {"text": "How did agent 3 influence it?", "asked_at": 88.0, "gold": {"agent": 3, "time_s": 86.5, "category": "C"}},
+        {"text": "Why did we stop?", "asked_at": 96.5, "gold": {"agent": null, "time_s": 96.5, "category": "C"}}
+      ]
+    },
+    {
+      "id": "nu04_traffic",
+      "scene": "nu_04",
+      "turns": [
+        {"text": "Why is the car slowing down?", "asked_at": 36.5, "gold": {"agent": null, "time_s": 36.5, "category": "C"}},
+        {"text": "How did agent 1 influence that?", "asked_at": 38.0, "gold": {"agent": 1, "time_s": 36.5, "category": "C"}},
+        {"text": "And agent 8?", "asked_at": 39.0, "gold": {"agent": 8, "time_s": 36.5, "category": "C"}},
+        {"text": "What is agent 6 doing now?", "asked_at": 46.5, "gold": {"agent": 6, "time_s": 46.5, "category": "B"}},
+        {"text": "Where is it predicted to go?", "asked_at": 48.0, "gold": {"agent": 6, "time_s": 48.0, "category": "A"}},
+        {"text": "What was agent 12 doing just now?", "asked_at": 64.5, "gold": {"agent": 12, "time_s": 64.5, "category": "B"}},
+        {"text": "Why did we slow down six seconds ago?", "asked_at": 70.5, "gold": {"agent": null, "time_s": 64.5, "category": "C"}},
+        {"text": "What would the car have done if the front camera had failed then?", "asked_at": 71.5, "gold": {"agent": null, "time_s": 64.5, "category": "E"}},
+        {"text": "Why is the car slowing down again?", "asked_at": 110.5, "gold": {"agent": null, "time_s": 110.5, "category": "C"}},
+        {"text": "How did agent 9 influence it?", "asked_at": 112.0, "gold": {"agent": 9, "time_s": 110.5, "category": "C"}}
+      ]
+    }
+  ]
+}
