@@ -37,7 +37,9 @@ from dataclasses import asdict, dataclass
 
 from xtalk.memory.state import ConversationMemory
 
-_WORD_NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+_WORD_NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+                 "seven": 7, "eight": 8, "nine": 9, "ten": 10, "fifteen": 15, "twenty": 20,
+                 "thirty": 30}
 
 # Question types (X-CPS subcategories) whose subject is another road user, so "it" means it.
 _AGENT_TYPES = {
@@ -60,7 +62,7 @@ _BACK = re.compile(
 # "How did agent 11 influence that?": a bare "that"/"this" closing the question points back.
 _BARE_THAT = re.compile(r"\b(?:that|this)\s*[?.!]*\s*$", re.I)
 _NOW = re.compile(r"\b(?:now|right now|currently|at the moment|at this (?:moment|point))\b", re.I)
-_AGO = re.compile(r"\b(\d+(?:\.\d+)?|a|an|one|two|three|four|five) seconds? ago\b", re.I)
+_AGO = re.compile(r"\b(\d+(?:\.\d+)?|" + "|".join(_WORD_NUMBERS) + r") seconds? ago\b", re.I)
 
 
 @dataclass

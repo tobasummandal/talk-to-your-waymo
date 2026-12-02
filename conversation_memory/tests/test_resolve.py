@@ -55,6 +55,8 @@ def test_now_is_the_clock_and_ago_counts_back():
                subcategory="AGENT_PREDICTED").frame == 95
     r = run("What was the light 2 seconds ago?", memory, clock=95)
     assert (r.frame, r.frame_source) == (75, "clock_relative")
+    r = run("Why did we slow down Ten seconds ago?", memory, clock=110)
+    assert (r.frame, r.frame_source) == (10, "clock_relative")
 
 
 def test_a_new_question_without_references_is_about_the_present():
