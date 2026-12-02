@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xcps-talk"
+version = "0.1.0"
+description = "Multi-turn, memory-backed conversations on top of X-CPS (CS 6378 course project)"
+requires-python = ">=3.11"
+# X-CPS is not on PyPI. It is the repo's git submodule ../external/xcps-shared, pinned to 6d4e683,
+# and installed editable from there (tool.uv.sources below): X-CPS finds its data/ and
+# checkpoints/ from its own source folder, so a plain (non-editable) install would not run.
+# Install with uv; plain pip would look "xcps" up on PyPI instead.
+dependencies = ["xcps", "openai>=1.40", "python-dotenv", "pyyaml", "numpy"]
+
+[tool.uv.sources]
+xcps = { path = "../external/xcps-shared", editable = true }
+
+[project.scripts]
+xtalk = "xtalk.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: runs the X-CPS models (seconds to minutes)"]
