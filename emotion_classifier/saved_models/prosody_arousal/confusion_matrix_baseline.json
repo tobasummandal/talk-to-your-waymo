@@ -1,0 +1,64 @@
+{
+  "status": "ASSUMED",
+  "warning": "PLACEHOLDER, NOT A MEASUREMENT. Hand-set P(arousal bin | true emotion) from the design doc (section 5.4), stored as pseudo-counts out of 100 per emotion. Replace it by recording the team (python -m speech.record_kit) and running python -m speech.build_arousal_sensor.",
+  "emotions": [
+    "anxious",
+    "calm",
+    "curious",
+    "confused"
+  ],
+  "rows": "true emotion",
+  "columns": "observation",
+  "observations": [
+    "low",
+    "mid",
+    "high"
+  ],
+  "binning": "z = arousal - passenger baseline, baseline_mode cutoffs",
+  "backend": "audeering",
+  "n_test": 400,
+  "counts": [
+    [
+      15,
+      35,
+      50
+    ],
+    [
+      50,
+      40,
+      10
+    ],
+    [
+      25,
+      45,
+      30
+    ],
+    [
+      30,
+      45,
+      25
+    ]
+  ],
+  "p_pred_given_true": [
+    [
+      0.15,
+      0.35,
+      0.5
+    ],
+    [
+      0.5,
+      0.4,
+      0.1
+    ],
+    [
+      0.25,
+      0.45,
+      0.3
+    ],
+    [
+      0.3,
+      0.45,
+      0.25
+    ]
+  ]
+}

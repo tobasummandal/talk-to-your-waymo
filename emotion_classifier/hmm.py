@@ -1,6 +1,8 @@
 import hmm_parameters as hmm_params
 import emotion_predictor
 
+TEXT_CHANNEL = "text"
+
 
 class HMM:
     """A hidden Markov model that tracks the passenger's emotion over a ride.
@@ -15,11 +17,22 @@ class HMM:
         hmm.update("confused")          # ... and for the next one
         hmm.most_likely_emotion()       # -> the emotion with the highest probability now
         hmm.history                     # the distribution after each question, oldest first
+
+    Several sensors (channels) can observe the same question, each with its own sensor model, for
+    example the text classifier and the voice's arousal when the question was spoken:
+
+        hmm = HMM("saved_models/transformer_encoder_asr",
+                  channels={"audio": "saved_models/prosody_arousal"})
+        hmm.update_multi({"text": "calm", "audio": "high"})
+        hmm.update_multi({"text": "curious", "audio": None})   # None: that channel abstained
     """
 
-    def __init__(self, model_dir, smoothing=1.0):
+    def __init__(self, model_dir=None, smoothing=1.0, channels=None):
         """model_dir: the classifier's folder under saved_models/, whose confusion matrix is the
-        sensor model. smoothing: added to every confusion-matrix count (see load_emission_matrix)."""
+        sensor model of the "text" channel. smoothing: added to every confusion-matrix count (see
+        load_emission_matrix). channels: optional {channel name: sensor model}, where a sensor model
+        is a model folder (its confusion_matrix.json) or the path of a matrix .json file; the rows
+        must be the four emotions, the columns are whatever that sensor reports."""
         problems = hmm_params.check()
         if problems:
             raise ValueError("hmm_parameters.py is incomplete:\n  " + "\n  ".join(problems))
@@ -28,20 +41,60 @@ class HMM:
         self.transition_matrix = hmm_params.TRANSITIONS
         self.initial_distribution = hmm_params.INITIAL
 
-        emission_emotions, B = emotion_predictor.load_emission_matrix(model_dir, smoothing)
+        sources = dict(channels or {})
+        if model_dir is not None:
+            if TEXT_CHANNEL in sources:
+                raise ValueError("Give the text sensor model either as model_dir or as channels['text'], not both.")
+            sources = {TEXT_CHANNEL: model_dir, **sources}
+        if not sources:
+            raise ValueError("HMM needs at least one sensor model: pass model_dir or channels.")
+
+        # sensor_models[channel][true][observed] = P(that channel reports `observed` | passenger feels `true`)
+        self.sensor_models = {}
+        self.observation_names = {}
+        for name, source in sources.items():
+            row_emotions, observations, B = emotion_predictor.load_observation_model(source, smoothing)
+            if set(row_emotions) != set(self.emotions):
+                raise ValueError(
+                    f"Sensor model for channel {name!r} ({source}) has rows {row_emotions}; "
+                    f"expected the emotions {self.emotions}."
+                )
+            self.observation_names[name] = list(observations)
+            self.sensor_models[name] = {
+                true: {obs: float(B[i, j]) for j, obs in enumerate(observations)}
+                for i, true in enumerate(row_emotions)
+            }
+
         # emission_matrix[true][predicted] = P(classifier predicts `predicted` | passenger feels `true`)
-        self.emission_matrix = {
-            true: {pred: float(B[i, j]) for j, pred in enumerate(emission_emotions)}
-            for i, true in enumerate(emission_emotions)
-        }
+        self.emission_matrix = self.sensor_models.get(TEXT_CHANNEL)
 
         self.reset()
+
+    @property
+    def channels(self):
+        """The channel names this HMM has a sensor model for."""
+        return list(self.sensor_models)
 
     def reset(self):
         """Reset the HMM to its initial state, for a new ride."""
         self.current_distribution = dict(self.initial_distribution)
-        self.observations = []  # the classifier's prediction for each question so far
-        self.history = []       # history[k]: the distribution after observations[k]
+        self.observations = []          # the text channel's observation for each question (None if absent)
+        self.channel_observations = []  # every channel's observation for each question, as a dict
+        self.history = []               # history[k]: the distribution after observations[k]
+
+    def prior(self):
+        """What the HMM expects at the next question, before seeing it: INITIAL for the first
+        question, otherwise the current distribution pushed one step through the transitions."""
+        if not self.channel_observations:
+            return dict(self.current_distribution)
+        prior = {emotion: 0.0 for emotion in self.emotions}
+        for from_emotion in self.emotions:
+            for to_emotion in self.emotions:
+                prior[to_emotion] += (
+                    self.current_distribution[from_emotion] *
+                    self.transition_matrix[from_emotion][to_emotion]
+                )
+        return prior
 
     def update(self, observation):
         """Update the HMM's current distribution based on the new observation.
@@ -49,41 +102,71 @@ class HMM:
         Args:
             observation: The classifier's prediction of the passenger's emotion.
         """
+        if TEXT_CHANNEL not in self.sensor_models:
+            raise ValueError("This HMM has no text channel; use update_multi.")
         if observation not in self.emotions:
             raise ValueError(f"Unknown emotion {observation!r}; expected one of {self.emotions}")
+        self.update_multi({TEXT_CHANNEL: observation})
+
+    def update_multi(self, observations, weights=None):
+        """One question observed by any subset of the channels.
+
+        Args:
+            observations: {channel: observation}. A channel that is missing or None contributes
+                nothing (it abstained, e.g. no usable audio for a typed question).
+            weights: optional {channel: w}, w >= 0 (default 1). The channel's likelihood is raised to
+                the power w, so w < 1 trusts it less (e.g. a noisy clip) and w = 0 ignores it.
+
+        The channels are assumed conditionally independent given the true emotion, so their
+        likelihoods multiply. That is reasonable for a text label and vocal arousal, not for two
+        sensors that both read the words.
+        """
+        if not isinstance(observations, dict):
+            raise ValueError("observations must be a dict {channel: observation}")
+        weights = dict(weights or {})
+        unknown = [c for c in list(observations) + list(weights) if c not in self.sensor_models]
+        if unknown:
+            raise ValueError(f"Unknown channel(s) {sorted(set(unknown))}; this HMM has {self.channels}")
+        present = {c: o for c, o in observations.items() if o is not None}
+        for channel, obs in present.items():
+            if obs not in self.observation_names[channel]:
+                raise ValueError(
+                    f"Unknown observation {obs!r} for channel {channel!r}; "
+                    f"expected one of {self.observation_names[channel]}"
+                )
+        for channel, w in weights.items():
+            if not w >= 0:
+                raise ValueError(f"Weight for channel {channel!r} must be >= 0, got {w!r}")
 
         # Predict step: apply transition probabilities. INITIAL is already the distribution at the
         # first question, so the first observation skips this step.
-        if self.observations:
-            prior = {emotion: 0.0 for emotion in self.emotions}
-            for from_emotion in self.emotions:
-                for to_emotion in self.emotions:
-                    prior[to_emotion] += (
-                        self.current_distribution[from_emotion] *
-                        self.transition_matrix[from_emotion][to_emotion]
-                    )
-        else:
-            prior = dict(self.current_distribution)
+        prior = self.prior()
 
-        # Update step: apply emission probabilities
-        updated_distribution = {
-            emotion: prior[emotion] * self.emission_matrix[emotion][observation]
-            for emotion in self.emotions
-        }
+        # Update step: apply each present channel's emission probabilities
+        updated_distribution = {}
+        for emotion in self.emotions:
+            p = prior[emotion]
+            for channel, obs in present.items():
+                likelihood = self.sensor_models[channel][emotion][obs]
+                w = weights.get(channel, 1.0)
+                p = p * (likelihood if w == 1 else likelihood ** w)
+            updated_distribution[emotion] = p
 
         # Normalize the updated distribution
         total = sum(updated_distribution.values())
         if total <= 0:
             raise ValueError(
-                f"Observation {observation!r} has probability 0 under every emotion the passenger "
+                f"Observations {present!r} have probability 0 under every emotion the passenger "
                 "could be feeling. Use smoothing > 0 when loading the emission matrix."
             )
         for emotion in self.emotions:
             updated_distribution[emotion] /= total
 
-        self.observations.append(observation)
+        self.observations.append(observations.get(TEXT_CHANNEL))
+        self.channel_observations.append(dict(observations))
         self.current_distribution = updated_distribution
         self.history.append(dict(updated_distribution))
+        return dict(updated_distribution)
 
     def get_current_distribution(self):
         """Return the current distribution over emotions (a copy)."""
