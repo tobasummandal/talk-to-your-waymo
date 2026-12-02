@@ -1,11 +1,13 @@
 """Turn spoken questions (audio files) into turn records: transcript, both channel observations,
 the fused HMM belief and the chosen answer style, with per-stage latency.
 
-Each file is one question, in ride order, from one passenger. Run from emotion_classifier/:
+Each file is one question, in ride order, from one passenger. By default the voice channel compares
+the rider with their own first questions (baseline mode); the first question counts at half weight
+against a population mean. Run from emotion_classifier/:
 
     python -m speech.cli question1.wav question2.wav
     python -m speech.cli clip.wav --asr-model base.en --arousal-backend odyssey --json turns.jsonl
-    python -m speech.cli q1.wav q2.wav --baseline --calibrate neutral1.wav neutral2.wav   # optional mode
+    python -m speech.cli q1.wav q2.wav --raw                  # fixed raw cutoffs instead of the rider baseline
 
 Models download on first use into the Hugging Face cache (HF_HOME). Audio stays in memory.
 """
@@ -30,15 +32,20 @@ from .transcriber import DEFAULT_MODEL_SIZE  # noqa: E402
 def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("audio", nargs="+", help="audio files, one question each, in order")
-    p.add_argument("--passenger", default="passenger", help="passenger id (keys the optional baseline)")
+    p.add_argument("--passenger", default="passenger", help="passenger id (keys the rider's voice baseline)")
     p.add_argument("--asr-model", default=DEFAULT_MODEL_SIZE, help="faster-whisper size (default %(default)s)")
     p.add_argument("--arousal-backend", choices=["audeering", "odyssey"], default=None,
                    help="speech-emotion model for the voice channel (default: predictor_config.json's)")
     p.add_argument("--no-audio", action="store_true", help="transcript only: switch the voice channel off")
-    p.add_argument("--baseline", action="store_true",
-                   help="optional mode: measure arousal against this passenger's own baseline")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--raw", dest="baseline", action="store_false", default=None,
+                      help="raw mode: fixed cutoffs on the raw arousal score, no per-rider baseline")
+    mode.add_argument("--baseline", dest="baseline", action="store_true", default=None,
+                      help="baseline mode (the default unless predictor_config.json says otherwise): compare "
+                           "the rider's voice with their own first questions")
     p.add_argument("--calibrate", nargs="*", default=[], metavar="AUDIO",
-                   help="with --baseline: neutral recordings that set the passenger's baseline first")
+                   help="optional, baseline mode: neutral recordings that set the passenger's baseline before "
+                        "their first question (normally the first questions set it)")
     p.add_argument("--text-model", default=str(DEFAULT_TEXT_MODEL), help="classifier folder (default %(default)s)")
     p.add_argument("--audio-weight", type=float, default=1.0, help="scales the voice channel's HMM weight")
     p.add_argument("--anxious-miss-cost", type=float, default=5.0,
@@ -51,13 +58,11 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    if args.calibrate and not args.baseline:
-        raise SystemExit("--calibrate only makes sense with --baseline.")
-
     t = time.perf_counter()
     pipeline = SpeechPipeline(asr_model=args.asr_model, arousal_backend=args.arousal_backend,
-                              baseline=True if args.baseline else None,
-                              audio=not args.no_audio, cpu_threads=args.threads)
+                              baseline=args.baseline, audio=not args.no_audio, cpu_threads=args.threads)
+    if args.calibrate and not (pipeline.prosody and pipeline.prosody.baseline_enabled):
+        raise SystemExit("--calibrate only works in baseline mode (not with --raw or --no-audio).")
     audio_sensor = pipeline.prosody.sensor_file if pipeline.prosody else None
     estimator = EmotionEstimator(args.text_model, audio_sensor=audio_sensor, audio_weight=args.audio_weight,
                                  cost=style_mod.asymmetric_cost(args.anxious_miss_cost))
@@ -68,9 +73,10 @@ def main(argv=None):
     if pipeline.prosody and not pipeline.prosody.sensor_matches_backend():
         print(f"WARNING: {pipeline.prosody.sensor_file.name} was not made for the {pipeline.prosody.backend_name} "
               "backend; rebuild it with speech.build_arousal_sensor.", file=sys.stderr)
-    if estimator.audio_sensor_status == "ASSUMED" and pipeline.prosody:
-        print("NOTE: the voice channel's sensor model is the ASSUMED placeholder until the team's recordings "
-              "are measured (speech/build_arousal_sensor.py).", file=sys.stderr)
+    if pipeline.prosody:
+        note = sensor_note(estimator.audio_sensor_status)
+        if note:
+            print(f"NOTE: {note}", file=sys.stderr)
 
     if args.calibrate:
         base = pipeline.prosody.calibrate(args.passenger, [load_audio(f) for f in args.calibrate])
@@ -104,6 +110,17 @@ def main(argv=None):
     finally:
         if out:
             out.close()
+
+
+def sensor_note(status):
+    """What the CLI says about the voice channel's sensor model, by its status."""
+    if status == "ASSUMED":
+        return ("the voice channel's sensor model is an ASSUMED placeholder (hand-set, not measured); "
+                "python -m speech.open_corpora --write measures it on open acted corpora.")
+    if status == "MEASURED_ACTED":
+        return ("the voice channel's calm and anxious rows were measured on acted studio speech (RAVDESS, "
+                "CREMA-D, JL-Corpus), an upper bound for real riders; its curious and confused rows are assumed.")
+    return None
 
 
 def print_turn(r):

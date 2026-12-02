@@ -99,16 +99,23 @@ def test_hmm_info_lists_audio_sensor(server):
     assert info["speech"]["state"] == "off"
 
 
-def test_estimators_built_while_speech_loads_follow_the_config_baseline_flag(server, monkeypatch, tmp_path):
+@pytest.mark.parametrize("config_baseline, flag, expected", [
+    (True, None, "confusion_matrix_baseline.json"),    # the shipped default: baseline mode
+    (True, False, "confusion_matrix.json"),             # dashboard --raw
+    (False, None, "confusion_matrix.json"),             # a config that says raw
+    (False, True, "confusion_matrix_baseline.json"),    # dashboard --baseline over such a config
+])
+def test_estimators_built_while_speech_loads_follow_the_mode(server, monkeypatch, tmp_path, config_baseline, flag,
+                                                             expected):
     shutil.copytree(SENSOR, tmp_path / "s")
     cfg = json.loads((tmp_path / "s" / "predictor_config.json").read_text())
-    cfg["baseline"] = True
+    cfg["baseline"] = config_baseline
     (tmp_path / "s" / "predictor_config.json").write_text(json.dumps(cfg))
     use_sensor_dir(monkeypatch, tmp_path / "s")
-    monkeypatch.setattr(dashboard.DashboardHandler, "speech", dashboard.SpeechService("small.en", None, False))
+    monkeypatch.setattr(dashboard.DashboardHandler, "speech", dashboard.SpeechService("small.en", None, flag))
     info = call(server + "/api/hmm/info")[1]
     assert info["speech"]["state"] == "loading"
-    assert info["audio_sensor"]["file"] == "confusion_matrix_baseline.json"
+    assert info["audio_sensor"]["file"] == expected
 
 
 def test_asr_robust_classifier_is_offered_with_its_transcript_sensor(server, monkeypatch):

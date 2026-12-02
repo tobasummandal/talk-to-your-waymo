@@ -19,9 +19,9 @@
     "mid",
     "high"
   ],
-  "baseline": false,
+  "baseline": true,
   "raw_mode": {
-    "about": "Default. Fixed cutoffs on the model's raw arousal score (~0..1), full weight from the first question, no per-passenger state.",
+    "about": "Selectable ('baseline': false, --raw on the CLI and dashboard). Fixed cutoffs on the model's raw arousal score (~0..1), full weight from the first question, no per-passenger state. Raw levels shift between recording setups, so these cutoffs transfer poorly.",
     "cutoffs": {
       "audeering": {
         "low_below": 0.4,
@@ -36,7 +36,7 @@
     "sensor_file": "confusion_matrix.json"
   },
   "baseline_mode": {
-    "about": "Optional ('baseline': true or --baseline). Cutoffs on z = arousal - the passenger's baseline (running mean of their first baseline_turns usable questions, or of neutral sentences given to calibrate). Before a baseline exists, z is taken against population_mean and the channel counts at weight_before_baseline.",
+    "about": "Default ('baseline': true). Cutoffs on z = arousal - the passenger's baseline: the mean arousal of their first baseline_turns usable questions in this ride (no prerecorded voice sample; calibrate() can set it from neutral sentences instead). Before a baseline exists (the first question), z is taken against population_mean and the channel counts at weight_before_baseline. A rider who is already tense at the first questions sets a high baseline, so later tense questions read calmer than they are.",
     "cutoffs": {
       "audeering": {
         "low_below": -0.05,

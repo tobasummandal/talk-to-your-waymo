@@ -14,7 +14,7 @@ class SpeechPipeline:
     """Loads the speech recogniser and (unless audio=False) the arousal model once, then turns clips
     into SpeechTurns:
 
-        pipeline = SpeechPipeline()                         # small.en + audeering, raw-score mode
+        pipeline = SpeechPipeline()                         # small.en + audeering, rider-baseline mode
         turn = pipeline.process(pcm16k, passenger_id="p1", t_start=12.0)
 
     t_start is the drive clock when the clip starts, so the turn's word times and t_onset are on the
