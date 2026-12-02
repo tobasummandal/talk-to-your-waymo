@@ -20,11 +20,28 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from xtalk import config
+
+# X-CPS's information-retrieval prompts print the frame number where seconds belong: "**Timestamp**:
+# 70s" (prompts/info_retrieval_timestamp.txt) and "- **Timestamp**: 70" (traffic-light data) for
+# 7.0 s; its reference results show the same. gpt-4o tends to ignore it; newer models repeat it
+# ("the data is for 70 seconds"). Corrected here for every variant alike. Whole numbers only:
+# "7.0" is already seconds.
+_FRAME_AS_SECONDS = re.compile(r"(\*\*Timestamp\*\*: )(\d+)s?(?![\d.])")
+FRAME_S = 0.1
+
+
+def fix_frame_timestamps(messages: list[dict]) -> list[dict]:
+    """`messages` with X-CPS's frame-as-seconds timestamp line converted to seconds."""
+    def fix(text):
+        return _FRAME_AS_SECONDS.sub(lambda m: f"{m.group(1)}{int(m.group(2)) * FRAME_S:g}s", text)
+    return [{**m, "content": fix(m["content"])} if isinstance(m.get("content"), str) else m
+            for m in messages]
 
 
 class BudgetExceeded(RuntimeError):
@@ -105,6 +122,7 @@ class TalkLLM:
 
     def complete(self, messages: list[dict], *, model: str, temperature: float, max_tokens: int) -> str:
         del model  # X-CPS's configured model; this client's own model is used instead
+        messages = fix_frame_timestamps(messages)
         kind = "query" if temperature == 0.0 else "explanation"
         key = self._cache_key(messages, temperature, max_tokens)
         cached = self._cache_get(key)

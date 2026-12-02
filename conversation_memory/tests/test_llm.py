@@ -99,3 +99,12 @@ def test_turn_totals(tmp_path):
     totals = llm.since(mark)
     assert totals["prompt_tokens"] == 2000 and totals["reasoning_tokens"] == 100
     assert totals["cost_usd"] == pytest.approx(llm.spec.cost(2000, 0, 300))
+
+
+def test_x_cps_frame_timestamp_is_sent_as_seconds():
+    from xtalk.llm import fix_frame_timestamps
+
+    sent = fix_frame_timestamps([{"role": "user", "content": "data\n**Timestamp**: 84s\nother 84s"}])
+    assert sent[0]["content"] == "data\n**Timestamp**: 8.4s\nother 84s"
+    light = fix_frame_timestamps([{"role": "user", "content": "- **Timestamp**: 70\n**Timestamp**: 7.0"}])
+    assert light[0]["content"] == "- **Timestamp**: 7s\n**Timestamp**: 7.0"
