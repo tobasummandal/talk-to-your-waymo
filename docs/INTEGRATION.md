@@ -41,6 +41,10 @@ xcps_conversation/
   grounding.py    # evidence → citation chips with frame links
 ```
 
+The speech front end and the `EmotionEstimator` are built (§2a), in `emotion_classifier/speech/`
+next to the classifier and HMM they wrap; `emotion.py` and the memory resolver can import them from
+there, or they can move into this package once it exists.
+
 ---
 
 ## 1. Conversation memory
@@ -78,8 +82,8 @@ with X-CPS's own system message) [inferred].
 
 **Detection** (`emotion.py`), fully ours:
 
-- Input: the question text (and, later, optional voice prosody). Output: `{state: calm | curious |
-  anxious | confused, confidence, reason}`.
+- Input: the question text, and for a spoken question also the voice (§2a). Output: `{state: calm |
+  curious | anxious | confused, confidence, reason}`.
 - v0: lexical rules (exclamation and repeated "?", safety words "hit", "crash", "safe", "scared",
   "too close"; curiosity cues "how does", "what data", "planner", "why exactly"; confusion cues
   "I don't get", "what does that mean", "huh", repeated question); confidence from rule agreement;
@@ -120,6 +124,46 @@ directive asking for one sentence fights that instruction. Least invasive option
    touching code, but must keep every placeholder name and silently diverges if the pin moves.
 3. **Post-hoc restyle**: a second, short LLM call that rewrites X-CPS's answer for the state. No
    coupling, but adds 1-3 s and can drop facts.
+
+## 2a. Speech input (built)
+
+A passenger talks rather than types. The speech layer ends where a `Question(text=..., time_s=...,
+agent_id=...)` is built, so X-CPS is untouched. Code: `emotion_classifier/speech/`; usage and results:
+`emotion_classifier/README.md`, "Speech input".
+
+1. **Capture.** Push-to-talk (matches the on-screen button of Waymo's own assistant, gives clean
+   endpoints and speaker attribution). Audio is processed in memory and not stored.
+2. **Two sensors in parallel** (`SpeechPipeline.process` → `SpeechTurn`):
+   - `Transcriber`: local faster-whisper (`small.en`, int8, CPU; `base.en` for lower latency), word
+     timestamps, Silero VAD, a driving-vocabulary prompt. The transcript becomes `Question.text`.
+   - `ProsodyEstimator`: a pretrained speech-emotion model's vocal arousal, binned low / mid / high.
+     **Default:** the raw arousal score with fixed cutoffs, full weight from the first question, no
+     per-passenger state. **Optional plus:** a per-passenger baseline (`"baseline": true` /
+     `--baseline`): bins on arousal minus the passenger's own early-question level, half weight until a
+     baseline exists. Per-speaker normalisation raised fear-vs-neutral AUC from 0.76 to 0.80 in the
+     design document's check (acted CREMA-D clips). Arousal only: audio valence re-reads the words.
+3. **Fusion.** `EmotionEstimator.observe_speech(turn)` labels the transcript with Kate's classifier
+   (an ASR-robust retrained one by default) and calls `HMM.update_multi({"speech_text": label,
+   "audio": bin})`; each channel has its own sensor model (the classifier's confusion matrix measured on
+   transcripts; the voice's matrix from the team's recordings) and abstains when its input is
+   unreliable. Typed questions keep the text channel and its typed-text matrix.
+4. **Style.** The style directive (table above) is chosen by expected cost under the belief, not by
+   its argmax: answering an anxious passenger at length costs 5× any other mismatch. `incongruent`
+   flags words and voice that disagree; a tense voice adds a one-line cue to the directive ("the
+   passenger's voice sounds tense; lead with the current safety fact"). The override still wins and is
+   logged as a label for both channels.
+5. **Timing.** The clock starts when the passenger stops talking: the transcript is ready after the
+   recogniser (~1.7-2.1 s with `small.en` on a laptop CPU, ~0.5 s with `base.en`; the voice model runs
+   alongside, and classifier + HMM + style add < 20 ms). The 0.2 s acknowledgement needs no transcript
+   (fire it when the button is released); the provisional answer moves to ~2 s with `small.en`
+   (~0.6 s with `base.en`).
+   `SpeechTurn.words` carries word times on the drive clock: the memory resolver (§1) should set
+   `time_s` from the referring word ("that car") or the speech onset, not the end of the utterance
+   (at 10 m/s a 4 s question spans 40 m).
+
+**Needs a workaround?** No; it only produces `Question.text` and the emotion estimate. **Follow-up:**
+mock C's live mode (real "Hold to talk" posting audio to a local server running this pipeline) is not
+built yet; the dashboard's HMM page is the working demo (`POST /api/speech/step`).
 
 ## 3. Driving-context adaptation
 

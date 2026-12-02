@@ -1,0 +1,13 @@
+# Kate's classifiers, notebooks, HMM and dashboard (README "Setup"). Run from emotion_classifier/:
+#   pip install -r requirements.txt
+torch
+pandas
+# the saved TF-IDF vectorizers were pickled with scikit-learn 1.7; other versions warn and may not load them
+scikit-learn>=1.7,<1.8
+nltk
+joblib
+transformers
+evaluate
+tqdm
+jupyter
+shap

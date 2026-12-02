@@ -183,6 +183,23 @@
   .tooltip .swatch { width: 10px; height: 10px; border-radius: 2px; }
   .tooltip .tt-foot { color: var(--text-muted); margin-top: 6px; font-size: 0.8rem; }
 
+  /* ---------- speech ---------- */
+  .speak { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .speak .label { font-weight: 600; }
+  button.rec { min-width: 150px; }
+  button.rec.on { background: var(--critical); color: #fff; border-color: transparent; }
+  .file-btn { position: relative; overflow: hidden; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .speech-state { font-size: 0.85rem; color: var(--text-muted); }
+  .heard { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--page); border: 1px solid var(--border); font-size: 0.9rem; }
+  .heard .q { font-size: 1rem; margin-bottom: 6px; }
+  .heard ul { margin: 4px 0 0 18px; padding: 0; color: var(--text-secondary); }
+  .heard .why { margin-top: 6px; color: var(--text-secondary); }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.8rem; margin-right: 4px; }
+  .chip.warn { border-color: var(--critical); color: var(--critical); }
+  .voice-cell { white-space: nowrap; }
+  .placeholder { color: var(--critical); font-weight: 600; }
+
   footer { margin-top: 28px; color: var(--text-muted); font-size: 0.85rem; max-width: 820px; }
 </style>
 </head>
@@ -212,6 +229,13 @@
         <button id="random">🎲 Random test question</button>
         <span class="hint">Enter to ask · Shift+Enter for a new line · changing the classifier resets the experiment</span>
       </div>
+      <div class="speak" aria-label="Spoken question">
+        <span class="label">Or say it:</span>
+        <button class="rec" id="rec" disabled>🎤 Start talking</button>
+        <label class="file-btn"><button type="button" id="uploadBtn" tabindex="-1" aria-hidden="true" disabled>Upload audio…</button><input type="file" id="upload" accept="audio/*,.wav,.webm,.m4a,.mp3,.flac,.ogg" aria-label="Upload a recorded question" disabled></label>
+        <span class="speech-state" id="speechState">Checking speech input…</span>
+      </div>
+      <p class="hint">Audio goes only to this dashboard's local server (127.0.0.1), is processed in memory and is not saved. The words go through the classifier; the voice's arousal is a second sensor for the HMM.</p>
       <div class="status" id="status" aria-live="polite"></div>
       <div class="note" id="missing" hidden></div>
     </section>
@@ -229,7 +253,7 @@
 
     <section class="panel" aria-label="HMM belief over time">
       <h2>What the HMM believes after each question</h2>
-      <p class="sub">Each column is one question: the share of each color is the HMM's probability for that emotion. The rows underneath compare the classifier's label with the HMM's most likely emotion; a dashed ring marks questions where they disagree. Hover a column for details.</p>
+      <p class="sub">Each column is one question: the share of each color is the HMM's probability for that emotion. The rows underneath compare the classifier's label with the HMM's most likely emotion; a dashed ring marks questions where they disagree. For spoken questions the Voice row shows the arousal bin the voice gave (▁ low, ▄ mid, █ high; – when the voice wasn't usable). Hover a column for details.</p>
       <div class="legend" id="legend"></div>
       <div class="chart-scroll" id="chartScroll"><div id="chart"></div></div>
     </section>
@@ -239,7 +263,7 @@
       <p class="sub">Newest first. The same numbers as the chart, as a table.</p>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>#</th><th>Question</th><th>Classifier said</th><th class="col-belief">HMM belief</th><th>HMM thinks</th></tr></thead>
+          <thead><tr><th>#</th><th>Question</th><th>Classifier said</th><th>Voice</th><th class="col-belief">HMM belief</th><th>HMM thinks</th><th>Style</th></tr></thead>
           <tbody id="log"></tbody>
         </table>
       </div>
@@ -255,7 +279,9 @@
 
   <footer>
     The classifier's single most likely label is the HMM's observation; its sensor model is that classifier's test-set confusion matrix
-    (with add-one smoothing). Transition and starting probabilities come from <code>hmm_parameters.py</code>; restart
+    (with add-one smoothing). For a spoken question the label comes from the transcript and uses the matrix measured on transcripts
+    (<code>confusion_matrix_asr.json</code>, when the classifier has one), and the voice's arousal bin is a second observation with its own
+    sensor model (<code>saved_models/prosody_arousal/</code>). The answer style is the one with the lowest expected cost under the belief. Transition and starting probabilities come from <code>hmm_parameters.py</code>; restart
     <code>dashboard.py</code> after editing them. Random questions come from the held-out test set, are independent of each other, and show their true emotion.
   </footer>
 </main>
@@ -271,12 +297,15 @@
 
   const els = Object.fromEntries(
     ["model", "reset", "turns", "question", "send", "random", "status", "missing", "belief", "lastObs",
-     "legend", "chart", "chartScroll", "log", "matrices", "tooltip"].map((id) => [id, document.getElementById(id)])
+     "legend", "chart", "chartScroll", "log", "matrices", "tooltip", "rec", "upload", "uploadBtn", "speechState"].map((id) => [id, document.getElementById(id)])
   );
 
   let info = null;       // /api/hmm/info
   let emotions = [];     // fixed order, also the stacking order (bottom to top)
-  let turns = [];        // { question, truth, prediction, probabilities, prior, belief, most_likely }
+  let turns = [];        // { question, truth, prediction, probabilities, prior, belief, most_likely, kind, obs, channels, style, reason }
+  let speechReady = false;
+  const VOICE_MARK = { low: "▁", mid: "▄", high: "█" };
+  const voiceWord = { low: "calm / low", mid: "moderate", high: "tense / high" };
   let pendingTruth = null;
   let runId = 0;         // bumps on reset so a reply for an old experiment is dropped
 
@@ -296,7 +325,11 @@
 
   function setBusy(busy) {
     [els.send, els.random, els.reset, els.model].forEach((b) => { b.disabled = busy; });
+    [els.upload, els.uploadBtn].forEach((b) => { b.disabled = busy || !speechReady; });
+    if (!recording) els.rec.disabled = busy || !speechReady;
   }
+  // what each earlier question observed, for the server to replay (a label, or channels + weights)
+  const history = () => turns.map((t) => t.obs || t.prediction);
   function setStatus(content, isError = false) {
     els.status.replaceChildren(isError ? el("span", "error", content) : content);
   }
@@ -343,10 +376,40 @@
       bigLabel(t.most_likely, `${pct(t.belief[t.most_likely])} probability after ${turns.length} question${turns.length === 1 ? "" : "s"}`),
       barList(t.belief, t.most_likely),
     );
-    els.lastObs.replaceChildren(
-      bigLabel(t.prediction, `${pct(t.probabilities[t.prediction])} confident`),
-      barList(t.probabilities, t.prediction),
-    );
+    if (t.prediction) {
+      els.lastObs.replaceChildren(
+        bigLabel(t.prediction, `${pct(t.probabilities[t.prediction])} confident`),
+        barList(t.probabilities, t.prediction),
+      );
+    } else {
+      els.lastObs.replaceChildren(el("p", "empty", "The classifier sat this one out (the transcript wasn't reliable)."));
+    }
+    if (t.kind === "voice") els.lastObs.append(heardBox(t));
+    else if (t.style) els.belief.append(styleLine(t));
+  }
+
+  function styleLine(t) {
+    const p = el("p", "sub");
+    p.append(`Answer style: `, el("strong", null, t.style), t.style !== t.most_likely ? " (lowest expected cost: missing an anxious passenger costs 5×)" : "");
+    return p;
+  }
+
+  function heardBox(t) {
+    const box = el("div", "heard");
+    box.append(el("div", "q", `🎤 “${t.question || "…"}”`));
+    const a = t.channels?.audio || {};
+    const chips = el("div");
+    chips.append(el("span", "chip", `words: ${t.prediction || "—"}`));
+    chips.append(el("span", "chip", a.bin ? `voice: ${voiceWord[a.bin]} (${a.arousal.toFixed(2)}${a.weight !== 1 ? `, weight ${a.weight}` : ""})` : "voice: not used"));
+    chips.append(el("span", "chip", `style: ${t.style}`));
+    if (t.incongruent) chips.append(el("span", "chip warn", "words and voice disagree"));
+    if (a.sensor_status === "ASSUMED") chips.append(el("span", "chip warn", "voice sensor model is a placeholder"));
+    box.append(chips);
+    const cues = (a.cues || []).slice(0, 4);
+    if (cues.length) { const ul = el("ul"); cues.forEach((c) => ul.append(el("li", null, c))); box.append(ul); }
+    box.append(el("div", "why", t.reason));
+    if (t.timings_ms) box.append(el("div", "hint", `${t.audio_s} s of audio · processed in ${(t.timings_ms.total / 1000).toFixed(2)} s`));
+    return box;
   }
 
   // ---------------------------------------------------------------- chart
@@ -371,7 +434,8 @@
     const plotW = n ? step * n : container - M.left - M.right;
     const W = Math.max(container, M.left + plotW + M.right);
     const stripY1 = M.top + plotH + stripGap;           // classifier row
-    const stripY2 = stripY1 + stripH + 6;                // HMM row
+    const stripY3 = stripY1 + stripH + 6;                // voice row (spoken questions)
+    const stripY2 = stripY3 + stripH + 6;                // HMM row
     const axisY = stripY2 + stripH + 16;
     const H = axisY + 6;
     const y = (p) => M.top + (1 - p) * plotH;
@@ -385,6 +449,7 @@
       root.append(svg("text", { class: "axis-label", x: M.left - 8, y: y(p) + 4, "text-anchor": "end" }, `${p * 100}%`));
     });
     root.append(svg("text", { class: "row-label", x: M.left - 8, y: stripY1 + stripH / 2 + 4, "text-anchor": "end" }, "Classifier"));
+    root.append(svg("text", { class: "row-label", x: M.left - 8, y: stripY3 + stripH / 2 + 4, "text-anchor": "end" }, "Voice"));
     root.append(svg("text", { class: "row-label", x: M.left - 8, y: stripY2 + stripH / 2 + 4, "text-anchor": "end" }, "HMM"));
 
     if (!n) {
@@ -409,15 +474,23 @@
         acc += p;
       });
       // the two label rows: emoji when there's room, otherwise a colored dot
+      const bin = t.channels?.audio?.bin;
+      if (bin) {
+        g.append(svg("text", { x: x0 + colW / 2, y: stripY3 + stripH / 2 + 5, "text-anchor": "middle", "font-size": 14, fill: "currentColor" }, VOICE_MARK[bin]));
+      } else if (t.kind === "voice") {
+        g.append(svg("text", { class: "axis-label", x: x0 + colW / 2, y: stripY3 + stripH / 2 + 4, "text-anchor": "middle" }, "–"));
+      }
       [[t.prediction, stripY1], [t.most_likely, stripY2]].forEach(([e, sy]) => {
         const cx = x0 + colW / 2, cy = sy + stripH / 2;
-        if (step >= 20) {
+        if (!e) {
+          g.append(svg("text", { class: "axis-label", x: cx, y: cy + 4, "text-anchor": "middle" }, "–"));
+        } else if (step >= 20) {
           g.append(svg("text", { x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 14 }, emojiFor(e)));
         } else {
           g.append(svg("circle", { cx, cy, r: 4, fill: colorFor(e) }));
         }
       });
-      if (t.prediction !== t.most_likely) {
+      if (t.prediction && t.prediction !== t.most_likely) {
         g.append(svg("rect", { class: "mismatch", x: x0, y: stripY1 - 2, width: colW, height: stripY2 + stripH + 2 - (stripY1 - 2), rx: 6 }));
       }
       // x tick labels: every question when there's room, else every 5th
@@ -460,7 +533,11 @@
       children.push(row);
     });
     const foot = el("div", "tt-foot");
-    foot.append(`Classifier said ${emojiFor(t.prediction)} ${t.prediction} (${pct(t.probabilities[t.prediction])})`);
+    if (t.prediction) foot.append(`Classifier said ${emojiFor(t.prediction)} ${t.prediction} (${pct(t.probabilities[t.prediction])})`);
+    else foot.append("Classifier sat this question out");
+    const a = t.channels?.audio;
+    if (t.kind === "voice") foot.append(el("br"), a?.bin ? `Voice: ${voiceWord[a.bin]} (arousal ${a.arousal.toFixed(2)})` : `Voice not used${a?.note ? `: ${a.note}` : ""}`);
+    if (t.style) foot.append(el("br"), `Answer style: ${t.style}${t.incongruent ? " (words and voice disagree)" : ""}`);
     foot.append(el("br"), `Before this question the HMM expected ${emojiFor(argmax(t.prior))} ${argmax(t.prior)} (${pct(t.prior[argmax(t.prior)])})`);
     if (t.truth) foot.append(el("br"), `True emotion (test set): ${emojiFor(t.truth)} ${t.truth}`);
     children.push(foot);
@@ -487,7 +564,7 @@
     if (!turns.length) {
       const tr = el("tr");
       const td = el("td", "empty", "No questions yet.");
-      td.colSpan = 5;
+      td.colSpan = 7;
       tr.append(td);
       els.log.replaceChildren(tr);
       return;
@@ -495,10 +572,15 @@
     els.log.replaceChildren(...turns.map((t, i) => {
       const tr = el("tr");
       const q = el("td");
-      q.append(t.question);
+      q.append(t.kind === "voice" ? `🎤 ${t.question || "(nothing recognised)"}` : t.question);
       if (t.truth) q.append(el("span", "truth", `Test set · true emotion: ${emojiFor(t.truth)} ${t.truth}`));
       const said = el("td");
-      said.append(el("span", "cap", `${emojiFor(t.prediction)} ${t.prediction}`), el("br"), el("span", "meta", `${pct(t.probabilities[t.prediction])} confident`));
+      if (t.prediction) said.append(el("span", "cap", `${emojiFor(t.prediction)} ${t.prediction}`), el("br"), el("span", "meta", `${pct(t.probabilities[t.prediction])} confident`));
+      else said.append(el("span", "meta", "—"));
+      const voice = el("td", "voice-cell");
+      const a = t.channels?.audio;
+      if (a?.bin) voice.append(el("span", "cap", `${VOICE_MARK[a.bin]} ${a.bin}`), el("br"), el("span", "meta", `arousal ${a.arousal.toFixed(2)}`));
+      else voice.append(el("span", "meta", t.kind === "voice" ? "not used" : "typed"));
       const mini = el("div", "mini");
       mini.setAttribute("aria-label", emotions.map((e) => `${e} ${pct(t.belief[e])}`).join(", "));
       emotions.forEach((e) => {
@@ -511,26 +593,30 @@
       beliefTd.append(mini);
       const thinks = el("td");
       thinks.append(el("span", "cap", `${emojiFor(t.most_likely)} ${t.most_likely}`), el("br"), el("span", "meta", pct(t.belief[t.most_likely])));
-      tr.append(el("td", "num", String(i + 1)), q, said, beliefTd, thinks);
+      const styleTd = el("td");
+      styleTd.append(el("span", "cap", t.style || "—"));
+      if (t.incongruent) styleTd.append(el("br"), el("span", "meta", "words ≠ voice"));
+      tr.append(el("td", "num", String(i + 1)), q, said, voice, beliefTd, thinks, styleTd);
       return tr;
     }).reverse());
   }
 
   // ---------------------------------------------------------------- parameters
 
-  function matrixTable(title, subtitle, rowsLabel, matrix) {
+  function matrixTable(title, subtitle, rowsLabel, matrix, cols = null) {
+    cols = cols || emotions;
     const table = el("table", "matrix");
     const cap = el("caption", null, title);
     cap.append(el("span", "caption-sub", subtitle));
     const head = el("tr");
-    head.append(el("th", null, rowsLabel), ...emotions.map((e) => el("th", null, emojiFor(e))));
+    head.append(el("th", null, rowsLabel), ...cols.map((c) => el("th", null, EMOJI[c] || c)));
     const thead = el("thead");
     thead.append(head);
     const tbody = el("tbody");
     emotions.forEach((r) => {
       const tr = el("tr");
       tr.append(el("td", null, `${emojiFor(r)} ${r}`));
-      emotions.forEach((c) => {
+      cols.forEach((c) => {
         const v = matrix[r][c];
         const td = el("td", null, v.toFixed(2));
         // one-hue shading by magnitude
@@ -549,6 +635,15 @@
       matrixTable("Transitions", "P(next emotion = column | current emotion = row), from hmm_parameters.py", "from \\ to", info.transitions),
     ];
     if (m) tables.push(matrixTable(`Sensor model: ${m.name}`, "P(classifier says column | true emotion = row), test-set confusion matrix", "true \\ said", m.emission));
+    if (m?.speech_text_emission && m.speech_text_sensor === "asr") {
+      tables.push(matrixTable(`Sensor model, spoken: ${m.name}`, "the same, measured on speech-recogniser transcripts (confusion_matrix_asr.json)", "true \\ said", m.speech_text_emission));
+    }
+    if (info.audio_sensor) {
+      const a = info.audio_sensor;
+      const t = matrixTable("Sensor model: voice arousal", `P(arousal bin = column | true emotion = row), ${a.file}`, "true \\ voice", a.emission, a.observations);
+      if (a.status === "ASSUMED") t.querySelector("caption").append(el("span", "caption-sub placeholder", "ASSUMED placeholder, not measured yet: record the team (speech/record_kit.py) and run speech/build_arousal_sensor.py"));
+      tables.push(t);
+    }
     // starting probabilities: one row, not a matrix
     const st = el("table", "matrix");
     const cap = el("caption", null, "Starting probabilities");
@@ -574,6 +669,7 @@
   function resetExperiment(message) {
     runId++;
     turns = [];
+    passengerBaseline = [];
     pendingTruth = null;
     renderAll();
     if (info) renderMatrices();
@@ -594,7 +690,7 @@
       const res = await fetch("/api/hmm/step", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, model, observations: turns.map((t) => t.prediction) }),
+        body: JSON.stringify({ question, model, observations: history() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
@@ -640,6 +736,95 @@
   let resizeTimer;
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 100); });
 
+  // ---------------------------------------------------------------- speech
+  let recording = null;   // { recorder, chunks, stream }
+  let passengerBaseline = [];   // arousal of earlier usable spoken questions (optional baseline mode)
+
+  function bytesToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
+  async function sendAudio(blob) {
+    const run = runId;
+    setBusy(true);
+    setStatus("Listening to the recording… (transcribing and measuring the voice)");
+    try {
+      const res = await fetch("/api/speech/step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audio_b64: bytesToBase64(await blob.arrayBuffer()), model: els.model.value,
+                               observations: history(), passenger: "dashboard", baseline_arousal: passengerBaseline }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+      if (run !== runId) return;
+      turns.push({ ...data, truth: null });
+      if (data.arousal_usable && data.voice_mode === "baseline") passengerBaseline.push(data.arousal);
+      setStatus(data.needs_confirmation ? `I may have misheard: “${data.question}”. The words were not used; please say it again or type it.` : "");
+      renderAll();
+    } catch (err) {
+      setStatus(`Couldn't process the recording: ${err.message}`, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleRecording() {
+    if (recording) {
+      recording.recorder.stop();
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 } });
+    } catch (err) {
+      setStatus(`No microphone: ${err.message}. You can upload a recording instead.`, true);
+      return;
+    }
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach((tr) => tr.stop());
+      recording = null;
+      els.rec.classList.remove("on");
+      els.rec.textContent = "🎤 Start talking";
+      sendAudio(new Blob(chunks, { type: recorder.mimeType }));
+    };
+    recording = { recorder, chunks, stream };
+    recorder.start();
+    els.rec.classList.add("on");
+    els.rec.textContent = "■ Stop and send";
+    setStatus("Recording… ask your question, then press Stop.");
+  }
+
+  els.rec.addEventListener("click", toggleRecording);
+  els.uploadBtn.addEventListener("click", () => els.upload.click());
+  els.upload.addEventListener("change", () => {
+    const f = els.upload.files[0];
+    els.upload.value = "";
+    if (f) sendAudio(f);
+  });
+
+  async function pollSpeech() {
+    let s;
+    try { s = await (await fetch("/api/speech/info")).json(); } catch { return; }
+    speechReady = s.state === "ready";
+    const where = speechReady ? `${s.asr_model} + ${s.arousal_backend} voice model (${s.mode === "baseline" ? "per-passenger baseline" : "raw arousal score"})` : "";
+    els.speechState.textContent = {
+      ready: `Speech ready: ${where}.`,
+      loading: "Loading the speech models (the first run downloads about 2 GB)…",
+      error: `Speech input unavailable: ${s.error}`,
+      off: "Speech input is off (dashboard started with --no-speech).",
+    }[s.state] || s.state;
+    setBusy(false);
+    if (s.state === "loading") setTimeout(pollSpeech, 2000);
+    else if (speechReady && info) { info = await (await fetch("/api/hmm/info")).json(); renderMatrices(); }
+  }
+
   (async function init() {
     try {
       info = await (await fetch("/api/hmm/info")).json();
@@ -665,10 +850,14 @@
       o.value = m.key;
       return o;
     }));
-    // default to the most accurate classifier that loaded (they're listed smallest to largest)
-    els.model.value = info.models[info.models.length - 1].key;
+    // default to the most accurate of the original classifiers that loaded (they're listed smallest
+    // to largest); the _asr ones are skipped because they're the speech default, not the typed one
+    const original = ["gpt2", "transformer_encoder", "bag_of_words"];
+    const loaded = info.models.map((m) => m.key);
+    els.model.value = original.find((k) => loaded.includes(k)) ?? loaded[loaded.length - 1];
     renderLegend();
     resetExperiment();
+    pollSpeech();
   })();
 </script>
 </body>

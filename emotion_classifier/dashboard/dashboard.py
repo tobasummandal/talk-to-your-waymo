@@ -1,7 +1,11 @@
-"""Local web dashboard that compares the three saved emotion classifiers side by side.
+"""Local web dashboard that compares the saved emotion classifiers side by side.
 
 A second page, http://127.0.0.1:8000/hmm, runs a long conversation through one classifier and the
 HMM in hmm.py, and plots what the HMM believes about the passenger's emotion after every question.
+Questions can also be spoken there (record in the page or upload an audio file): the speech front end
+in speech/ transcribes them and adds the voice's arousal as a second HMM channel. The speech models
+load in the background when the dashboard starts (the first run downloads them, about 2 GB); pass
+--no-speech to skip them.
 
 Run it with the cpai environment (from the project folder or from inside dashboard/):
 
@@ -10,10 +14,13 @@ Run it with the cpai environment (from the project folder or from inside dashboa
 It loads the models from the project's saved_models/ (run the "Save model" section of each notebook first),
 skipping any that aren't there yet (e.g. GPT-2, whose weights aren't in git), then opens http://127.0.0.1:8000 in your browser. Press Ctrl+C in the terminal to stop it.
 
-Uses only Python's built-in web server, so there is nothing extra to install.
+Uses only Python's built-in web server. Speech input needs the packages in requirements-speech.txt;
+without them the page works as before and says that speech is unavailable.
 """
 
 import argparse
+import base64
+import binascii
 import json
 import random
 import sys
@@ -46,9 +53,46 @@ MODELS = [
     {"key": "bag_of_words", "name": "Bag of Words", "detail": "TF-IDF features + small neural network"},
     {"key": "transformer_encoder", "name": "Transformer Encoder", "detail": "Encoder trained from scratch on this dataset"},
     {"key": "gpt2", "name": "Fine-tuned GPT-2", "detail": "Pretrained GPT-2 (124M) fine-tuned on this dataset"},
+    {"key": "bag_of_words_asr", "name": "Bag of Words (ASR-robust)", "detail": "Bag of Words retrained on typed and transcribed questions"},
+    {"key": "transformer_encoder_asr", "name": "Transformer Encoder (ASR-robust)", "detail": "Transformer Encoder retrained on typed and transcribed questions"},
 ]
 
 MAX_QUESTION_LENGTH = 1000
+MAX_AUDIO_BYTES = 25 * 1024 * 1024  # a few minutes of WAV; a push-to-talk question is far smaller
+MAX_BODY_BYTES = MAX_AUDIO_BYTES * 4 // 3 + 1024 * 1024  # base64 overhead plus the conversation history
+
+
+class SpeechService:
+    """The speech front end (speech/), loaded once in a background thread so the page stays usable.
+
+    state: "off" (--no-speech), "loading", "ready" or "error" (with the reason, e.g. a missing package).
+    """
+
+    def __init__(self, asr_model, arousal_backend, baseline):
+        self.options = {"asr_model": asr_model, "arousal_backend": arousal_backend, "baseline": baseline}
+        self.state, self.error, self.pipeline = "loading", None, None
+
+    def load(self):
+        try:
+            from speech.pipeline import SpeechPipeline
+
+            print("Loading speech models (first run downloads them) ...", flush=True)
+            self.pipeline = SpeechPipeline(asr_model=self.options["asr_model"],
+                                           arousal_backend=self.options["arousal_backend"],
+                                           baseline=True if self.options["baseline"] else None)
+            self.state = "ready"
+            print("Speech input ready.", flush=True)
+        except Exception as e:  # missing package, no network for the first download, ...
+            self.state, self.error = "error", f"{type(e).__name__}: {e}"
+            print(f"  Speech input SKIPPED: {self.error}", flush=True)
+
+    def info(self):
+        out = {"state": self.state, "error": self.error, **self.options}
+        if self.pipeline is not None and self.pipeline.prosody is not None:
+            pro = self.pipeline.prosody
+            out.update({"arousal_backend": pro.backend_name, "mode": pro.mode,
+                        "sensor_file": pro.sensor_file.name})
+        return out
 
 
 def load_everything():
@@ -97,6 +141,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
     test_questions = []
     hmms = {}           # model key -> HMM whose sensor model is that classifier's confusion matrix
     hmm_problems = []   # classifiers the HMM page can't use, with the reason
+    speech = None       # SpeechService, or None with --no-speech
+    estimators = {}     # model key -> speech.estimator.EmotionEstimator (text + speech_text + audio channels)
     model_lock = threading.Lock()  # run one prediction at a time; PyTorch models aren't meant to be shared across threads
 
     def _send(self, status, body, content_type):
@@ -118,6 +164,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send(200, HMM_PAGE.read_text(encoding="utf-8"), "text/html; charset=utf-8")
         elif self.path == "/api/hmm/info":
             self._send_json(200, self._hmm_info())
+        elif self.path == "/api/speech/info":
+            self._send_json(200, self.speech.info() if self.speech else {"state": "off", "error": None})
         elif self.path == "/api/random":
             self._send_json(200, random.choice(self.test_questions))
         elif self.path == "/api/models":
@@ -127,16 +175,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         handlers = {"/api/predict": self._predict, "/api/explain": self._explain}
-        if self.path not in handlers and self.path != "/api/hmm/step":
+        if self.path not in handlers and self.path not in ("/api/hmm/step", "/api/speech/step"):
             self._send_json(404, {"error": "not found"})
             return
         try:
             length = int(self.headers.get("Content-Length", 0))
+            if length > MAX_BODY_BYTES:
+                self._send_json(413, {"error": "Request too large."})
+                return
             body = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(body, dict):
                 raise ValueError
         except (ValueError, json.JSONDecodeError):
             self._send_json(400, {"error": "Request body must be JSON with a 'question' field."})
+            return
+
+        if self.path == "/api/speech/step":  # a spoken question: audio instead of a 'question' field
+            self._speech_step(body)
             return
 
         question = str(body.get("question", "")).strip()[:MAX_QUESTION_LENGTH]
@@ -198,17 +253,69 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _hmm_info(self):
         """The classifiers the HMM page can use, and the HMM's parameters for each (shown on the page)."""
-        models = [
-            {**m, "emission": self.hmms[m["key"]].emission_matrix}
-            for m in self._available() if m["key"] in self.hmms
-        ]
+        models = []
+        for m in self._available():
+            if m["key"] not in self.hmms:
+                continue
+            entry = {**m, "emission": self.hmms[m["key"]].emission_matrix}
+            est = self._estimator(m["key"])
+            if est is not None:
+                entry["speech_text_emission"] = est.hmm.sensor_models["speech_text"]
+                entry["speech_text_sensor"] = est.speech_text_sensor
+            models.append(entry)
+        audio = None
+        est = next((self._estimator(m["key"]) for m in models), None)
+        if est is not None:
+            audio = {"emission": est.hmm.sensor_models["audio"], "observations": est.hmm.observation_names["audio"],
+                     "status": est.audio_sensor_status, "file": est.audio_sensor.name}
         return {
             "emotions": hmm_parameters._emotions(),
             "transitions": hmm_parameters.TRANSITIONS,
             "initial": hmm_parameters.INITIAL,
             "models": models,
             "missing": self.missing + self.hmm_problems,
+            "audio_sensor": audio,
+            "speech": self.speech.info() if self.speech else {"state": "off", "error": None},
         }
+
+    def _estimator(self, key):
+        """The multi-channel estimator for one classifier (built on first use; None if it can't be)."""
+        if key not in self.estimators:
+            try:
+                from speech.estimator import EmotionEstimator
+
+                sensor = None
+                if self.speech and self.speech.pipeline and self.speech.pipeline.prosody:
+                    sensor = self.speech.pipeline.prosody.sensor_file
+                elif self.speech:
+                    from speech.prosody import DEFAULT_SENSOR_DIR, load_prosody_config
+
+                    config = load_prosody_config(DEFAULT_SENSOR_DIR)
+                    mode = "baseline_mode" if self.speech.options["baseline"] or config.get("baseline") else "raw_mode"
+                    sensor = DEFAULT_SENSOR_DIR / config[mode]["sensor_file"]
+                self.estimators[key] = EmotionEstimator(SAVED_MODELS / key, predictor=self.predictors[key],
+                                                        audio_sensor=sensor)
+            except Exception as e:  # e.g. the audio sensor matrix is missing
+                print(f"  multi-channel HMM for {key} unavailable: {e}", flush=True)
+                self.estimators[key] = None
+        return self.estimators[key]
+
+    @staticmethod
+    def _history(observations):
+        """The page's conversation as estimator history: a label (typed, the original format) or
+        {"observations": {...}, "weights": {...}} per earlier question."""
+        history = []
+        for o in observations:
+            if isinstance(o, str):
+                history.append({"observations": {"text": o}, "weights": {}})
+            elif isinstance(o, dict) and isinstance(o.get("observations"), dict):
+                weights = o.get("weights") or {}
+                if not isinstance(weights, dict):
+                    raise ValueError("'weights' must be an object")
+                history.append({"observations": o["observations"], "weights": weights})
+            else:
+                raise ValueError("Each earlier observation must be an emotion or {observations, weights}.")
+        return history
 
     def _hmm_step(self, question, body):
         """Classify one more question of the conversation and return the HMM's updated belief.
@@ -227,6 +334,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "'observations' must be a list of emotions."})
             return
 
+        if any(not isinstance(o, str) for o in observations):
+            self._hmm_step_multi(question, key, observations)
+            return
         hmm = self.hmms[key]
         with self.model_lock:
             try:
@@ -257,6 +367,116 @@ class DashboardHandler(BaseHTTPRequestHandler):
             }
         self._send_json(200, result)
 
+    def _hmm_step_multi(self, question, key, observations):
+        """A typed question in a conversation that already has spoken questions: replay every earlier
+        question on its own channels, then add this one on the text channel."""
+        est = self._estimator(key)
+        if est is None:
+            self._send_json(400, {"error": f"No multi-channel HMM for model {key!r}."})
+            return
+        with self.model_lock:
+            try:
+                est.restore(self._history(observations))
+                r = est.observe_text(question)
+            except ValueError as e:
+                self._send_json(400, {"error": str(e)})
+                return
+        self._send_json(200, self._turn_json(r, question=question))
+
+    @staticmethod
+    def _turn_json(r, **extra):
+        text = r["channels"]["text"]
+        return {
+            "prediction": text["label"],
+            "probabilities": text["probabilities"],
+            "prior": r["prior"],
+            "belief": r["belief"],
+            "most_likely": r["most_likely"],
+            "style": r["style"],
+            "expected_costs": r["expected_costs"],
+            "reason": r["reason"],
+            "incongruent": r["incongruent"],
+            "channels": r["channels"],
+            "obs": {"observations": r["observations"], "weights": r["weights"]},
+            "needs_confirmation": r["needs_confirmation"],
+            **extra,
+        }
+
+    def _speech_step(self, body):
+        """A spoken question: decode the audio, transcribe it and measure the voice's arousal, then
+        fuse both channels with the earlier questions (replayed, as in _hmm_step) in the HMM.
+
+        Body: {"audio_b64": <any audio file, base64>, "model": <classifier key>, "observations": [...earlier
+        questions, as for /api/hmm/step...], "passenger": <id>, "baseline_arousal": [...] (optional
+        baseline mode: arousal of this passenger's earlier usable questions, oldest first)}.
+        The audio is decoded and processed in memory and never written to disk.
+        """
+        if not self.speech or self.speech.state != "ready":
+            state = self.speech.state if self.speech else "off"
+            reason = (self.speech.error if self.speech else None) or {
+                "loading": "Speech models are still loading; try again in a moment.",
+                "off": "The dashboard was started with --no-speech."}.get(state, "Speech input is unavailable.")
+            self._send_json(503, {"error": reason, "state": state})
+            return
+        key = body.get("model")
+        observations = body.get("observations", [])
+        if key not in self.hmms:
+            self._send_json(400, {"error": f"No HMM for model {key!r}."})
+            return
+        if not isinstance(observations, list):
+            self._send_json(400, {"error": "'observations' must be a list."})
+            return
+        try:
+            audio_bytes = base64.b64decode(str(body.get("audio_b64", "")), validate=True)
+        except (binascii.Error, ValueError):
+            self._send_json(400, {"error": "'audio_b64' must be base64-encoded audio."})
+            return
+        if not audio_bytes or len(audio_bytes) > MAX_AUDIO_BYTES:
+            self._send_json(400, {"error": "Send one short recording (up to 25 MB)."})
+            return
+        passenger = str(body.get("passenger") or "passenger")[:64]
+        baseline = body.get("baseline_arousal") or []
+        est = self._estimator(key)
+        if est is None:
+            self._send_json(400, {"error": f"No multi-channel HMM for model {key!r}."})
+            return
+
+        from speech.audio import load_audio
+
+        pipeline = self.speech.pipeline
+        with self.model_lock:
+            try:
+                start = time.perf_counter()
+                try:
+                    pcm = load_audio(audio_bytes)
+                except Exception as e:
+                    raise ValueError(f"Couldn't read that as audio ({type(e).__name__}). "
+                                     "Send a WAV, WebM, M4A, MP3, FLAC or OGG recording.") from e
+                decode_ms = (time.perf_counter() - start) * 1000
+                if len(pcm) < 1600:
+                    raise ValueError("The recording is too short.")
+                if pipeline.prosody is not None and pipeline.prosody.baseline_enabled:
+                    n = pipeline.prosody.config["baseline_mode"]["baseline_turns"]
+                    values = [float(v) for v in baseline if isinstance(v, (int, float))][:n]
+                    pipeline.prosody.forget()
+                    if values:
+                        pipeline.prosody.load_baselines({passenger: {"arousal": values, "features": []}})
+                est.restore(self._history(observations))
+                turn = pipeline.process(pcm, passenger_id=passenger)
+                r = est.observe_speech(turn)
+                turn.timings_ms["decode"] = round(decode_ms, 1)
+                turn.timings_ms["total"] = round((time.perf_counter() - start) * 1000, 1)
+            except ValueError as e:
+                self._send_json(400, {"error": str(e)})
+                return
+            except Exception as e:  # undecodable upload and the like
+                self._send_json(400, {"error": f"Couldn't process the audio: {type(e).__name__}: {e}"})
+                return
+        self._send_json(200, self._turn_json(
+            r, question=turn.transcript, kind="voice", audio_s=round(len(pcm) / 16000, 2),
+            words=turn.words, arousal=turn.arousal, arousal_usable=turn.arousal_bin is not None,
+            timings_ms=turn.timings_ms, voice_mode=pipeline.prosody.mode if pipeline.prosody else None))
+
     def log_message(self, format, *args):
         pass  # keep the terminal quiet
 
@@ -265,10 +485,19 @@ def main():
     parser = argparse.ArgumentParser(description="Emotion classifier comparison dashboard")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--no-browser", action="store_true", help="don't open the browser automatically")
+    parser.add_argument("--no-speech", action="store_true", help="don't load the speech models (typed questions only)")
+    parser.add_argument("--asr-model", default="small.en", help="faster-whisper size for spoken questions")
+    parser.add_argument("--arousal-backend", choices=["audeering", "odyssey"], default=None,
+                        help="speech-emotion model for the voice channel (default: saved_models/prosody_arousal's)")
+    parser.add_argument("--baseline", action="store_true",
+                        help="optional: measure voice arousal against each passenger's own baseline")
     args = parser.parse_args()
 
     DashboardHandler.predictors, DashboardHandler.missing, DashboardHandler.test_questions = load_everything()
     DashboardHandler.hmms, DashboardHandler.hmm_problems = load_hmms(DashboardHandler.predictors)
+    if not args.no_speech:
+        DashboardHandler.speech = SpeechService(args.asr_model, args.arousal_backend, args.baseline)
+        threading.Thread(target=DashboardHandler.speech.load, daemon=True).start()
 
     # 127.0.0.1 = only reachable from this computer
     server = ThreadingHTTPServer(("127.0.0.1", args.port), DashboardHandler)

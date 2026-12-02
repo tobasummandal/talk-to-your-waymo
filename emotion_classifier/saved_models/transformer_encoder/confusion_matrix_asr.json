@@ -1,0 +1,66 @@
+{
+  "emotions": [
+    "anxious",
+    "calm",
+    "curious",
+    "confused"
+  ],
+  "rows": "true emotion",
+  "columns": "predicted emotion",
+  "n_test": 1200,
+  "accuracy": 0.8175,
+  "counts": [
+    [
+      216,
+      43,
+      27,
+      38
+    ],
+    [
+      18,
+      251,
+      19,
+      21
+    ],
+    [
+      0,
+      39,
+      243,
+      0
+    ],
+    [
+      6,
+      6,
+      2,
+      271
+    ]
+  ],
+  "p_pred_given_true": [
+    [
+      0.6666666666666666,
+      0.13271604938271606,
+      0.08333333333333333,
+      0.11728395061728394
+    ],
+    [
+      0.05825242718446602,
+      0.8122977346278317,
+      0.061488673139158574,
+      0.06796116504854369
+    ],
+    [
+      0.0,
+      0.13829787234042554,
+      0.8617021276595744,
+      0.0
+    ],
+    [
+      0.021052631578947368,
+      0.021052631578947368,
+      0.007017543859649123,
+      0.9508771929824561
+    ]
+  ],
+  "measured_on": "faster-whisper small.en (int8, beam 1, driving prompt=True) transcripts of the 400 test questions spoken by macOS TTS in 6 accents; conditions brown_snr0, brown_snr10, clean pooled",
+  "made_by": "tools/asr_roundtrip.py --write-asr-matrix"
+}

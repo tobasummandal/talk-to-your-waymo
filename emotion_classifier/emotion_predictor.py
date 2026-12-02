@@ -72,7 +72,8 @@ def write_config(model_dir, config):
 # Confusion matrix -> sensor (emission) model for an HMM over the passenger's emotion
 # --------------------------------------------------------------------------------------------
 
-def write_confusion_matrix(model_dir, y_true, y_pred, id_to_emotion):
+def write_confusion_matrix(model_dir, y_true, y_pred, id_to_emotion, observation_names=None,
+                           filename=CONFUSION_MATRIX_FILE, metadata=None):
     """Used by the notebooks to save the test-set confusion matrix next to the model.
 
     Writes confusion_matrix.json with:
@@ -80,12 +81,29 @@ def write_confusion_matrix(model_dir, y_true, y_pred, id_to_emotion):
       counts            counts[i][j] = test questions whose true emotion is i and prediction is j
       p_pred_given_true each row of counts divided by its total: P(classifier says j | true emotion i),
                         the emission matrix of an HMM whose hidden state is the true emotion
+
+    Optional, for sensor models that are not a 4-way emotion classifier (all default to the
+    behaviour above, so the notebooks' files are unchanged):
+      observation_names the column names when the sensor's outputs are not the emotions, e.g.
+                        ["low", "mid", "high"] for the vocal-arousal channel. y_pred then holds
+                        observation names or column indices, and the file gets an "observations"
+                        field (rows stay the emotions, columns become these names).
+      filename          write to another file in model_dir, e.g. "confusion_matrix_asr.json" for a
+                        text sensor model measured on speech-recogniser transcripts.
+      metadata          extra JSON fields saved alongside (how and on what the matrix was measured).
     """
     class_ids = sorted(id_to_emotion)
     index = {c: k for k, c in enumerate(class_ids)}
-    counts = [[0] * len(class_ids) for _ in class_ids]
+    if observation_names is None:
+        columns = len(class_ids)
+        column_of = lambda p: index[int(p)]  # noqa: E731
+    else:
+        observation_names = list(observation_names)
+        columns = len(observation_names)
+        column_of = lambda p: observation_names.index(p) if isinstance(p, str) else int(p)  # noqa: E731
+    counts = [[0] * columns for _ in class_ids]
     for t, p in zip(y_true, y_pred):
-        counts[index[int(t)]][index[int(p)]] += 1
+        counts[index[int(t)]][column_of(p)] += 1
 
     p_pred_given_true = [
         [c / sum(row) if sum(row) else 0.0 for c in row] for row in counts
@@ -94,16 +112,55 @@ def write_confusion_matrix(model_dir, y_true, y_pred, id_to_emotion):
     data = {
         "emotions": [id_to_emotion[c] for c in class_ids],
         "rows": "true emotion",
-        "columns": "predicted emotion",
-        "n_test": n,
-        "accuracy": sum(counts[k][k] for k in range(len(class_ids))) / n if n else 0.0,
-        "counts": counts,
-        "p_pred_given_true": p_pred_given_true,
+        "columns": "predicted emotion" if observation_names is None else "observation",
     }
-    path = Path(model_dir) / CONFUSION_MATRIX_FILE
+    if observation_names is not None:
+        data["observations"] = observation_names
+    data["n_test"] = n
+    if observation_names is None:
+        data["accuracy"] = sum(counts[k][k] for k in range(len(class_ids))) / n if n else 0.0
+    data["counts"] = counts
+    data["p_pred_given_true"] = p_pred_given_true
+    if metadata:
+        data.update(metadata)
+    path = Path(model_dir) / filename
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
     return path
+
+
+def _sensor_file(model_dir, filename=None):
+    """model_dir may be a model folder (read `filename`, default confusion_matrix.json) or a .json file."""
+    path = Path(model_dir)
+    if path.suffix == ".json":
+        return path
+    return path / (filename or CONFUSION_MATRIX_FILE)
+
+
+def load_observation_model(model_dir, smoothing=1.0, filename=None):
+    """Return (emotions, observations, B): B[i, j] = P(sensor reports observations[j] | true emotion i).
+
+    The general form of load_emission_matrix, for any sensor whose confusion matrix was saved by
+    write_confusion_matrix. `observations` is the file's "observations" field, or the emotions
+    themselves for a classifier's matrix (every file the notebooks write), so for those this gives
+    exactly load_emission_matrix's B. model_dir is a model folder (reads `filename`, default
+    confusion_matrix.json) or the path of a matrix file, e.g. saved_models/x/confusion_matrix_asr.json.
+    Smoothing works as in load_emission_matrix.
+    """
+    import numpy as np
+
+    path = _sensor_file(model_dir, filename)
+    if not path.exists():
+        name = path.parent.name
+        notebook = _NOTEBOOKS.get(name, "that model's notebook or script")
+        raise ModelNotAvailableError(
+            f"No confusion matrix at {path}. Run the 'Save model' section of {notebook} first."
+        )
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    counts = np.asarray(data["counts"], dtype=float) + smoothing
+    observations = data.get("observations", data["emotions"])
+    return data["emotions"], observations, counts / counts.sum(axis=1, keepdims=True)
 
 
 def load_emission_matrix(model_dir, smoothing=1.0):
@@ -114,19 +171,37 @@ def load_emission_matrix(model_dir, smoothing=1.0):
     test set is unlikely, not impossible, and a 0 would let one observation rule a state out forever.
     Pass smoothing=0 for the raw row-normalized matrix.
     """
-    import numpy as np
+    emotions, _, B = load_observation_model(model_dir, smoothing)
+    return emotions, B
 
-    path = Path(model_dir) / CONFUSION_MATRIX_FILE
-    if not path.exists():
-        name = Path(model_dir).name
-        notebook = _NOTEBOOKS.get(name, "that model's notebook")
-        raise ModelNotAvailableError(
-            f"No confusion matrix at {path}. Run the 'Save model' section of {notebook} first."
-        )
-    with open(path, encoding="utf-8") as f:
-        data = json.load(f)
-    counts = np.asarray(data["counts"], dtype=float) + smoothing
-    return data["emotions"], counts / counts.sum(axis=1, keepdims=True)
+
+# --------------------------------------------------------------------------------------------
+# Spoken text: make typed questions and speech-recogniser transcripts look alike
+# --------------------------------------------------------------------------------------------
+
+_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "`": "'"})
+
+
+def normalize_spoken(text):
+    """Canonical form of a question that is the same whether it was typed or transcribed from speech.
+
+    A speech recogniser writes the same words with different punctuation than the dataset (it joins
+    "X. Why ...?" into "X, why ...?", never writes "!" or "?!", and starts sentences in lower case),
+    and the transformer encoder learned the dataset's punctuation as a cue. This lowercases, keeps
+    apostrophes inside words ("i'm"), turns hyphens and slashes into spaces ("on-ramp" -> "on ramp")
+    and drops every other punctuation mark. The ASR-robust models (tools/train_asr_robust.py)
+    apply it both in training and at prediction time; Kate's original models do not use it.
+
+        normalize_spoken("I'm nervous about this. What if it stops?!")  # -> "i'm nervous about this what if it stops"
+    """
+    text = str(text).translate(_APOSTROPHES).lower()
+    text = re.sub(r"[-/–—]", " ", text)
+    text = re.sub(r"(?<!\w)'|'(?!\w)", " ", text)        # quote marks, not apostrophes inside words
+    text = re.sub(r"[^\w\s']", " ", text)
+    return " ".join(text.split())
+
+
+_TEXT_NORMALIZERS = {None: None, "none": None, "spoken": normalize_spoken}
 
 
 def _shap_word_tokenizer(text, return_offsets_mapping=True):
@@ -149,16 +224,23 @@ class EmotionPredictor:
     def __init__(self, id_to_emotion, device="cpu"):
         self.id_to_emotion = id_to_emotion
         self.device = torch.device(device)
+        # Applied to every question before the model's own preprocessing; set by load_predictor from
+        # predictor_config.json's "text_normalization" ("spoken" -> normalize_spoken). None for the
+        # notebooks' models, which see the raw question exactly as before.
+        self.normalize = None
 
     def _logits(self, questions):
         raise NotImplementedError
+
+    def _prepared(self, questions):
+        return [self.normalize(q) for q in questions] if self.normalize else list(questions)
 
     def predict_proba(self, questions):
         """Return {emotion: probability} for one question, or a list of those for a list of questions."""
         single = isinstance(questions, str)
         batch = [questions] if single else list(questions)
         with torch.no_grad():
-            probs = torch.softmax(self._logits(batch), dim=-1).cpu()
+            probs = torch.softmax(self._logits(self._prepared(batch)), dim=-1).cpu()
         results = [
             {self.id_to_emotion[i]: float(p[i]) for i in sorted(self.id_to_emotion)}
             for p in probs
@@ -179,7 +261,7 @@ class EmotionPredictor:
         # Masked words leave extra spaces behind; collapse them so the model sees normal text.
         texts = [" ".join(str(t).split()) for t in texts]
         with torch.no_grad():
-            return torch.softmax(self._logits(texts), dim=-1).cpu().numpy()
+            return torch.softmax(self._logits(self._prepared(texts)), dim=-1).cpu().numpy()
 
     def _shap_explainer(self):
         # Built once and reused. The same word-level masker is used for every model so their
@@ -492,7 +574,13 @@ def load_predictor(model_dir, device="cpu"):
     model_type = config.get("model_type")
     if model_type not in _PREDICTORS:
         raise ModelNotAvailableError(f"Unknown model_type {model_type!r} in {Path(model_dir) / PREDICTOR_CONFIG}.")
-    notebook = _NOTEBOOKS[model_type]
+    # Models retrained by a script (e.g. tools/train_asr_robust.py) name it in "trained_by"
+    notebook = config.get("trained_by", _NOTEBOOKS[model_type])
+    normalization = config.get("text_normalization")
+    if normalization not in _TEXT_NORMALIZERS:
+        raise ModelNotAvailableError(
+            f"Unknown text_normalization {normalization!r} in {Path(model_dir) / PREDICTOR_CONFIG}."
+        )
 
     # The weights are the file most likely to be missing: GPT-2's are gitignored (~480 MB), so a fresh
     # clone has the gpt2/ folder and its config but nothing to load.
@@ -508,7 +596,9 @@ def load_predictor(model_dir, device="cpu"):
         )
 
     try:
-        return _PREDICTORS[model_type](model_dir, config, device)
+        predictor = _PREDICTORS[model_type](model_dir, config, device)
+        predictor.normalize = _TEXT_NORMALIZERS[normalization]
+        return predictor
     except ImportError as e:
         raise ModelNotAvailableError(f"Can't load {model_type}: {e}. Install the missing package and retry.") from e
     except (OSError, RuntimeError, ValueError, KeyError) as e:

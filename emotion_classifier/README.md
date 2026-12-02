@@ -19,6 +19,11 @@ A classifier labels one question at a time. To follow how the passenger's emotio
 conversation, a hidden Markov model ([hmm.py](hmm.py)) combines each new label with the earlier ones
 (see [Tracking emotion over a conversation](#tracking-emotion-over-a-conversation-hmm)).
 
+A passenger in a robotaxi talks rather than types. [Speech input](#speech-input) adds a spoken path:
+a local speech recogniser transcribes the question for the classifier (the words), a pretrained
+speech-emotion model scores how tense the voice sounds (vocal arousal), and the HMM fuses both
+over the ride, each with its own sensor model.
+
 ## Folder layout
 
 ```
@@ -40,8 +45,25 @@ emotion_classifier/
     */confusion_matrix.json         every model: test-set confusion matrix (HMM sensor model)
   dashboard/
     dashboard.py                    local web server for both dashboard pages
-    dashboard.html                  page 1: compare the three models on one question
-    hmm.html                        page 2: the HMM's estimate over a long conversation
+    dashboard.html                  page 1: compare the models on one question
+    hmm.html                        page 2: the HMM's estimate over a long conversation (typed or spoken)
+
+  speech input (see "Speech input"):
+  requirements.txt                  packages for everything above
+  requirements-speech.txt           + packages for the speech path
+  speech/                           speech front end: Transcriber, ProsodyEstimator, SpeechTurn,
+                                    EmotionEstimator, style policy, CLI, recording kit, sensor builder
+  tools/asr_roundtrip.py            TTS -> speech recogniser -> classifier evaluation
+  tools/train_asr_robust.py         retrains bag of words and transformer for transcripts
+  asr_transcripts/                  the round trip's transcripts (text only), used for retraining
+  saved_models/
+    bag_of_words_asr/               ASR-robust retrained models (new folders; the originals are untouched)
+    transformer_encoder_asr/
+    */confusion_matrix_asr.json     text sensor model measured on speech-recogniser transcripts
+    prosody_arousal/                voice channel: config + sensor model (ASSUMED placeholder until the
+                                    team's recordings are measured)
+  tests/                            pytest suite (python -m pytest tests)
+  recordings/                       the team's voice recordings (gitignored, never committed)
 ```
 
 ## Data
@@ -98,6 +120,9 @@ Python 3 with:
 ```
 pip install torch pandas scikit-learn nltk joblib transformers evaluate tqdm jupyter shap
 ```
+
+or `pip install -r requirements.txt` (the same list; it keeps scikit-learn at 1.7, the version the
+saved TF-IDF vectorizers were pickled with). The speech path needs `pip install -r requirements-speech.txt`.
 
 - `nltk` downloads its `stopwords` and `punkt_tab` data on first use (the bag-of-words notebook and
   predictor do this automatically).
@@ -243,14 +268,17 @@ hmm.reset()                      # start a new conversation
 
 A local web server with two pages, linked at the top of each:
 
-- **Compare models** (`/`): runs a question through all three models at once and shows each model's
+- **Compare models** (`/`): runs a question through all the models at once and shows each model's
   prediction, probabilities, inference time, and which words mattered (SHAP). It can also draw a
   random question from the test set (never from training data) together with its true label.
-- **Emotion over time** (`/hmm`): a long conversation tracked by the HMM (see below).
+- **Emotion over time** (`/hmm`): a long conversation tracked by the HMM (see below); questions can
+  be typed or spoken.
 
 ```
 python dashboard/dashboard.py              # opens http://127.0.0.1:8000
 python dashboard/dashboard.py --port 8080 --no-browser
+python dashboard/dashboard.py --no-speech             # typed questions only; skip the speech models
+python dashboard/dashboard.py --asr-model base.en --arousal-backend odyssey --baseline
 ```
 
 It loads whichever models exist under `saved_models/` (run each notebook's Save model section
@@ -263,14 +291,27 @@ either this folder or `dashboard/`. Stop it with Ctrl+C.
 ### Emotion over time (HMM page)
 
 `http://127.0.0.1:8000/hmm` runs a long conversation through the HMM in [hmm.py](hmm.py). Pick a
-classifier (GPT-2 by default, if it loaded), then ask questions
-(typed or drawn at random from the test set) one after another. After each question the page shows:
+classifier (GPT-2 by default if it loaded, otherwise the most accurate of the original three that
+loaded), then ask questions (typed or drawn at random from the test set) one after another. The
+ASR-robust models (`bag_of_words_asr`, `transformer_encoder_asr`), which the speech CLI and
+`EmotionEstimator` use by default, can also be selected. After each question the page shows:
 
 - the HMM's current estimate next to the classifier's label for the last question;
 - a chart of the HMM's belief after every question (one stacked column per question), with rows
   comparing the classifier's label and the HMM's most likely emotion, ringed where they disagree;
 - the conversation as a table, and the HMM's parameters (transitions, the classifier's confusion
   matrix as sensor model, starting probabilities).
+
+**Spoken questions.** Under the text box, **Start talking** records from the microphone (press again
+to stop and send) and **Upload audio** sends a recorded question (WAV, WebM, M4A, MP3, FLAC or OGG).
+The server transcribes it, labels the transcript with the selected classifier, scores the voice's
+arousal and returns the HMM's updated belief through `POST /api/speech/step`. The page then shows what
+it heard, both channels, the chosen answer style and the reason; the chart gains a **Voice** row
+(▁ low, ▄ mid, █ high arousal), and the parameters list the voice channel's sensor model. Typed and
+spoken questions can be mixed in one conversation. The speech models load in the background when the
+dashboard starts (the first run downloads about 2 GB into the Hugging Face cache); until then, or
+without `requirements-speech.txt`, the page says why speech is unavailable and typed questions work as
+before. Audio goes only to the local server, is processed in memory and is not saved.
 
 **Reset experiment** clears the conversation; changing the classifier also resets it. The page keeps
 the conversation and the server replays it through the HMM on every question, so nothing is stored
@@ -283,8 +324,9 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
   GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The other files in
   `saved_models/gpt2/` are committed. After cloning, run `fine_tune_gpt.ipynb` once to regenerate
   the weights (about 7 minutes on CPU) before loading the GPT-2 model or starting the dashboard.
-- The classifier sees only the text of a question. Tone of voice and what the car is doing are not
-  inputs. Earlier questions reach the estimate only through the HMM, and only as their labels.
+- The classifier sees only the text of a question. Tone of voice enters only on the speech path,
+  as a separate HMM channel (vocal arousal; see [Speech input](#speech-input)); what the car is doing
+  is not an input. Earlier questions reach the estimate only through the HMM, and only as their labels.
 - All results come from one dataset and one split; questions phrased very differently from the
   dataset may be classified less accurately than the test numbers suggest.
 - The HMM's transition and starting probabilities are guesses, not measurements: the dataset has no
@@ -293,6 +335,260 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
   often than the confusion matrices say.
 - Random test questions are independent of each other, so a "conversation" built from them on the
   HMM page doesn't follow realistic emotion changes.
+
+## Speech input
+
+The passenger presses a button and asks. Two sensors read the same question, and the HMM fuses
+them over the ride:
+
+```
+push-to-talk audio (16 kHz, kept in memory)
+   ├─► speech recogniser: faster-whisper small.en, int8, CPU, word timestamps, Silero VAD,
+   │   driving-vocabulary prompt ─► transcript ─► text classifier ─► "text" observation
+   │                                                                (calm / curious / anxious / confused)
+   └─► speech-emotion model ─► vocal arousal (~0..1) ─► low / mid / high ─► "audio" observation
+                                                    (+ pitch, loudness, speaking rate for the reason text)
+HMM.update_multi({"speech_text": label, "audio": bin})  ─► belief over the four emotions
+   ─► answer style with the lowest expected cost (missing an anxious passenger costs 5x)
+   ─► {state, confidence, reason, style, directive, incongruent, ...}
+```
+
+Only arousal comes from the audio. The speech-emotion models also output valence, but on speech
+valence partly re-reads the words, so a valence channel would count the classifier's evidence twice.
+Arousal says "tense / activated" but not "anxious vs. excited" (happy speech is *more* aroused than
+fearful speech); the words separate those, which is why the two channels are fused, not swapped.
+The design and its evidence are in the speech design document (CS 6378 scout report, 2026-12-01).
+
+### Running it
+
+```
+pip install -r requirements-speech.txt
+python -m speech.cli question1.wav question2.wav           # one file per question, in ride order
+python -m speech.cli q.wav --asr-model base.en --arousal-backend odyssey --json turns.jsonl
+python -m speech.cli q.wav --no-audio                       # transcript only, no voice channel
+```
+
+Each question prints what was heard, both channels, the belief, the style, the reason and the
+latency of each stage (`--json` appends the full record). Models download on first use into the
+Hugging Face cache (`HF_HOME`); about 2 GB in all. Example, a calm question in a synthetic voice that
+the arousal model scores as tense:
+
+```
+[1] calm1.wav  (3.35 s)
+  heard:    'Could you tell me how far we are from the next stop? No rush.'  (logprob -0.19)
+  text:     calm (sensor: asr)
+  voice:    high (arousal 0.63, weight 1)
+            - voice sounds tense / activated (arousal 0.63, 0.55 or above)
+            - pitch 180 Hz (moves 26 Hz)
+            - level -14 dBFS
+            - 4.5 words/s
+  belief:   anxious 0.31  calm 0.46  curious 0.19  confused 0.04  -> calm
+  style:    anxious  (words and voice disagree)
+  reason:   words sound calm (100%); voice sounds tense / activated (arousal 0.63, 0.55 or above)
+            -> most likely calm (46%); answering in the anxious style because a 31% chance of anxiety
+            makes it the safer choice. Your words sound calm but your voice sounds tense, so I'll keep this short
+```
+
+### The text channel
+
+The transcript goes through a classifier exactly like a typed question. Spoken questions are their
+own HMM channel, `speech_text`, so they use the sensor model measured on transcripts
+(`saved_models/<model>/confusion_matrix_asr.json`) rather than the typed-text one; a model without that
+file falls back to its typed matrix and the result says so. The text channel abstains (and the result
+asks the passenger to confirm "I heard: ...") when the transcript is empty or the recogniser is unsure
+(average log-probability below -1.0 or no-speech probability above 0.6), which also guards against
+Whisper hallucinating a question out of noise.
+
+`normalize_spoken(text)` in `emotion_predictor.py` lower-cases a question and drops its punctuation
+(keeping apostrophes inside words), so a typed question and its transcript look the same. Kate's
+models do not use it; the ASR-robust models below do, through `"text_normalization": "spoken"` in
+their `predictor_config.json`.
+
+**Recogniser prompt.** `small.en` gets a short driving-vocabulary prompt ("braking, lane changes,
+merging, ...") to fix homophones like "braking" / "breaking". With word timestamps on, `base.en` and
+`tiny.en` append hallucinated words to the question when given *any* prompt ("... No rush. brush."),
+so by default they run without it (`Transcriber(initial_prompt="auto")`).
+
+**Do the classifiers survive being spoken?** `tools/asr_roundtrip.py` speaks the 400 test questions
+with macOS TTS in six English accents, transcribes them clean and with brown noise at 10 dB and 0 dB
+SNR, and scores the classifiers on the transcripts (accuracy; in brackets, how often the label matches
+the label of the typed question):
+
+| Input | Word error rate | bag_of_words | transformer_encoder |
+|---|---|---|---|
+| typed | - | 73.75% | 85.50% |
+| small.en, clean | 0.79% | 73.50% (98.8%) | 82.50% (97.0%) |
+| small.en, 10 dB | 0.91% | 73.75% (98.2%) | 81.25% (95.5%) |
+| small.en, 0 dB | 1.15% | 73.50% (98.0%) | 81.50% (95.8%) |
+| base.en, clean | 1.72% | 72.25% (96.0%) | 80.50% (93.8%) |
+| base.en, 10 dB | 1.92% | 71.50% (95.5%) | 79.50% (92.5%) |
+| base.en, 0 dB | 2.56% | 71.50% (94.8%) | 80.00% (91.8%) |
+
+The recogniser is not the problem (about 1 word in 100 wrong with `small.en`); the transformer encoder
+loses 3-6 points, and most of its changed labels have exactly the same words as the typed question
+(43 of its 47 changed labels on `small.en`). It learned the dataset's punctuation: on the *typed*
+questions with only the punctuation changed the way Whisper writes it, it drops to 77.25% (78.50% with
+punctuation stripped). The bag of words ignores punctuation and barely moves. These numbers are the
+`confusion_matrix_asr.json` files in Kate's model folders (`small.en`, conditions pooled), which the
+estimator uses as the text sensor model for spoken questions. TTS speech is clear and steady, so treat
+the word error rates as a floor.
+
+**ASR-robust retraining.** `tools/train_asr_robust.py` trains the same two architectures with the
+same hyperparameters, but on normalised text (`normalize_spoken`, applied at prediction time too) and
+with each training question also seen as a `base.en` transcript of its TTS audio and with contractions
+toggled ("i'm" / "i am"). The results go to new folders, `saved_models/bag_of_words_asr/` and
+`saved_models/transformer_encoder_asr/`; Kate's models are unchanged. Same 400 test questions:
+
+| Model | typed | small.en transcripts | base.en transcripts | same-words label changes (small.en / base.en) |
+|---|---|---|---|---|
+| transformer_encoder (Kate's) | 85.50% | 81.75% | 80.00% | 43 / 56 |
+| transformer_encoder_asr | 82.00% | 82.33% | 82.75% | 0 / 0 |
+| bag_of_words (Kate's) | 73.75% | 73.58% | 71.75% | 0 / 0 |
+| bag_of_words_asr | 74.00% | 73.75% | 73.08% | 0 / 0 |
+
+Across training seeds (transformer, 3 seeds each), the original recipe scores 83.5-86.5% typed but
+78.4-81.8% on `small.en` and 76.0-80.3% on `base.en` transcripts; the retrained recipe scores 81.5-82.0%
+typed, 81.5-82.4% on `small.en` and 81.7-82.8% on `base.en`, with no same-words label changes. So for
+spoken questions it is about 2 points better on `small.en` and 4 on `base.en` on average, and far
+steadier; most of that comes from normalisation alone (typed questions only, normalised: 81.2% /
+81.0%). It costs about 3 points on typed questions, which looks like the punctuation cue it no longer
+uses, a cue speech does not carry. The speech path uses `transformer_encoder_asr` by default
+(`--text-model` to change it). It can still be wrong with full confidence on phrasings unlike the
+dataset's: "How does the planner decide when to change lanes on the on-ramp? I'd love to know." comes
+out confused (other seeds and Kate's model say curious).
+
+### The voice channel
+
+`speech/prosody.py`, configured by `saved_models/prosody_arousal/predictor_config.json`.
+
+**Default: the raw arousal score.** The pretrained model's arousal (about 0 to 1) is binned with fixed
+cutoffs (audeering: low below 0.40, high from 0.55) and enters the HMM at full weight from the first
+question. There is no per-passenger state. The cutoffs are provisional, set from 60 acted CREMA-D
+clips where the audeering model's mean arousal was neutral 0.33, sad 0.28, fear 0.47, happy 0.61,
+anger 0.68; `speech/build_arousal_sensor.py --refit-cutoffs` moves them to the team's recordings.
+
+**Optional plus: a per-passenger baseline** (`"baseline": true` in the config, `--baseline` on the CLI
+and the dashboard). Voices differ, so the bin uses z = arousal minus that passenger's own level: the
+running mean of their first two usable questions, or the mean of all neutral sentences passed to
+`ProsodyEstimator.calibrate`. Before a baseline exists, z is taken against a population mean (0.33) and
+the channel counts at weight 0.5. It has its own cutoffs (low below -0.05, high from +0.10) and its
+own sensor model (`confusion_matrix_baseline.json`). In the design document's check, subtracting each
+speaker's own neutral level raised the fear-vs-neutral AUC from 0.76 to 0.80; the price is per-passenger
+state, a weaker first question, and a baseline that is only as neutral as the passenger's first
+questions: if those are already tense, later questions read as calmer than they are (on TTS clips, a
+tense first question made an anxious second one bin as low). Calibrating on neutral sentences avoids that.
+
+In both modes the channel abstains (no observation) when the clip has under 0.8 s of speech (Silero VAD)
+or a signal-to-noise ratio under 5 dB. The reason text adds pitch, loudness and speaking rate (librosa;
+relative to the passenger's baseline in the baseline mode), phrased as observations ("voice sounds
+tense"), never as a diagnosis.
+
+**Models and licences.** Weights are downloaded at runtime into the Hugging Face cache, pinned to a
+revision, and never committed. Neither model's own code is run: their heads are declared in
+`speech/arousal_models.py` and the weights loaded into them.
+
+| `backend` | Model | Licence | Notes |
+|---|---|---|---|
+| `audeering` (default) | `audeering/wav2vec2-large-robust-12-ft-emotion-msp-dim` (Wagner et al. 2023, MSP-Podcast) | **CC BY-NC-SA 4.0**: research and teaching only, no commercial use | the model the design document measured |
+| `odyssey` | `3loi/SER-Odyssey-Baseline-WavLM-Multi-Attributes` (Odyssey 2024 challenge baseline, WavLM-large, MSP-Podcast) | **MIT** | use it if the code or demo may be released publicly or commercially; larger, slower to load |
+
+The speech recogniser (`Systran/faster-whisper-*`, Whisper weights) is MIT. The two arousal models
+score on similar but not identical scales (CREMA-D neutral 0.33 vs 0.32, anger 0.68 vs 0.71), so cutoffs
+and sensor matrices belong to one backend: after switching, rebuild them (the CLI warns when the
+matrix was made for another backend).
+
+### Sensor model for the voice: record the team
+
+`saved_models/prosody_arousal/confusion_matrix.json` (raw mode) and `confusion_matrix_baseline.json`
+(baseline mode) hold P(arousal bin | true emotion). **Both are ASSUMED placeholders** (hand-set in the
+design document: anxious low/mid/high = 0.15/0.35/0.50, calm 0.50/0.40/0.10, curious 0.25/0.45/0.30,
+confused 0.30/0.45/0.25, stored as pseudo-counts out of 100), marked `"status": "ASSUMED"`; the dashboard
+and CLI flag them. Synthetic speech can't replace them (TTS voices carry no emotion), so they must be
+measured on real voices:
+
+```
+python -m speech.record_kit --speaker justin --speaker-index 0      # each team member, index 0, 1, 2
+python -m speech.build_arousal_sensor recordings/*/manifest.jsonl --dry-run   # look first
+python -m speech.build_arousal_sensor recordings/*/manifest.jsonl            # write both matrices
+```
+
+Recording protocol (the only speakers are the three team members, recording themselves for this
+class demo):
+
+- **Consent.** Each speaker reads and records a consent line and types their name to agree; anyone
+  can stop at any time and have their recordings deleted.
+- **What.** Per speaker: 5 neutral baseline sentences; 40 questions per state, each read the way its
+  dataset label says (held-out test questions first, different for each speaker); and an incongruent
+  set, 10 calm-worded questions read anxiously and 10 anxious-worded ones read calmly. About 185 clips,
+  30-40 minutes. After each clip, an optional 1-5 rating of how well the acted emotion came out.
+- **Where.** A quiet room, then optionally a parked car (`--condition parked`). Never record as the
+  driver.
+- **How.** Push-to-talk in the terminal (Enter to start, Enter to stop; keep, retake, skip, quit).
+  Quitting is safe; the same command resumes. Clips are 16 kHz WAV in `recordings/<speaker>/` with a
+  `manifest.jsonl` (clip, set, acted state, dataset label, question, condition, rating). `recordings/`
+  is gitignored: recordings stay on the recording laptop.
+- **Build.** `build_arousal_sensor.py` scores every clip, leaves out clips the channel would abstain on,
+  counts acted state x arousal bin for both modes, and reports how well arousal separates anxious from
+  calm (AUC overall and per speaker; the design document's bar is 0.70). Treat the numbers as acted-speech
+  upper bounds, and judge across speakers, not clips.
+
+### Choosing the answer style
+
+`speech/style.py` picks the style with the lowest expected cost under the belief instead of the most
+likely emotion: answering an anxious passenger at length is worse than giving a calm one two
+safety-first sentences (default cost 5 vs 1; `--anxious-miss-cost` on the CLI). The anxious style then
+wins once P(anxious) is more than a fifth of the most likely other state's probability: never more than
+about a 17% chance of anxiety (when one other state holds all the rest), and less when the rest is spread
+out. Each style maps to the directive in
+`docs/INTEGRATION.md` §2, plus a one-line voice cue when the voice sounds tense. The result also has
+`incongruent: true` when the words and voice disagree (calm or curious words in a tense voice, or
+anxious words said calmly), and the passenger's override (`EmotionEstimator.set_override`) wins until
+cleared; overrides are logged as labels for both channels.
+
+### Python API
+
+```python
+from speech.pipeline import SpeechPipeline
+from speech.estimator import EmotionEstimator
+from speech.audio import load_audio
+
+pipeline = SpeechPipeline()                       # small.en + audeering, raw-score mode
+estimator = EmotionEstimator("saved_models/transformer_encoder_asr",
+                             audio_sensor=pipeline.prosody.sensor_file)
+turn = pipeline.process(load_audio("question.wav"), passenger_id="p1", t_start=12.0)
+result = estimator.observe_speech(turn)           # also: observe_text("..."), set_override("anxious")
+result["state"], result["confidence"], result["reason"], result["style"], result["directive"]
+turn.t_onset, turn.words                          # drive-clock time of the first word, word timings
+```
+
+`HMM.update_multi(observations, weights=None)` is the fusion step: one question observed by any subset
+of channels (`None` = that channel abstained; a weight below 1 trusts a channel less). `HMM(model_dir,
+channels={...})` loads one sensor model per channel. `HMM.update(label)` is now
+`update_multi({"text": label})` and gives exactly the numbers it gave before (tested for every saved
+matrix).
+
+### Tests
+
+```
+python -m pytest tests
+```
+
+Covers the HMM (exact reproduction of the original single-channel numbers, fusion, weights, abstaining
+channels), the `emotion_predictor.py` additions, the voice channel in both modes with a fake arousal
+model, the estimator, the style policy, the recording kit and sensor builder, and the dashboard routes.
+They need no speech models and no microphone.
+
+### Limitations of the speech path
+
+- The voice channel's sensor model is a placeholder until the team's recordings are measured; until then
+  the voice moves the belief by assumed amounts.
+- Everything was checked on synthetic (macOS TTS) speech, which is clearer than a passenger in a car:
+  the recognition numbers are a floor, and TTS says nothing about the voice channel.
+- Acted emotion overstates real-world accuracy, three speakers is a small sample, and the speech-emotion
+  models are known to be uneven across speakers; the per-passenger override stays available.
+- `small.en` takes about 1.7-2.1 s per question on a laptop CPU (Apple silicon, 4 threads), `base.en`
+  about 0.5 s; the voice model runs in parallel (0.4-0.5 s), and the classifier, HMM and style take
+  under 20 ms. On a heavily loaded machine `small.en` took 3.5-4 s and `base.en` 0.8-1.3 s.
 
 ## Sources
 
