@@ -21,7 +21,10 @@ question: typed text, or Justin's SpeechTurn (asked at t_onset, when the passeng
 | File | What it does |
 |---|---|
 | `session.py` | `Session(scene, model)`: `ask(text, at_s)` and `ask_spoken(speech_turn)`, one turn at a time |
-| `styled_llm.py` | `StyledClient`: adds the system message to X-CPS's explanation call only; `system_message()` is the prompt |
+| `answer.py`, `prompts/` | our last stage: X-CPS's evidence, our prompt, road users placed in the car's own frame |
+| `styled_llm.py` | `StyledClient`: holds back X-CPS's explanation call for `answer.py` (default), or adds one system message to it (`own_prompt=False`) |
+| `evaluate.py` | the `memory+prompt` variant on the benchmark, next to `xtalk run`'s three |
+| `precompute.py` | scores every moment of a scene before a demo, so answers skip attribution |
 | `demo.py` | terminal demo: `python -m integration.demo --scene red_light --model sol` |
 | `test_integration.py` | offline tests of the whole chain (`python -m pytest integration`) |
 
@@ -37,6 +40,29 @@ Run from the repository root with the environment that has X-CPS (`../xcps-share
 | 9.5 s | What is its predicted position now? | calm -> anxious (cost rule keeps the careful style) | about agent 2 at 9.5 s (memory resolved "its"), two sentences |
 
 About 12 s and $0.005-0.02 per turn.
+
+## Our own last stage (changes to X-CPS's behaviour, made on our side)
+
+X-CPS is still never edited. `StyledClient(defer=True)` lets X-CPS read the question, ground it, run
+attribution and the rule checks, and holds back only its final explanation call; `answer.py` then
+sends our prompt (`prompts/answer_system.md`, `prompts/answer_user.md`) built from the same evidence.
+Still one explanation call per question. What it fixes:
+
+| Problem in X-CPS's answer | On our side |
+|---|---|
+| 3-paragraph template fights the passenger's style | our prompt; the style sets the length |
+| Positions given as map offsets (`relative_position: [28.8, -8.9]` for a car 29 m *behind-left* while the car faces -x), read by models as "ahead and to the right" | coordinates removed; every road user described in the car's frame, now and predicted in 0.5 s |
+| Frame numbers as times ("timestamp": 70 for 7.0 s) | removed; the prompt states the moment in seconds |
+| Feature names, SHAP values and compass headings quoted to passengers | the prompt asks for their meaning in words |
+
+Same three questions as above with Sol: "The car is 24 metres behind and 8 metres to our left,
+moving at 12 metres per second while we're at 10. The available prediction doesn't tell me whether it
+will hit us." / "It's currently 20 metres behind us and 9 metres to the left. At 10 seconds, it's
+predicted to be 15 metres behind and 9 metres left of where we are now." About $0.003 per answer.
+
+**Where the time goes** (a question about a moment not seen before): reading the question 5.6 s (two
+calls, now sent together), X-CPS's evidence 23.8 s (almost all attribution), our answer 3.2 s.
+`precompute.py` moves the attribution before the demo.
 
 ## What still has to change
 
@@ -66,16 +92,16 @@ Found by running the parts together. Owners are suggestions.
 6. **`styled_llm.system_message` is a first version** of the prompt: directive, recorded scene at the
    moment asked (distances, speeds), scene update, last 3 turns. Adding the scene facts is what let the
    anxious answer lead with the gap (without them: "the gap and closing speed aren't provided").
-7. **X-CPS's C/D/E templates force a 3-paragraph answer**, which the confused and calm styles fight
-   (INTEGRATION 2, option 1: build our own last-stage prompt from X-CPS's evidence). Decide whether the
-   system message is enough or the last stage is rewritten.
-8. **The benchmark does not use any of this yet.** `xtalk run`'s memory variant resolves the question
-   but sends X-CPS's own prompt; add a `memory+prompt` variant that goes through `StyledClient` so the
-   prompt's effect is measured.
+7. ~~X-CPS's templates force a 3-paragraph answer~~: done, our own last stage (above). The prompt
+   text in `prompts/` is a first version to refine.
+8. ~~The benchmark does not measure the prompt~~: `evaluate.py` adds `memory+prompt` (and
+   `memory+prompt-neutral` without the emotion style) to a run; `xtalk judge` then grades it.
 
 **X-CPS (ask Guocheng; we cannot change it)**
-9. **Position words.** X-CPS called the car behind-left "ahead and to our right" and said it was seen by
-   the "left camera"; the same left/right disagreement as conversation_memory's README caveat 2.
+9. **Position words.** X-CPS's evidence gives positions as map offsets labelled "relative", which
+   models read in the car's frame; it called the car behind-left "ahead and to our right". Worked
+   around in our last stage; still worth telling Guocheng (it may also explain conversation_memory's
+   README caveat 2). The scene's "left camera" for a car behind-left is the scene's own label.
 10. **Frame numbers printed as seconds** in the information-retrieval prompts ("Timestamp: 70" for
     7.0 s). Worked around in `xtalk.llm.fix_frame_timestamps` for every variant.
 11. Planner accuracy on long nuPlan drives (conversation_memory README, "Long drives from nuPlan").
@@ -84,5 +110,5 @@ Found by running the parts together. Owners are suggestions.
 12. **One package or three folders.** INTEGRATION.md planned one `xcps_conversation/` package; the code
     now lives in three folders joined by `sys.path` (see `session.py`). Fine for the demo; decide before
     the final hand-in.
-13. **Latency.** About 12 s per answer (X-CPS's three model calls plus attribution); INTEGRATION 6's
-    acknowledgement and provisional answer are not built.
+13. **Latency.** Precompute the demo scenes (`precompute.py`); the reading calls are sent together.
+    INTEGRATION 6's instant acknowledgement and provisional answer are still not built (UI).
