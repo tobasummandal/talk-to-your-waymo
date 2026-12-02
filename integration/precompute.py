@@ -15,6 +15,9 @@ from __future__ import annotations
 
 import argparse
 import os
+
+for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")  # inherited by the worker processes
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
@@ -22,6 +25,11 @@ import integration.session  # noqa: F401  (puts the project folders on sys.path)
 
 
 def _work(scene: str, frames: list[int]) -> tuple[int, int, list[str]]:
+    # One thread per process: with PyTorch's default (one thread per core) in every worker, six
+    # workers ran ~48 threads on 8 cores and each got half a core.
+    import torch
+
+    torch.set_num_threads(1)
     from xtalk.evidence_cache import CachedModels
     from xtalk.runner import open_scene
 
