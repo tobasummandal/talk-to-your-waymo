@@ -1,0 +1,62 @@
+{
+  "model_type": "prosody_arousal",
+  "description": "Audio channel of the emotion HMM: a pretrained speech-emotion model's vocal arousal, binned into low / mid / high. See speech/prosody.py.",
+  "backend": "audeering",
+  "backends": {
+    "audeering": {
+      "model_id": "audeering/wav2vec2-large-robust-12-ft-emotion-msp-dim",
+      "revision": "6eba34a2485ea31cb03600241787c3a5edab8626",
+      "licence": "CC BY-NC-SA 4.0 (research and teaching only; no commercial use)"
+    },
+    "odyssey": {
+      "model_id": "3loi/SER-Odyssey-Baseline-WavLM-Multi-Attributes",
+      "revision": "00d0e12ba9bf957f5aeea36e8663c8c61cb50ac9",
+      "licence": "MIT"
+    }
+  },
+  "observations": [
+    "low",
+    "mid",
+    "high"
+  ],
+  "baseline": false,
+  "raw_mode": {
+    "about": "Default. Fixed cutoffs on the model's raw arousal score (~0..1), full weight from the first question, no per-passenger state.",
+    "cutoffs": {
+      "audeering": {
+        "low_below": 0.4,
+        "high_from": 0.55
+      },
+      "odyssey": {
+        "low_below": 0.38,
+        "high_from": 0.55
+      }
+    },
+    "cutoffs_source": "Provisional, from 60 acted CREMA-D clips (design doc 5.2; mean arousal neutral 0.33, sad 0.28, fear 0.47, happy 0.61, anger 0.68 with audeering). Refit on the team's recordings with speech/build_arousal_sensor.py --refit-cutoffs.",
+    "sensor_file": "confusion_matrix.json"
+  },
+  "baseline_mode": {
+    "about": "Optional ('baseline': true or --baseline). Cutoffs on z = arousal - the passenger's baseline (running mean of their first baseline_turns usable questions, or of neutral sentences given to calibrate). Before a baseline exists, z is taken against population_mean and the channel counts at weight_before_baseline.",
+    "cutoffs": {
+      "audeering": {
+        "low_below": -0.05,
+        "high_from": 0.1
+      },
+      "odyssey": {
+        "low_below": -0.05,
+        "high_from": 0.1
+      }
+    },
+    "baseline_turns": 2,
+    "population_mean": {
+      "audeering": 0.33,
+      "odyssey": 0.32
+    },
+    "weight_before_baseline": 0.5,
+    "sensor_file": "confusion_matrix_baseline.json"
+  },
+  "abstain": {
+    "min_voiced_s": 0.8,
+    "min_snr_db": 5.0
+  }
+}

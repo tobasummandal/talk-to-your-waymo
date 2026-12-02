@@ -11,6 +11,7 @@ from speech.turn import SpeechTurn
 
 EC_DIR = Path(__file__).resolve().parents[1]
 SAVED = EC_DIR / "saved_models"
+AUDIO = Path(__file__).resolve().parent / "fixtures" / "prosody_arousal" / "confusion_matrix.json"  # frozen placeholder
 
 
 class FakePredictor:
@@ -35,7 +36,7 @@ def turn(text="Could you tell me how far the next stop is?", bin_="high", weight
 @pytest.fixture
 def estimator():
     # GPT-2's matrices are in git even without its weights; a fake predictor stands in for the model
-    return EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"))
+    return EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
 
 
 def test_incongruence_rule():
@@ -87,7 +88,7 @@ def test_typed_question_uses_text_channel(estimator):
 
 def test_override_wins_and_is_logged(tmp_path):
     log = tmp_path / "overrides.jsonl"
-    e = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), override_log=log)
+    e = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO, override_log=log)
     e.observe_speech(turn())
     e.set_override("curious")
     r = e.observe_speech(turn())
@@ -107,7 +108,7 @@ def test_restore_replays_history(estimator):
     b = estimator.observe_text("Why did we stop?")
     history = [{"observations": a["observations"], "weights": a["weights"]},
                {"observations": b["observations"], "weights": b["weights"]}]
-    fresh = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"))
+    fresh = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
     fresh.restore(history)
     assert fresh.hmm.get_current_distribution() == estimator.hmm.get_current_distribution()
 
@@ -119,7 +120,7 @@ def test_asr_matrix_is_used_when_present(tmp_path):
     data = json.loads((tmp_path / "m" / "confusion_matrix.json").read_text())
     data["counts"] = [[50, 20, 10, 20], [20, 50, 15, 15], [10, 20, 60, 10], [10, 10, 10, 70]]
     (tmp_path / "m" / est_mod.ASR_MATRIX).write_text(json.dumps(data))
-    e = EmotionEstimator(tmp_path / "m", predictor=FakePredictor("calm"))
+    e = EmotionEstimator(tmp_path / "m", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
     r = e.observe_speech(turn(bin_=None))
     assert r["channels"]["text"]["sensor"] == "asr"
     assert e.hmm.sensor_models["speech_text"] != e.hmm.sensor_models["text"]

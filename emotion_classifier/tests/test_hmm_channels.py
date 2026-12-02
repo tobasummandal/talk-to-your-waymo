@@ -17,7 +17,7 @@ CLASSIFIER_MATRICES = sorted(
     p for p in SAVED.glob("*/confusion_matrix*.json")
     if "observations" not in json.loads(p.read_text())
 )
-AUDIO = SAVED / "prosody_arousal" / "confusion_matrix.json"
+AUDIO = Path(__file__).resolve().parent / "fixtures" / "prosody_arousal" / "confusion_matrix.json"  # frozen placeholder
 
 
 def original_load_emission_matrix(path, smoothing=1.0):

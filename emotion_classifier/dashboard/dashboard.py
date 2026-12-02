@@ -1,4 +1,4 @@
-"""Local web dashboard that compares the three saved emotion classifiers side by side.
+"""Local web dashboard that compares the saved emotion classifiers side by side.
 
 A second page, http://127.0.0.1:8000/hmm, runs a long conversation through one classifier and the
 HMM in hmm.py, and plots what the HMM believes about the passenger's emotion after every question.
@@ -53,6 +53,8 @@ MODELS = [
     {"key": "bag_of_words", "name": "Bag of Words", "detail": "TF-IDF features + small neural network"},
     {"key": "transformer_encoder", "name": "Transformer Encoder", "detail": "Encoder trained from scratch on this dataset"},
     {"key": "gpt2", "name": "Fine-tuned GPT-2", "detail": "Pretrained GPT-2 (124M) fine-tuned on this dataset"},
+    {"key": "bag_of_words_asr", "name": "Bag of Words (ASR-robust)", "detail": "Bag of Words retrained on typed and transcribed questions"},
+    {"key": "transformer_encoder_asr", "name": "Transformer Encoder (ASR-robust)", "detail": "Transformer Encoder retrained on typed and transcribed questions"},
 ]
 
 MAX_QUESTION_LENGTH = 1000
@@ -285,10 +287,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 sensor = None
                 if self.speech and self.speech.pipeline and self.speech.pipeline.prosody:
                     sensor = self.speech.pipeline.prosody.sensor_file
-                elif self.speech and self.speech.options["baseline"]:
+                elif self.speech:
                     from speech.prosody import DEFAULT_SENSOR_DIR, load_prosody_config
 
-                    sensor = DEFAULT_SENSOR_DIR / load_prosody_config()["baseline_mode"]["sensor_file"]
+                    config = load_prosody_config(DEFAULT_SENSOR_DIR)
+                    mode = "baseline_mode" if self.speech.options["baseline"] or config.get("baseline") else "raw_mode"
+                    sensor = DEFAULT_SENSOR_DIR / config[mode]["sensor_file"]
                 self.estimators[key] = EmotionEstimator(SAVED_MODELS / key, predictor=self.predictors[key],
                                                         audio_sensor=sensor)
             except Exception as e:  # e.g. the audio sensor matrix is missing

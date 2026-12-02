@@ -11,7 +11,7 @@ from speech import build_arousal_sensor as bas
 from speech import prosody, record_kit
 
 EC_DIR = Path(__file__).resolve().parents[1]
-SENSOR = EC_DIR / "saved_models" / "prosody_arousal"
+SENSOR = Path(__file__).resolve().parent / "fixtures" / "prosody_arousal"  # frozen copy of the ASSUMED placeholder
 
 
 def test_plan_counts_and_labels():
@@ -101,6 +101,7 @@ def fake_manifest(tmp_path):
 def test_build_sensor_end_to_end(tmp_path, monkeypatch):
     manifests, arousal = fake_manifest(tmp_path)
     shutil.copytree(SENSOR, tmp_path / "sensor")
+    source = {p.name: p.read_bytes() for p in SENSOR.iterdir()}
 
     class Fake:
         name = "audeering"
@@ -129,8 +130,8 @@ def test_build_sensor_end_to_end(tmp_path, monkeypatch):
     assert base["binning"] == "baseline mode"
     cfg = json.loads((tmp_path / "sensor" / "predictor_config.json").read_text())
     assert cfg["raw_mode"]["cutoffs"]["audeering"] == raw["cutoffs"]
-    # the original placeholder in the repo is untouched
-    assert json.loads((SENSOR / "confusion_matrix.json").read_text())["status"] == "ASSUMED"
+    # the folder it was copied from is untouched
+    assert {p.name: p.read_bytes() for p in SENSOR.iterdir()} == source
     # and the HMM can use the measured matrix
     from hmm import HMM
 

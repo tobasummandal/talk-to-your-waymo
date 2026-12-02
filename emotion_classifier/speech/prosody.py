@@ -158,11 +158,11 @@ class ProsodyEstimator:
 
     # ---------------------------------------------------------------- per-passenger baseline (optional)
     def calibrate(self, passenger_id, clips):
-        """Set a passenger's baseline from neutral recordings (baseline mode only); returns it."""
-        for pcm in clips:
-            m = self.analyze(pcm)
-            if m.arousal is not None and not self._abstain_reason(m):
-                self._record_baseline(passenger_id, m)
+        """Set a passenger's baseline to the mean of all usable neutral recordings (baseline mode only); returns it."""
+        usable = [m for m in map(self.analyze, clips) if not self._abstain_reason(m)]
+        if usable:
+            self._baselines[passenger_id] = {"arousal": [m.arousal for m in usable],
+                                             "features": [m.features for m in usable]}
         return self.baseline_of(passenger_id)
 
     def baseline_of(self, passenger_id):

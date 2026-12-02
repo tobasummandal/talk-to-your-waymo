@@ -45,7 +45,7 @@ emotion_classifier/
     */confusion_matrix.json         every model: test-set confusion matrix (HMM sensor model)
   dashboard/
     dashboard.py                    local web server for both dashboard pages
-    dashboard.html                  page 1: compare the three models on one question
+    dashboard.html                  page 1: compare the models on one question
     hmm.html                        page 2: the HMM's estimate over a long conversation (typed or spoken)
 
   speech input (see "Speech input"):
@@ -268,7 +268,7 @@ hmm.reset()                      # start a new conversation
 
 A local web server with two pages, linked at the top of each:
 
-- **Compare models** (`/`): runs a question through all three models at once and shows each model's
+- **Compare models** (`/`): runs a question through all the models at once and shows each model's
   prediction, probabilities, inference time, and which words mattered (SHAP). It can also draw a
   random question from the test set (never from training data) together with its true label.
 - **Emotion over time** (`/hmm`): a long conversation tracked by the HMM (see below); questions can
@@ -467,7 +467,7 @@ anger 0.68; `speech/build_arousal_sensor.py --refit-cutoffs` moves them to the t
 
 **Optional plus: a per-passenger baseline** (`"baseline": true` in the config, `--baseline` on the CLI
 and the dashboard). Voices differ, so the bin uses z = arousal minus that passenger's own level: the
-running mean of their first two usable questions, or of neutral sentences passed to
+running mean of their first two usable questions, or the mean of all neutral sentences passed to
 `ProsodyEstimator.calibrate`. Before a baseline exists, z is taken against a population mean (0.33) and
 the channel counts at weight 0.5. It has its own cutoffs (low below -0.05, high from +0.10) and its
 own sensor model (`confusion_matrix_baseline.json`). In the design document's check, subtracting each

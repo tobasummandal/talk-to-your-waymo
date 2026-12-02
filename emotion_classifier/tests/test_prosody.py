@@ -11,7 +11,7 @@ from speech import prosody
 from speech.audio import SAMPLE_RATE, signal_quality
 
 EC_DIR = Path(__file__).resolve().parents[1]
-SENSOR = EC_DIR / "saved_models" / "prosody_arousal"
+SENSOR = Path(__file__).resolve().parent / "fixtures" / "prosody_arousal"  # frozen copy of the ASSUMED placeholder
 
 
 class FakeArousal:
@@ -43,18 +43,23 @@ def fake_measurement(arousal, voiced_s=2.0, snr=25.0):
 
 @pytest.fixture
 def raw():
-    return prosody.ProsodyEstimator(backend=FakeArousal([]))
+    return prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal([]))
 
 
 @pytest.fixture
 def based():
-    return prosody.ProsodyEstimator(backend=FakeArousal([]), baseline=True)
+    return prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal([]), baseline=True)
 
 
-def test_config_defaults_to_raw_mode(raw):
-    cfg = json.loads((SENSOR / "predictor_config.json").read_text())
-    assert cfg["baseline"] is False
+def test_config_flag_picks_the_mode(raw, tmp_path):
     assert raw.mode == "raw" and raw.sensor_file.name == "confusion_matrix.json"
+    shutil.copytree(SENSOR, tmp_path / "s")
+    cfg = json.loads((tmp_path / "s" / "predictor_config.json").read_text())
+    cfg["baseline"] = True
+    (tmp_path / "s" / "predictor_config.json").write_text(json.dumps(cfg))
+    flagged = prosody.ProsodyEstimator(sensor_dir=tmp_path / "s", backend=FakeArousal([]))
+    assert flagged.mode == "baseline" and flagged.sensor_file.name == "confusion_matrix_baseline.json"
+    assert prosody.ProsodyEstimator(sensor_dir=tmp_path / "s", backend=FakeArousal([]), baseline=False).mode == "raw"
 
 
 @pytest.mark.parametrize("a, expected", [(0.2, "low"), (0.399, "low"), (0.40, "mid"), (0.549, "mid"), (0.55, "high"), (0.9, "high")])
@@ -91,7 +96,7 @@ def test_baseline_mode_before_and_after_baseline(based):
 def test_baseline_save_load_and_forget(based):
     based.score(fake_measurement(0.4), "p1")
     saved = based.baselines()
-    other = prosody.ProsodyEstimator(backend=FakeArousal([]), baseline=True)
+    other = prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal([]), baseline=True)
     other.load_baselines(json.loads(json.dumps(saved)))
     assert other.baseline_of("p1") == pytest.approx(0.4)
     other.forget("p1")
@@ -124,8 +129,18 @@ def vad_on_tone(monkeypatch):
     monkeypatch.setattr(prosody.audio_mod, "speech_segments", lambda pcm, **kw: [(0.3, 2.3)])
 
 
+def test_calibrate_averages_every_usable_clip(vad_on_tone):
+    # five neutral sentences, as in the recording kit's baseline set (more than baseline_turns = 2)
+    based = prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal([0.30, 0.32, 0.34, 0.36, 0.38]),
+                                     baseline=True)
+    based.calibrate("p1", [voice(2.0, seed=i) for i in range(5)])
+    assert based.baseline_of("p1") == pytest.approx(0.34)
+    assert len(based.baselines()["p1"]["features"]) == 5
+    assert based.score(fake_measurement(0.36), "p1").baseline == pytest.approx(0.34)  # calibrated, not extended
+
+
 def test_estimate_on_synthetic_audio(vad_on_tone):
-    est = prosody.ProsodyEstimator(backend=FakeArousal([0.6]))
+    est = prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal([0.6]))
     words = [("why", 0.4, 0.6), ("did", 0.7, 0.9), ("we", 1.0, 1.1), ("stop", 1.2, 1.6)]
     out = est.estimate(voice(2.0, f0=180), "p", words)
     assert out.bin == "high" and out.voiced_s > 1.0
@@ -134,7 +149,7 @@ def test_estimate_on_synthetic_audio(vad_on_tone):
 
 
 def test_silence_abstains():
-    est = prosody.ProsodyEstimator(backend=FakeArousal([0.5]))
+    est = prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal([0.5]))
     out = est.estimate(np.zeros(SAMPLE_RATE * 2, dtype=np.float32), "p")
     assert out.bin is None and out.abstain_reason == "no speech detected"
 

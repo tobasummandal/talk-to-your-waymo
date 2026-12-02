@@ -2,6 +2,7 @@
 
 import base64
 import json
+import shutil
 import sys
 import threading
 import urllib.error
@@ -12,10 +13,12 @@ from pathlib import Path
 import pytest
 
 EC_DIR = Path(__file__).resolve().parents[1]
+SENSOR = Path(__file__).resolve().parent / "fixtures" / "prosody_arousal"  # frozen copy of the ASSUMED placeholder
 sys.path.insert(0, str(EC_DIR / "dashboard"))
 
 import dashboard  # noqa: E402
 from hmm import HMM  # noqa: E402
+from speech import estimator, prosody  # noqa: E402
 
 
 class FakePredictor:
@@ -26,8 +29,14 @@ class FakePredictor:
         return {e: (0.97 if e == self.label else 0.01) for e in ["anxious", "calm", "curious", "confused"]}
 
 
+def use_sensor_dir(monkeypatch, sensor_dir):
+    monkeypatch.setattr(prosody, "DEFAULT_SENSOR_DIR", sensor_dir)
+    monkeypatch.setattr(estimator, "DEFAULT_SENSOR_DIR", sensor_dir)
+
+
 @pytest.fixture
 def server(monkeypatch):
+    use_sensor_dir(monkeypatch, SENSOR)
     H = dashboard.DashboardHandler
     monkeypatch.setattr(H, "predictors", {"gpt2": FakePredictor("calm")})
     monkeypatch.setattr(H, "hmms", {"gpt2": HMM(EC_DIR / "saved_models" / "gpt2")})
@@ -88,3 +97,23 @@ def test_hmm_info_lists_audio_sensor(server):
     assert info["audio_sensor"]["observations"] == ["low", "mid", "high"]
     assert info["audio_sensor"]["status"] == "ASSUMED"
     assert info["speech"]["state"] == "off"
+
+
+def test_estimators_built_while_speech_loads_follow_the_config_baseline_flag(server, monkeypatch, tmp_path):
+    shutil.copytree(SENSOR, tmp_path / "s")
+    cfg = json.loads((tmp_path / "s" / "predictor_config.json").read_text())
+    cfg["baseline"] = True
+    (tmp_path / "s" / "predictor_config.json").write_text(json.dumps(cfg))
+    use_sensor_dir(monkeypatch, tmp_path / "s")
+    monkeypatch.setattr(dashboard.DashboardHandler, "speech", dashboard.SpeechService("small.en", None, False))
+    info = call(server + "/api/hmm/info")[1]
+    assert info["speech"]["state"] == "loading"
+    assert info["audio_sensor"]["file"] == "confusion_matrix_baseline.json"
+
+
+def test_asr_robust_classifier_is_offered_with_its_transcript_sensor(server, monkeypatch):
+    key = "transformer_encoder_asr"
+    monkeypatch.setitem(dashboard.DashboardHandler.predictors, key, FakePredictor("calm"))
+    monkeypatch.setitem(dashboard.DashboardHandler.hmms, key, HMM(EC_DIR / "saved_models" / key))
+    models = {m["key"]: m for m in call(server + "/api/hmm/info")[1]["models"]}
+    assert models[key]["speech_text_sensor"] == "asr"
