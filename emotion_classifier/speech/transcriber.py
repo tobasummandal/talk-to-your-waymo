@@ -18,6 +18,16 @@ DRIVING_PROMPT = (
 
 DEFAULT_MODEL_SIZE = "small.en"
 
+# With word timestamps on, the tiny/base models add hallucinated words after the question when given
+# any initial prompt ("... No rush. brush.", "... instead of the front? The main event."; 6 of 6 TTS
+# test clips with base.en, none with small.en). So by default the prompt is used from small up only.
+_NO_PROMPT_SIZES = ("tiny", "base")
+
+
+def default_prompt(model_size):
+    name = str(model_size).split("/")[-1].replace("faster-whisper-", "")
+    return None if name.split(".")[0].split("-")[0] in _NO_PROMPT_SIZES else DRIVING_PROMPT
+
 
 @dataclass
 class Transcript:
@@ -37,18 +47,20 @@ class Transcriber:
         transcriber = Transcriber()                  # small.en, int8, CPU
         t = transcriber.transcribe(pcm16k)           # Transcript(text, words, avg_logprob, no_speech_prob)
 
+    initial_prompt: "auto" (DRIVING_PROMPT for small and larger models, none for tiny/base), a string,
+    or None.
     model_size: any faster-whisper size ("base.en" answers in ~0.4 s on a laptop CPU, "small.en" in
     ~1.3 s with half the word errors; design doc section 5.3).
     """
 
     def __init__(self, model_size=DEFAULT_MODEL_SIZE, device="cpu", compute_type="int8", cpu_threads=4,
-                 beam_size=1, vad_filter=True, initial_prompt=DRIVING_PROMPT, download_root=None):
+                 beam_size=1, vad_filter=True, initial_prompt="auto", download_root=None):
         from faster_whisper import WhisperModel
 
         self.model_size = model_size
         self.beam_size = beam_size
         self.vad_filter = vad_filter
-        self.initial_prompt = initial_prompt
+        self.initial_prompt = default_prompt(model_size) if initial_prompt == "auto" else initial_prompt
         self.model = WhisperModel(model_size, device=device, compute_type=compute_type,
                                   cpu_threads=cpu_threads, download_root=download_root)
 

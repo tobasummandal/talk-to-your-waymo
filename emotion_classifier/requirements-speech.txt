@@ -1,0 +1,14 @@
+# Speech input (speech/, tools/asr_roundtrip.py, tools/train_asr_robust.py, the dashboard's spoken
+# questions) on top of requirements.txt. Model weights are downloaded at runtime into the Hugging Face
+# cache (set HF_HOME to choose where), never into this repository.
+#   pip install -r requirements-speech.txt
+-r requirements.txt
+faster-whisper>=1.2        # speech recogniser (MIT); brings ctranslate2, PyAV and the Silero VAD
+transformers>=4.40         # wav2vec 2.0 / WavLM for the voice-arousal models
+huggingface_hub
+safetensors
+soundfile                  # WAV/FLAC/OGG/AIFF reading and writing
+scipy                      # resampling
+librosa                    # pitch and loudness cues for the "reason" text
+sounddevice                # microphone, for speech/record_kit.py only
+pytest                     # tests/

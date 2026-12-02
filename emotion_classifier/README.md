@@ -19,6 +19,11 @@ A classifier labels one question at a time. To follow how the passenger's emotio
 conversation, a hidden Markov model ([hmm.py](hmm.py)) combines each new label with the earlier ones
 (see [Tracking emotion over a conversation](#tracking-emotion-over-a-conversation-hmm)).
 
+A passenger in a robotaxi talks rather than types. [Speech input](#speech-input) adds a spoken path:
+a local speech recogniser transcribes the question for the classifier (the words), a pretrained
+speech-emotion model scores how tense the voice sounds (vocal arousal), and the HMM fuses both
+over the ride, each with its own sensor model.
+
 ## Folder layout
 
 ```
@@ -41,7 +46,24 @@ emotion_classifier/
   dashboard/
     dashboard.py                    local web server for both dashboard pages
     dashboard.html                  page 1: compare the three models on one question
-    hmm.html                        page 2: the HMM's estimate over a long conversation
+    hmm.html                        page 2: the HMM's estimate over a long conversation (typed or spoken)
+
+  speech input (see "Speech input"):
+  requirements.txt                  packages for everything above
+  requirements-speech.txt           + packages for the speech path
+  speech/                           speech front end: Transcriber, ProsodyEstimator, SpeechTurn,
+                                    EmotionEstimator, style policy, CLI, recording kit, sensor builder
+  tools/asr_roundtrip.py            TTS -> speech recogniser -> classifier evaluation
+  tools/train_asr_robust.py         retrains bag of words and transformer for transcripts
+  asr_transcripts/                  the round trip's transcripts (text only), used for retraining
+  saved_models/
+    bag_of_words_asr/               ASR-robust retrained models (new folders; the originals are untouched)
+    transformer_encoder_asr/
+    */confusion_matrix_asr.json     text sensor model measured on speech-recogniser transcripts
+    prosody_arousal/                voice channel: config + sensor model (ASSUMED placeholder until the
+                                    team's recordings are measured)
+  tests/                            pytest suite (python -m pytest tests)
+  recordings/                       the team's voice recordings (gitignored, never committed)
 ```
 
 ## Data
@@ -98,6 +120,9 @@ Python 3 with:
 ```
 pip install torch pandas scikit-learn nltk joblib transformers evaluate tqdm jupyter shap
 ```
+
+or `pip install -r requirements.txt` (the same list; it keeps scikit-learn at 1.7, the version the
+saved TF-IDF vectorizers were pickled with). The speech path needs `pip install -r requirements-speech.txt`.
 
 - `nltk` downloads its `stopwords` and `punkt_tab` data on first use (the bag-of-words notebook and
   predictor do this automatically).
@@ -246,11 +271,14 @@ A local web server with two pages, linked at the top of each:
 - **Compare models** (`/`): runs a question through all three models at once and shows each model's
   prediction, probabilities, inference time, and which words mattered (SHAP). It can also draw a
   random question from the test set (never from training data) together with its true label.
-- **Emotion over time** (`/hmm`): a long conversation tracked by the HMM (see below).
+- **Emotion over time** (`/hmm`): a long conversation tracked by the HMM (see below); questions can
+  be typed or spoken.
 
 ```
 python dashboard/dashboard.py              # opens http://127.0.0.1:8000
 python dashboard/dashboard.py --port 8080 --no-browser
+python dashboard/dashboard.py --no-speech             # typed questions only; skip the speech models
+python dashboard/dashboard.py --asr-model base.en --arousal-backend odyssey --baseline
 ```
 
 It loads whichever models exist under `saved_models/` (run each notebook's Save model section
@@ -272,6 +300,17 @@ classifier (GPT-2 by default, if it loaded), then ask questions
 - the conversation as a table, and the HMM's parameters (transitions, the classifier's confusion
   matrix as sensor model, starting probabilities).
 
+**Spoken questions.** Under the text box, **Start talking** records from the microphone (press again
+to stop and send) and **Upload audio** sends a recorded question (WAV, WebM, M4A, MP3, FLAC or OGG).
+The server transcribes it, labels the transcript with the selected classifier, scores the voice's
+arousal and returns the HMM's updated belief through `POST /api/speech/step`. The page then shows what
+it heard, both channels, the chosen answer style and the reason; the chart gains a **Voice** row
+(▁ low, ▄ mid, █ high arousal), and the parameters list the voice channel's sensor model. Typed and
+spoken questions can be mixed in one conversation. The speech models load in the background when the
+dashboard starts (the first run downloads about 2 GB into the Hugging Face cache); until then, or
+without `requirements-speech.txt`, the page says why speech is unavailable and typed questions work as
+before. Audio goes only to the local server, is processed in memory and is not saved.
+
 **Reset experiment** clears the conversation; changing the classifier also resets it. The page keeps
 the conversation and the server replays it through the HMM on every question, so nothing is stored
 on the server. A classifier needs its `confusion_matrix.json` to appear here, and every value in
@@ -283,8 +322,9 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
   GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The other files in
   `saved_models/gpt2/` are committed. After cloning, run `fine_tune_gpt.ipynb` once to regenerate
   the weights (about 7 minutes on CPU) before loading the GPT-2 model or starting the dashboard.
-- The classifier sees only the text of a question. Tone of voice and what the car is doing are not
-  inputs. Earlier questions reach the estimate only through the HMM, and only as their labels.
+- The classifier sees only the text of a question. Tone of voice enters only on the speech path,
+  as a separate HMM channel (vocal arousal; see [Speech input](#speech-input)); what the car is doing
+  is not an input. Earlier questions reach the estimate only through the HMM, and only as their labels.
 - All results come from one dataset and one split; questions phrased very differently from the
   dataset may be classified less accurately than the test numbers suggest.
 - The HMM's transition and starting probabilities are guesses, not measurements: the dataset has no
@@ -293,6 +333,10 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
   often than the confusion matrices say.
 - Random test questions are independent of each other, so a "conversation" built from them on the
   HMM page doesn't follow realistic emotion changes.
+
+## Speech input
+
+<!-- SPEECH_SECTION -->
 
 ## Sources
 
