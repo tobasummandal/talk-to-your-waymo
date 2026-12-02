@@ -21,6 +21,7 @@ in `external/xcps-shared` is edited; everything new lives in this repo.
 talk-to-your-waymo/
   external/xcps-shared/   X-CPS, git submodule, pinned, never edited
   conversation_memory/    multi-turn memory on top of X-CPS (xtalk; see its README)
+  integration/            speech + emotion + memory + X-CPS in one conversation; what still has to change
   mocks/                  three clickable, offline HTML mock UIs
   emotion_classifier/     question-emotion classifiers, the HMM over a ride, dashboard, and speech
                           input (push-to-talk words + voice arousal); see its README
