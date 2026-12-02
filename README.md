@@ -20,6 +20,7 @@ in `external/xcps-shared` is edited; everything new lives in this repo.
 ```
 talk-to-your-waymo/
   external/xcps-shared/   X-CPS, git submodule, pinned, never edited
+  conversation_memory/    multi-turn memory on top of X-CPS (xtalk; see its README)
   mocks/                  three clickable, offline HTML mock UIs
   docs/REPO_NOTES.md      how X-CPS works, with every claim cited to its file
   docs/INTEGRATION.md     how each feature wraps X-CPS without modifying it
