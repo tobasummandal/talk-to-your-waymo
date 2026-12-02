@@ -27,6 +27,17 @@ def test_pronoun_takes_focus_agent_and_moment():
     assert (r.agent_id, r.agent_source, r.frame, r.frame_source) == (2, "memory_pronoun", 30, "memory")
 
 
+def test_a_fuzzy_reference_that_only_points_back_uses_memory():
+    # GPT-6.1 Sol's key info for "What is its predicted position now?": fuzzy, reference "its"
+    sol = KeyInfo(None, True, None, None, None, "its")
+    r = resolve("What is its predicted position now?", sol, "AGENT_PREDICTED", memory_about(2, 70), 95, 124)
+    assert (r.agent_id, r.agent_source, r.frame) == (2, "memory_pronoun", 95)
+    described = KeyInfo(None, True, "BEHIND", None, None, "vehicle behind")
+    r = resolve("How did the vehicle behind influence it?", described, "AGENT_INFLUENCE",
+                memory_about(2, 70), 95, 124)
+    assert (r.agent_id, r.agent_source) == (None, "described")
+
+
 def test_it_is_the_ego_for_why_questions():
     r = run("Why did it slow down?", memory_about(2, 30), subcategory="WHY_ACTION")
     assert r.agent_id is None and r.agent_source == "none"

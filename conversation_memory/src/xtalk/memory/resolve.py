@@ -92,7 +92,7 @@ def resolve(text: str, key_info, subcategory: str | None, memory: ConversationMe
 def _agent(text, key_info, subcategory, memory, elliptical) -> tuple[int | None, str]:
     if key_info.agent_explicit_id is not None:
         return key_info.agent_explicit_id, "explicit"
-    if key_info.agent_is_fuzzy:
+    if key_info.agent_is_fuzzy and not _points_back(key_info.reference):
         return None, "described"
     focus = memory.focus.agent_id
     if _OTHER.search(text):
@@ -112,6 +112,13 @@ def _agent(text, key_info, subcategory, memory, elliptical) -> tuple[int | None,
         if elliptical and about_agent:
             return focus, "memory_pronoun"
     return None, "none"
+
+
+def _points_back(reference: str | None) -> bool:
+    """True when X-CPS's fuzzy reference only points back ("its", "that car"), as newer models
+    report it; a real description ("vehicle behind") is left to X-CPS's grounding."""
+    ref = (reference or "").strip(" .?!").strip()
+    return bool(ref) and bool(_PRONOUN.fullmatch(ref) or _DEMONSTRATIVE.fullmatch(ref))
 
 
 def _mentions_ego_as_subject(text: str) -> bool:
