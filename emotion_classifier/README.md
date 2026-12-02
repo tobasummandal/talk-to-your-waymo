@@ -534,8 +534,10 @@ class demo):
 
 `speech/style.py` picks the style with the lowest expected cost under the belief instead of the most
 likely emotion: answering an anxious passenger at length is worse than giving a calm one two
-safety-first sentences (default cost 5 vs 1; `--anxious-miss-cost` on the CLI). Around a 15-25% chance
-of anxiety is then enough to answer in the anxious style. Each style maps to the directive in
+safety-first sentences (default cost 5 vs 1; `--anxious-miss-cost` on the CLI). The anxious style then
+wins once P(anxious) is more than a fifth of the most likely other state's probability: never more than
+about a 17% chance of anxiety (when one other state holds all the rest), and less when the rest is spread
+out. Each style maps to the directive in
 `docs/INTEGRATION.md` §2, plus a one-line voice cue when the voice sounds tense. The result also has
 `incongruent: true` when the words and voice disagree (calm or curious words in a tense voice, or
 anxious words said calmly), and the passenger's override (`EmotionEstimator.set_override`) wins until
