@@ -850,8 +850,11 @@
       o.value = m.key;
       return o;
     }));
-    // default to the last classifier that loaded (dashboard.py MODELS order: the ASR-robust ones come last)
-    els.model.value = info.models[info.models.length - 1].key;
+    // default to the most accurate of the original classifiers that loaded (they're listed smallest
+    // to largest); the _asr ones are skipped because they're the speech default, not the typed one
+    const original = ["gpt2", "transformer_encoder", "bag_of_words"];
+    const loaded = info.models.map((m) => m.key);
+    els.model.value = original.find((k) => loaded.includes(k)) ?? loaded[loaded.length - 1];
     renderLegend();
     resetExperiment();
     pollSpeech();

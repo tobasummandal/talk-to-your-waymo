@@ -291,8 +291,10 @@ either this folder or `dashboard/`. Stop it with Ctrl+C.
 ### Emotion over time (HMM page)
 
 `http://127.0.0.1:8000/hmm` runs a long conversation through the HMM in [hmm.py](hmm.py). Pick a
-classifier (by default the last one in the list that loaded, normally the ASR-robust transformer
-encoder), then ask questions (typed or drawn at random from the test set) one after another. After each question the page shows:
+classifier (GPT-2 by default if it loaded, otherwise the most accurate of the original three that
+loaded), then ask questions (typed or drawn at random from the test set) one after another. The
+ASR-robust models (`bag_of_words_asr`, `transformer_encoder_asr`), which the speech CLI and
+`EmotionEstimator` use by default, can also be selected. After each question the page shows:
 
 - the HMM's current estimate next to the classifier's label for the last question;
 - a chart of the HMM's belief after every question (one stacked column per question), with rows
