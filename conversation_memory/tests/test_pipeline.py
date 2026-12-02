@@ -31,6 +31,15 @@ def test_snapshot_sees_the_light_turn_red(red_light):
     assert after.agents[2].side.startswith("behind")
 
 
+def test_snapshot_keeps_the_nearest_and_the_mentioned():
+    ctx = open_context(paths.data_dir() / "scenes" / "multi_vehicle", "default",
+                       paths.outputs_dir() / "multi_vehicle")
+    crowded = snap.take(ctx, 20)  # 12 road users in view, agent 12 at 66 m
+    assert len(crowded.agents) == snap.MAX_NEARBY and 12 not in crowded.agents
+    assert max(v.distance_m for v in crowded.agents.values()) <= snap.NEARBY_M
+    assert 12 in snap.take(ctx, 20, keep={12}).agents  # mentioned earlier: kept however far
+
+
 def test_timeline_has_the_light_change(red_light):
     events = snap.timeline(red_light)
     assert any("traffic light is now red" in e["event"] and e["frame"] in (30, 35) for e in events)

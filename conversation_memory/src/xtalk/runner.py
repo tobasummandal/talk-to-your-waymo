@@ -136,11 +136,14 @@ def run_conversation(conv: dict, variant: str, scene: Scene, llm, models, *, mod
         clock_frame = ctx.frame(asked_s)
         start, mark = time.perf_counter(), llm.mark()
         misses_before = getattr(models, "misses", 0)
-        now = snap.take(ctx, clock_frame)
+        keep = set(memory.mentions)
+        now = snap.take(ctx, clock_frame, keep)
         resolution, context, update = None, None, None
         if variant == "memory":
             asked, resolution = _read_memory(text, asked_s, clock_frame, ctx, memory, llm)
-            at_question = snap.take(ctx, resolution.frame)
+            keep |= {resolution.agent_id} - {None}
+            now = snap.take(ctx, clock_frame, keep)
+            at_question = snap.take(ctx, resolution.frame, keep)
             if previous_snapshot is not None:
                 update = snap.update_message(previous_snapshot, now)
             context = prompt_context(memory, text, clock_frame, resolution.as_dict(), now,

@@ -19,6 +19,8 @@ SPEED_CHANGE_MPS = 1.0  # an ego speed change smaller than this is not news
 PLAN_CHANGE_MPS = 0.5  # a planned speed change beyond this reads as braking or speeding up
 SIDE_LATERAL_M = 2.0  # a road user closer than this sideways counts as straight ahead/behind
 RED = 0.5
+NEARBY_M = 60.0  # road users farther than this are left out of a snapshot ...
+MAX_NEARBY = 8  # ... and so are all but the nearest few: a nuPlan drive has 40-100 in view
 
 
 @dataclass
@@ -78,8 +80,10 @@ def _plan(ctx, frame: int, speed: float) -> str:
     return "keeping speed"
 
 
-def take(ctx, frame: int) -> Snapshot:
-    """The scene at `frame` as the system saw it."""
+def take(ctx, frame: int, keep=()) -> Snapshot:
+    """The scene at `frame` as the system saw it: the ego, the light, and the road users that
+    matter for a conversation, namely the `MAX_NEARBY` nearest within `NEARBY_M` plus every
+    road user in `keep` (those the conversation has mentioned) that is in view."""
     ego = ctx.ego_state(frame)
     speed = float(ego["speed"])
     ex, ey = (float(v) for v in ego["position"])
@@ -93,6 +97,9 @@ def take(ctx, frame: int) -> Snapshot:
         dx, dy = float(state["position"][0]) - ex, float(state["position"][1]) - ey
         agents[info.id] = AgentView(round(math.hypot(dx, dy), 1), _side(dx, dy, ego["heading"]),
                                     round(float(state["speed"]), 1))
+    nearby = sorted((a for a in agents if agents[a].distance_m <= NEARBY_M),
+                    key=lambda a: agents[a].distance_m)[:MAX_NEARBY]
+    agents = {a: v for a, v in agents.items() if a in set(nearby) | set(keep)}
     commands = ctx.scene.traffic_light_command  # None for scenes without a commanded light
     command = None if commands is None else commands[frame]
     try:
@@ -117,9 +124,9 @@ def changes(before: Snapshot, after: Snapshot) -> list[str]:
                    f"{before.ego_speed_mps:.1f} to {after.ego_speed_mps:.1f} m/s")
     for agent in sorted(set(after.agents) - set(before.agents)):
         view = after.agents[agent]
-        out.append(f"Agent {agent} appeared {view.side} at {view.distance_m:.0f} m")
+        out.append(f"Agent {agent} is now nearby, {view.side} at {view.distance_m:.0f} m")
     for agent in sorted(set(before.agents) - set(after.agents)):
-        out.append(f"Agent {agent} is no longer in view")
+        out.append(f"Agent {agent} is no longer nearby")
     for agent in sorted(set(before.agents) & set(after.agents)):
         if before.agents[agent].side != after.agents[agent].side:
             out.append(f"Agent {agent} moved from {before.agents[agent].side} "
