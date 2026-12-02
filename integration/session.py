@@ -28,6 +28,7 @@ for _p in (ROOT, ROOT / "emotion_classifier", ROOT / "conversation_memory" / "sr
 
 from xcps.explain.pipeline import explain_question  # noqa: E402
 
+from integration.answer import build_messages, evidence_of  # noqa: E402
 from integration.styled_llm import StyledClient  # noqa: E402
 from xtalk.memory import ConversationMemory, Turn  # noqa: E402
 from xtalk.memory import snapshot as snap  # noqa: E402
@@ -59,11 +60,13 @@ def _default_models(fast: bool):
 
 class Session:
     def __init__(self, scene: str, model: str = "sol", *, emotion=True, fast=False, llm=None,
-                 models=None, log=lambda _m: None):
+                 models=None, own_prompt=True, log=lambda _m: None):
+        """`own_prompt`: answer with integration/prompts (X-CPS's evidence, our wording, positions
+        in the car's frame); False keeps X-CPS's own templates plus one added system message."""
         self.models = models or _default_models(fast)
         self.scene = open_scene(scene, self.models, log=log)
         self.ctx = self.scene.ctx
-        self.llm = StyledClient(llm or _default_llm(model))
+        self.llm = StyledClient(llm or _default_llm(model), defer=own_prompt)
         self.memory = ConversationMemory(self.ctx.scene_id, self.ctx.dt_s)
         self.estimator = None
         if emotion:
@@ -106,13 +109,21 @@ class Session:
                                   asked=asked)
         agent, frame, category, subcategory = _grounded(result)
         status = result.meta.get("status", "error")
+        answer = result.answer
+        if self.llm.deferred is not None:  # our last stage: X-CPS's evidence, our prompt
+            at = frame if frame is not None else resolution.frame
+            messages = build_messages(text, at_s, round(at * ctx.dt_s, 2), agent, evidence_of(result),
+                                      ctx, at, emotion["directive"] if emotion else None, context)
+            answer = self.llm.inner.complete(messages, model="", temperature=0.7, max_tokens=1500)
+            self.llm.last_system_message = messages[0]["content"]
         turn = Turn(len(memory.turns), text, clock_frame, frame, agent, category, subcategory,
-                    result.answer, status, ConversationMemory.cited(result.answer),
+                    answer, status, ConversationMemory.cited(answer),
                     resolution.as_dict(), update)
         memory.record(turn, asked.classification)
         self._previous = now
         return {
-            "text": text, "asked_at_s": at_s, "status": status, "answer": result.answer,
+            "text": text, "asked_at_s": at_s, "status": status, "answer": answer,
+            "evidence": evidence_of(result),
             "about": {"agent": agent, "seconds": None if frame is None else round(frame * ctx.dt_s, 2),
                       "category": category, "subcategory": subcategory},
             "resolution": resolution.as_dict(), "update": update,

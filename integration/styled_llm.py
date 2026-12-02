@@ -47,17 +47,26 @@ def system_message(directive: str | None, context: dict | None) -> str | None:
 class StyledClient:
     """An `LLMClient` (X-CPS's protocol) wrapping another one, normally `xtalk.llm.TalkLLM`."""
 
-    def __init__(self, inner):
+    DEFERRED = "(answer written by integration.answer)"
+
+    def __init__(self, inner, defer: bool = False):
+        """`defer`: hold X-CPS's explanation call back (keep its messages in `deferred`) so that
+        integration.answer writes the answer from X-CPS's evidence with our own prompt."""
         self.inner = inner
+        self.defer = defer
+        self.deferred: list | None = None
         self.directive: str | None = None
         self.context: dict | None = None
         self.last_system_message: str | None = None
 
     def set_turn(self, directive: str | None, context: dict | None) -> None:
         """What the next explanation call should know: set once per question."""
-        self.directive, self.context = directive, context
+        self.directive, self.context, self.deferred = directive, context, None
 
     def complete(self, messages, *, model, temperature, max_tokens):
+        if temperature != 0.0 and self.defer:  # integration.answer will write this one
+            self.deferred = messages
+            return self.DEFERRED
         if temperature != 0.0:  # the explanation call; the reading calls run at temperature 0
             extra = system_message(self.directive, self.context)
             self.last_system_message = extra

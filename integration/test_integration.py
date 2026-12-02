@@ -25,10 +25,24 @@ class Recorder:
         return getattr(self.inner, name)
 
 
+QUESTIONS = [("Why did the car keep its speed at 7 seconds?", 7.2),
+             ("Is the car behind us going to hit us??", 8.5),
+             ("What is its predicted position now?", 9.5)]
+
+
 @pytest.fixture(scope="module")
-def ride():
+def own():
+    """Our last stage (the default): X-CPS's evidence, integration/prompts."""
     recorder = Recorder()
     session = Session("red_light", llm=recorder, fast=True)
+    return session, recorder, [session.ask(q, t) for q, t in QUESTIONS]
+
+
+@pytest.fixture(scope="module")
+def ride():
+    """X-CPS's own templates plus one added system message."""
+    recorder = Recorder()
+    session = Session("red_light", llm=recorder, fast=True, own_prompt=False)
     replies = [session.ask("Why did the car keep its speed at 7 seconds?", 7.2),
                session.ask("Is the car behind us going to hit us??", 8.5),
                session.ask("What is its predicted position now?", 9.5)]
@@ -68,3 +82,22 @@ def test_no_directive_and_no_context_adds_nothing():
     client = StyledClient(Recorder())
     client.complete([{"role": "user", "content": "q"}], model="m", temperature=0.7, max_tokens=5)
     assert client.inner.sent[-1][1] == [{"role": "user", "content": "q"}]
+
+
+def test_own_prompt_places_road_users_in_the_car_frame(own):
+    _, recorder, replies = own
+    assert [r["status"] for r in replies] == ["ok", "ok", "ok"]
+    explanation = [m for t, m in recorder.sent if t != 0.0]
+    assert len(explanation) == 3  # one per question: X-CPS's own explanation call is not sent
+    user = explanation[-1][1]["content"]
+    assert "Agent 2:" in user and "behind" in user and "to the left" in user
+    assert "relative_position" not in user and '"timestamp"' not in user
+    assert "At most 2 short sentences" in explanation[1][0]["content"]  # anxious style
+
+
+def test_clean_evidence_drops_coordinates_and_frame_timestamps():
+    from integration.answer import clean_evidence
+
+    raw = {"timestamp": 70.0, "agent_id": 2, "relative_position": [[28.8, -8.9], [28.4, -8.9]],
+           "initial_position": {"x": 76.4, "y": -23.2}, "shap_value": 0.652197, "note": "kept"}
+    assert clean_evidence(raw) == {"agent_id": 2, "shap_value": 0.652, "note": "kept"}
