@@ -20,6 +20,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from xcps import paths as xpaths
@@ -82,13 +83,17 @@ def _transcript_text(memory: ConversationMemory, text: str, asked_s: float) -> s
 def _read_memory(text, asked_s, clock_frame, ctx, memory, llm):
     """The memory variant's reading of a question: X-CPS's own reading, gaps filled from memory."""
     cls, unsupported = None, None
-    try:
-        cls = classify(text, llm)
-    except UnsupportedQuestion as err:
-        unsupported = str(err)
-    except ValueError as err:  # unreadable classification: an elliptical turn may still inherit
-        unsupported = str(err)
-    key = extract_key_info(text, llm)
+    # The two reading calls do not depend on each other: sent together, a turn waits for one.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        classified = pool.submit(classify, text, llm)
+        key_future = pool.submit(extract_key_info, text, llm)
+        try:
+            cls = classified.result()
+        except UnsupportedQuestion as err:
+            unsupported = str(err)
+        except ValueError as err:  # unreadable classification: an elliptical turn may still inherit
+            unsupported = str(err)
+        key = key_future.result()
     resolution = resolve(text, key, None if cls is None else cls.subcategory, memory,
                          clock_frame, ctx.num_frames)
     if resolution.elliptical:
