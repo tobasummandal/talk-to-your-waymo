@@ -64,13 +64,15 @@ class Transcriber:
         self.model = WhisperModel(model_size, device=device, compute_type=compute_type,
                                   cpu_threads=cpu_threads, download_root=download_root)
 
-    def transcribe(self, pcm16k):
+    def transcribe(self, pcm16k, vad_filter=None):
+        """vad_filter: None uses the instance's setting; False transcribes the whole clip (the
+        pipeline's second pass on a loud clip in which the VAD heard no speech)."""
         segments, _ = self.model.transcribe(
             np.asarray(pcm16k, dtype=np.float32),
             language="en",
             beam_size=self.beam_size,
             word_timestamps=True,
-            vad_filter=self.vad_filter,
+            vad_filter=self.vad_filter if vad_filter is None else vad_filter,
             vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
             condition_on_previous_text=False,
             initial_prompt=self.initial_prompt,

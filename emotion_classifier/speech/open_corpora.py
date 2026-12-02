@@ -23,8 +23,11 @@ Other emotions are scored for the separation report only: RAVDESS happy; CREMA-D
 encouraging and happy. Everything is acted studio speech, so every number is an upper bound for a
 real passenger in a car.
 
-How a clip is scored is exactly what the app does: ProsodyEstimator.analyze (Silero VAD with the
-loudness fallback, trim, arousal) and the channel's abstain rule. A speaker's baseline imitates
+A clip is scored with the app's own audio path: ProsodyEstimator.analyze (Silero VAD with the
+loudness fallback, trim, arousal) and the channel's abstain rule, but without the speech recogniser.
+So the abstention counts leave out one live check: in the app a clip found only by loudness is also
+skipped if no words are recognised in it (transcribing it again without Whisper's VAD when the first
+pass heard nothing). A speaker's baseline imitates
 the in-ride one: the mean of `baseline_turns` (2) of that speaker's usable neutral clips, drawn
 with a fixed seed, never the clip itself or another take of the same sentence. Cutoffs are the
 tertiles of the calm and anxious clips pooled with equal weight per state and, within a state, per
@@ -241,7 +244,8 @@ def list_clips(cache, corpora):
 
 # ------------------------------------------------------------------------------------ scoring
 def score(clips, backend, scores_path, prosody=None, load=None):
-    """Score every clip with one backend through the app's own analyze() and abstain rule. Appends
+    """Score every clip with one backend through the app's own analyze() and abstain rule (without the
+    live word check: no speech recogniser runs here). Appends
     to scores_path (JSONL) and skips clips already there, so an interrupted run resumes."""
     from .audio import load_audio
 
@@ -574,7 +578,9 @@ def markdown(reports):
                                               for s in ("calm", "anxious") if s in v)
                 for c, v in m["leave_one_corpus_out"].items())]
     b = backends[0]
-    lines += ["", "| Abstained (now / before the loudness fallback) | clips | now | before |", "|---|---|---|---|"]
+    lines += ["", "Abstention without the live word check (no speech recogniser runs here; the app also skips a",
+              "clip found only by loudness if no words are recognised in it, even transcribed without Whisper's VAD).",
+              "", "| Abstained (now / before the loudness fallback) | clips | now | before |", "|---|---|---|---|"]
     for c, emos in reports[b]["abstention"].items():
         for e, (n, now, before) in sorted(emos.items()):
             lines.append(f"| {CORPORA[c]['name']} {e} | {n} | {now} ({now / n:.0%}) | {before} ({before / n:.0%}) |")

@@ -242,3 +242,54 @@ def test_quiet_clip_the_vad_misses_still_abstains():
     est = prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal([0.5]))
     out = est.estimate(voice(2.0, amp=0.005), "p")
     assert out.bin is None and out.abstain_reason == "no speech detected"
+
+
+# ---------------------------------------------------------------- the live pipeline's word check on a loud clip
+class FakeTranscriber:
+    """Whisper with its VAD on hears nothing in the screamed clip (the same Silero model); with the VAD
+    off it hears `words_without_vad`."""
+
+    def __init__(self, words_without_vad):
+        from speech.transcriber import Transcript
+
+        self.Transcript, self.words_without_vad, self.calls = Transcript, words_without_vad, []
+
+    def transcribe(self, pcm16k, vad_filter=None):
+        self.calls.append(vad_filter)
+        if vad_filter is False and self.words_without_vad:
+            text = " ".join(w for w, _, _ in self.words_without_vad)
+            return self.Transcript(text, list(self.words_without_vad), -0.3, 0.1)
+        return self.Transcript("", [], float("-inf"), 1.0)
+
+
+def _pipeline(transcriber, arousal):
+    from speech.pipeline import SpeechPipeline
+
+    est = prosody.ProsodyEstimator(sensor_dir=SENSOR, backend=FakeArousal(arousal), baseline=False)
+    return SpeechPipeline(transcriber=transcriber, prosody=est)
+
+
+def test_pipeline_retranscribes_a_loud_clip_without_whisper_vad():
+    """Regression: the loudness fallback found the scream, but Whisper's VAD dropped it, so the word
+    check abstained on every such clip. A second pass without the VAD recovers the words."""
+    words = [("Stop", 0.4, 0.8), ("the", 0.8, 0.9), ("car!", 0.9, 1.4)]
+    asr = FakeTranscriber(words)
+    turn = _pipeline(asr, [0.8]).process(voice(2.0, amp=0.5), passenger_id="p", t_start=10.0)
+    assert asr.calls == [None, False]
+    assert turn.transcript == "Stop the car!" and turn.words[0] == ("Stop", pytest.approx(10.4), pytest.approx(10.8))
+    assert turn.audio_abstain_reason is None and turn.arousal_bin == "high"
+
+
+def test_pipeline_loud_clip_with_no_words_even_without_vad_abstains():
+    asr = FakeTranscriber([])
+    turn = _pipeline(asr, [0.8]).process(voice(2.0, amp=0.5), passenger_id="p")
+    assert asr.calls == [None, False]
+    assert turn.arousal_bin is None and turn.audio_abstain_reason == "loud sound but no words recognised"
+
+
+def test_pipeline_does_not_retranscribe_a_clip_the_vad_heard():
+    asr = FakeTranscriber([("hello", 0.1, 0.4)])
+    pipe = _pipeline(asr, [0.5])
+    pipe.prosody.analyze = lambda pcm: fake_measurement(0.5)          # speech found by the VAD
+    turn = pipe.process(voice(2.0), passenger_id="p")
+    assert asr.calls == [None] and turn.transcript == ""

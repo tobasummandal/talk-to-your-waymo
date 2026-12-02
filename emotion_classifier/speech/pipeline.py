@@ -51,6 +51,8 @@ class SpeechPipeline:
         transcript = asr_future.result()
         measurement = audio_future.result() if audio_future else None
         timings["asr_parallel_with_arousal"] = round((time.perf_counter() - t0) * 1000, 1)
+        if measurement is not None and measurement.speech_found_by == "loudness" and not transcript.words:
+            transcript = timed("asr_without_vad", self.transcriber.transcribe, pcm16k, False)
 
         words = [(w, t_start + s, t_start + e) for w, s, e in transcript.words]
         turn = SpeechTurn(

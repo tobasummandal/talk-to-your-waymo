@@ -505,15 +505,19 @@ beforehand and nothing is kept between rides; the dashboard's **Reset experiment
 **Raw mode** (`--raw` on the CLI and the dashboard, `"baseline": false`, `baseline=False`): fixed
 cutoffs on the raw score (audeering low below 0.350, high from 0.493; odyssey 0.282 / 0.401), full
 weight from the first question, no per-rider state, sensor model `confusion_matrix.json` /
-`confusion_matrix_odyssey.json`. It is kept for comparison; its cutoffs do not transfer between
-recording setups (results below).
+`confusion_matrix_odyssey.json`. It is kept for comparison. Its cutoffs are corpus-specific: they
+were fitted on the three acted corpora below and shift with the microphone and the room, as the
+leave-one-corpus-out table below shows. That is why baseline mode is the default.
 
 In both modes the channel abstains (no observation) when the clip has under 0.8 s of speech (Silero VAD)
 or a signal-to-noise ratio under 5 dB. **Loudness fallback:** Silero VAD finds no speech at all in some
 shouted or screamed clips, so when it hears nothing in a clip with 30 ms frames at -30 dBFS or louder
 (adding up to at least 0.3 s), those loud stretches are used as the speech instead. Quiet clips are
 unaffected. In the live pipeline a clip found this way also needs at least one recognised word, so a
-horn or a slammed door is not read as a tense voice. The reason text adds pitch, loudness and speaking
+horn or a slammed door is not read as a tense voice. The recogniser's own VAD is the same Silero model
+and usually drops such a clip too, so when its first pass hears no words the pipeline transcribes the
+clip again with that VAD switched off; if there are still no words, the channel abstains ("loud sound
+but no words recognised"). The reason text adds pitch, loudness and speaking
 rate (librosa; relative to the rider's first questions in baseline mode), phrased as observations
 ("voice sounds tense"), never as a diagnosis.
 
@@ -536,8 +540,8 @@ for another backend.
 
 The team does not record its own voices: a rider in a real robotaxi has no recording on file. The voice
 channel's settings are measured instead on three openly licensed corpora of actors reading sentences in
-different emotions, with the app's own preprocessing (Silero VAD with the loudness fallback, trim,
-arousal) and both backends:
+different emotions, with the app's own audio preprocessing (Silero VAD with the loudness fallback, trim,
+arousal; no speech recogniser) and both backends:
 
 ```
 python -m speech.open_corpora                  # download (~1.5 GB, once), score with both backends, print the tables
@@ -558,6 +562,11 @@ Curious and confused have no good open source, so those two rows stay **assumed*
 document's hand-set values). Film and TV audio, emergency-call audio and StressID were left out.
 
 **Method.**
+- RAVDESS neutral counts toward the calm row alongside RAVDESS calm. In a ride, a calm rider's later
+  questions sit near their own first-question baseline, which is what neutral speech measured against
+  the same speaker's other neutral clips looks like; RAVDESS "calm" on its own is an unnaturally
+  subdued acted style. Each clip's baseline is drawn leave-one-out (below), so a neutral clip is never
+  compared with itself or another take of its sentence.
 - Each speaker's baseline imitates a ride: the mean of two of their usable neutral clips, drawn with a
   fixed seed. A clip never contributes to its own baseline, and neither does another take of the same
   sentence.
@@ -634,7 +643,10 @@ corpora (neutral 0.30, 0.31, 0.27), so its raw cutoffs transfer better here. A c
 setup, and z is what removes the offset either way: hence baseline mode is the default.
 
 **How often the voice channel abstains**, before and after the loudness fallback (audeering; the rule
-is the same for both backends):
+is the same for both backends). The corpus tool runs no speech recogniser, so these counts leave out
+the live word check: in the app a clip found only by loudness also needs a recognised word (from a
+second transcription without Whisper's VAD when the first heard nothing), so "abstained now" is a
+lower bound for the app:
 
 | Acted emotion | clips | abstained now | before the fallback |
 |---|---|---|---|

@@ -99,8 +99,10 @@ def loud_segments(pcm16k, min_dbfs=-30.0, min_total_s=0.3, frame_ms=30, hop_ms=1
     least `min_dbfs` (-30 dBFS: shouting level, far above quiet or normal speech at a distance);
     loud frames closer than `max_gap_ms` are merged. Returns [] unless the loud frames add up to
     `min_total_s`, so a click or a single bump is not taken for speech. Steady loud noise still
-    fails the channel's signal-to-noise check, and the live pipeline also needs recognised words
-    before it uses a clip found this way (ProsodyEstimator.score).
+    fails the channel's signal-to-noise check. The live pipeline also needs recognised words before
+    it uses a clip found this way (ProsodyEstimator.score); since the recogniser's own VAD is the same
+    Silero model and usually drops such a clip too, SpeechPipeline.process transcribes it again
+    without that VAD when the first pass heard no words.
     """
     x = np.asarray(pcm16k, dtype=np.float64)
     frame, hop = SAMPLE_RATE * frame_ms // 1000, SAMPLE_RATE * hop_ms // 1000
