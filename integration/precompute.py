@@ -48,7 +48,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scene", required=True)
     parser.add_argument("--step", type=int, default=1, help="frames between scored moments (1 = 0.1 s)")
-    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
+    parser.add_argument("--workers", type=int, default=2,
+                        help="each worker holds the models (~1 GB); more than RAM allows makes it slower")
     args = parser.parse_args(argv)
 
     from xtalk.evidence_cache import CachedModels
