@@ -55,7 +55,12 @@ def _default_models(fast: bool):
 
         cfg = AttributionConfig(seed=0, nsamples=64, background_size=16, variance_top=100,
                                 sensitivity_top=30, top_k=10)
-    return CachedModels.load(cfg)
+    models = CachedModels.load(cfg)
+    if fast:  # as `xtalk run --fast`: cheap scores stay out of the real cache
+        from xtalk import config
+
+        models.cache_dir = config.CACHE / "attribution-fast"
+    return models
 
 
 class Session:

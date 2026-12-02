@@ -1,0 +1,66 @@
+"""Score every moment of a scene ahead of a demo, so live answers skip attribution.
+
+Attribution (KernelSHAP over the planner) is most of an answer's wait: about 24 s for a moment not
+seen before, against ~1 s when cached. The cache (`conversation_memory/cache/attribution/`) is keyed
+by the planner's input, so whatever is computed here is reused by `Session`, `xtalk run` and
+`xtalk chat`.
+
+    ../xcps-shared/.venv/bin/python -m integration.precompute --scene red_light            # every frame
+    ../xcps-shared/.venv/bin/python -m integration.precompute --scene nu_01 --step 5       # every 0.5 s
+
+Runs on several processes; frames already cached are skipped.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
+import integration.session  # noqa: F401  (puts the project folders on sys.path)
+
+
+def _work(scene: str, frames: list[int]) -> tuple[int, int, list[str]]:
+    from xtalk.evidence_cache import CachedModels
+    from xtalk.runner import open_scene
+
+    models = CachedModels.load(None)
+    ctx = open_scene(scene, models, log=lambda _m: None).ctx
+    errors = []
+    for frame in frames:
+        try:
+            models.attribute(ctx, frame)
+        except Exception as err:  # noqa: BLE001 - a frame without a planner window, for example
+            errors.append(f"frame {frame}: {err}")
+    return models.hits, models.misses, errors
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--scene", required=True)
+    parser.add_argument("--step", type=int, default=1, help="frames between scored moments (1 = 0.1 s)")
+    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
+    args = parser.parse_args(argv)
+
+    from xtalk.evidence_cache import CachedModels
+    from xtalk.runner import open_scene
+
+    ctx = open_scene(args.scene, CachedModels.load(None), log=print).ctx
+    frames = list(range(0, ctx.num_frames, args.step))
+    chunks = [frames[i::args.workers] for i in range(args.workers)]
+    start, hits, misses = time.time(), 0, 0
+    print(f"{args.scene}: {len(frames)} moments on {args.workers} processes")
+    with ProcessPoolExecutor(args.workers) as pool:
+        for done in as_completed([pool.submit(_work, args.scene, c) for c in chunks if c]):
+            h, m, errors = done.result()
+            hits, misses = hits + h, misses + m
+            for line in errors[:3]:
+                print("  skipped", line)
+            print(f"  a worker finished: {h} already cached, {m} computed ({time.time() - start:.0f} s)")
+    print(f"done: {misses} computed, {hits} already cached, {time.time() - start:.0f} s")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
