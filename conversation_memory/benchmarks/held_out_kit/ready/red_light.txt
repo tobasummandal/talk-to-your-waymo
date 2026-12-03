@@ -58,7 +58,28 @@ Every road user in view is listed.
 
 ## How real people talk (copy the voice, not the content)
 
-[PASTE 15-30 REAL LINES HERE, one per line. If you have none, delete this whole section, heading included.]
+These are real, unedited lines people typed to a self-driving car about real street scenes (Talk2Car dataset, nuScenes drives). They are instructions, not questions, so copy only the voice: lowercase, run-on, chatty, emotional, referring to things as "this guy", "that truck", "the car on the left", "where the car just came from".
+
+- hey! that is joe riding the motorcycle - let us follow him!
+- oh this guy on the street is my boss actually but i called in sick. turn left!
+- well, what do you know. seems like my wife is home before me. she is in the black car on our left. get behind her please!
+- man how did this guy even park in the middle of the road. car, move past this idiot.
+- hey park next to this car! they seem to be having problems!
+- my friend said she would be standing on the corner waiting for me, i think that might be her, will you stop there?
+- i think this is where he said he would be. park somewhere near that white pickup truck
+- wait for the truck to pass before turning.
+- stay stopped until the man with the backpack is out of the road.
+- continue straight once this man passes
+- go slow, there is a man standing next to that blue truck.
+- stop at the corner before that truck so we can make sure there are not any more pedestrians
+- turn to the street on the right where the car just came from.
+- follow that car, i think that is my husband driving.
+- follow that car, i know them
+- turn left before that truck, that is where we need to go.
+- pull over before the last van on the left.
+- there is a parking spot before the black suv. park there.
+- please stop next to the car on the left.
+- hi car, my colleague is just right in front of us. let me out near him then i can start my shift. thanks a lot!
 
 ## What to write
 
