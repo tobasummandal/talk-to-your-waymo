@@ -30,6 +30,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent          # dashboard/
@@ -215,6 +216,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 start = time.perf_counter()
                 try:
                     exp = self.predictors[m["key"]].explain(question)[0]
+                    # NaN would be written as a bare NaN, which isn't JSON: the page couldn't read the
+                    # response at all, so every model's explanation would fail. Report it for this model only.
+                    if not (np.isfinite(exp.values).all() and np.isfinite(exp.base_values).all()):
+                        raise ValueError("the model returned NaN for some words")
                 except Exception as e:  # one model failing shouldn't blank out the others
                     results.append({"key": m["key"], "error": f"{type(e).__name__}: {e}"})
                     continue

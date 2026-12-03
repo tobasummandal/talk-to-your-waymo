@@ -22,6 +22,7 @@ import math
 import re
 from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -288,9 +289,31 @@ class EmotionPredictor:
 
         max_evals caps the number of model calls per question (more = more exact, slower).
         """
-        single = isinstance(questions, str)
-        batch = [questions] if single else list(questions)
-        return self._shap_explainer()(batch, max_evals=max_evals, batch_size=batch_size, silent=True)
+        batch = [questions] if isinstance(questions, str) else list(questions)
+        explainer = self._shap_explainer()
+        tokens = [_shap_word_tokenizer(q)["input_ids"] for q in batch]
+        # SHAP's text masker crashes on a question with fewer than two tokens ("Hi", "what"): it can't
+        # build a word clustering. With one word the Shapley value is exact and cheap -- the word gets
+        # f(question) - f(no words) -- so work those out directly and send the rest through SHAP.
+        long_rows = [i for i, t in enumerate(tokens) if len(t) >= 2]
+        if len(long_rows) == len(batch):
+            return explainer(batch, max_evals=max_evals, batch_size=batch_size, silent=True)
+
+        values, base_values, data = [None] * len(batch), [None] * len(batch), [None] * len(batch)
+        if long_rows:
+            exp = explainer([batch[i] for i in long_rows], max_evals=max_evals, batch_size=batch_size, silent=True)
+            for j, i in enumerate(long_rows):
+                values[i], base_values[i], data[i] = exp[j].values, exp[j].base_values, exp[j].data
+        short_rows = [i for i in range(len(batch)) if i not in long_rows]
+        probs = self._shap_predict([""] + [batch[i] for i in short_rows])
+        for j, i in enumerate(short_rows):
+            base_values[i] = probs[0]
+            values[i] = (probs[j + 1] - probs[0])[None, :] if tokens[i] else np.zeros((0, probs.shape[1]))
+            data[i] = np.array(tokens[i], dtype=object)
+        ragged = np.empty(len(batch), dtype=object)  # rows can have different word counts, as in SHAP's own output
+        ragged[:] = values
+        return shap.Explanation(values=ragged, base_values=np.stack(base_values), data=tuple(data),
+                                output_names=explainer.output_names)
 
     def top_words(self, question, emotion=None, k=5, max_evals=500):
         """The k words that most raised the probability of `emotion` (default: the predicted emotion).
@@ -529,7 +552,15 @@ class TransformerEncoderPredictor(EmotionPredictor):
         sequences = [[self.stoi.get(t, self.unk_idx) for t in basic_tokenizer(q)] for q in questions]
         max_len = max(len(s) for s in sequences)
         padded = [s + [self.pad_idx] * (max_len - len(s)) for s in sequences]
-        return self.model(torch.tensor(padded, dtype=torch.long, device=self.device))
+        logits = self.model(torch.tensor(padded, dtype=torch.long, device=self.device))
+        # An empty question (SHAP asks about the question with every word removed) is all padding when
+        # batched with longer ones; attention then masks every position and returns NaN. On its own it
+        # pools to the zero vector, so give it that same output here.
+        empty = torch.tensor([not s for s in sequences], device=self.device)
+        if empty.any():
+            no_words = self.model.classifier(torch.zeros(1, self.model.d_model, device=self.device))
+            logits = torch.where(empty.unsqueeze(-1), no_words, logits)
+        return logits
 
 
 # --------------------------------------------------------------------------------------------
