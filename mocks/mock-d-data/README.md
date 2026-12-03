@@ -3,6 +3,10 @@
 `../mock-d-dashboard.html` holds no data of its own. It loads plain scripts from this folder with
 `<script src>`, which works from `file://` without a server. Keep this folder next to the page.
 
+The page works from `file://`, with its emotion from an offline stand-in (labelled as such). Served by
+`integration/emotion_server.py` (`python -m integration.emotion_server`, then http://127.0.0.1:8765/),
+its emotion estimate is the team's real one: see `integration/README.md`, "The emotion server".
+
 | File | What it holds | Real or fake |
 |---|---|---|
 | `drive.js` | `window.MOCKD_DATA.drive`: the six-scene drive (tracks, light commands, detector scores, planner output) | real X-CPS study scenes, except `synthetic_cut_in` |
@@ -141,7 +145,10 @@ Each `turns[]` record holds:
   - the traffic light;
   - the car ahead;
   - the five nearest road users, with direction, distance and speed;
-- `emotion`: the estimate, the belief, the style used and any corrections;
+- `emotion`: the estimate, the belief, the style used and any corrections, plus where it came from
+  (`source`: the emotion server or the offline stand-in, and the `model`), the words' label and sensor
+  model, the voice's tension when the voice was used, what was heard (spoken questions) and the
+  measured `timings_ms`;
 - `about`: the road user and moment the question was resolved to;
 - `answer`: the quick answer, the final answer (with what was held back during an event), any re-styled versions, the wait, what changed meanwhile, the "based on" facts and the backend status.
 
@@ -159,7 +166,7 @@ With the live backend, `turns[].answer.backend` holds the reply's source and sta
 |---|---|---|
 | `sceneLabels` | timeline and scene-card names | the scene's own description |
 | `events` | context level (active / notable / cruising), proactive offers, timeline markers | an event detector over the live tracks |
-| `emotionCues` | stand-in text classifier feeding the (real) HMM | `/api/hmm/step` or `/api/speech/step` (`emotion_classifier/dashboard`) |
+| `offlineEmotionCues` | offline stand-in text classifier feeding the page's copy of the HMM, used only when the page is opened without the emotion server (labelled "offline stand-in, not the model") | already replaced when served by `integration/emotion_server.py` |
 | `latencySeconds`, `latencyStages` | when the ack, quick and full answers arrive; Pipeline tab | the reply's `latency_s` |
 | `script` | the six scripted questions: when they fit, how memory resolves them, answers in four styles | `integration.session.Session.ask` |
 | `unscripted` | answer to any other question | the backend's answer |
@@ -174,6 +181,9 @@ the style directives and the answer prompt templates from `integration/prompts/`
 
 ## Plugging in real data
 
+- **The real emotion estimate:** `python -m integration.emotion_server`, then open
+  http://127.0.0.1:8765/ (see `integration/README.md`, "The emotion server"). The classifier, HMM,
+  voice tension and style then come from the team's code; only the answers stay scripted.
 - **Another drive:** replace the object in `drive.js` with the same shape (documented at the top of
   the file), and add a map for its scenes as above; scenes with no map get the straight road.
 - **The real backend, a piece at a time:** change one function in `fake-backend.js` to return real

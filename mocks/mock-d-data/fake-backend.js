@@ -35,24 +35,26 @@ window.MOCKD_DATA.fake = {
     multi_vehicle: [{ kind: "passing", f0: 70, f1: 90, level: "notable", agent: 3, proactive: false, title: "Car passing on the left" }],
   },
 
-  // Stand-in for the trained text classifier (emotion_classifier). Real: POST /api/hmm/step or
-  // /api/speech/step on emotion_classifier/dashboard/dashboard.py.
-  emotionCues: {
+  // OFFLINE STAND-IN for the trained text classifier, used only when the page cannot reach the emotion
+  // server (opened from file://, or the server is not running) and labelled "offline stand-in, not the
+  // model" wherever it shows. Real: integration/emotion_server.py (python -m integration.emotion_server).
+  offlineEmotionCues: {
     anxious: [[/\bhit (us|me)\b/i, "'hit us'"], [/\bcrash/i, "'crash'"], [/\b(safe|unsafe)\b/i, "'safe'"], [/\bscar(ed|y)\b/i, "'scared'"], [/\btoo close\b/i, "'too close'"], [/\bso hard\b/i, "'so hard'"], [/\b(whoa|wait|oh no)\b/i, "startle word"], [/[?!]{2,}/, "'?!' / '??'"], [/\bdanger/i, "'danger'"]],
     curious: [[/\bexactly\b/i, "'exactly'"], [/\binputs?\b/i, "asks about inputs"], [/\bhow does\b/i, "'how does'"], [/\b(planner|model|sensor|predictor|data)\b/i, "technical term"], [/\bdetails?\b/i, "'detail'"]],
     confused: [[/\b(don'?t|do not) (get|understand)\b/i, "'I don't get it'"], [/\bhuh\b/i, "'huh'"], [/\bconfus/i, "'confused'"], [/\bmakes? no sense\b|\bdoesn'?t make sense\b/i, "'makes no sense'"], [/\bagain\b/i, "'again'"], [/\bwhat do you mean\b/i, "'what do you mean'"]],
   },
 
   // Simulated seconds until the full answer, per question type (X-CPS: C/D pay for KernelSHAP).
-  // Real: the backend's measured latency_s.
+  // Real: the backend's measured latency_s. The emotion estimate is not in these stages: the page
+  // measures it (the Pipeline tab shows the emotion server's own timings).
   latencySeconds: { A: 6, fact: 2, C: 20, D: 20 },
   latencyStages(turn, scale, L) {
     const L0 = turn.latency * scale;
     if (turn.cat === "C" || turn.cat === "D") {
-      return [["ack", 0.2], ["fast path (scene reads)", 0.8], ["classify + emotion (1 LLM call)", 1.5 * scale], ["KernelSHAP attribution", Math.max(0, L0 - 6.5 * scale)], ["final GPT-4o call", 3.5 * scale], ["staleness check", 0.1]];
+      return [["ack", 0.2], ["fast path (scene reads)", 0.8], ["classify question (1 LLM call)", 1.5 * scale], ["KernelSHAP attribution", Math.max(0, L0 - 6.5 * scale)], ["final GPT-4o call", 3.5 * scale], ["staleness check", 0.1]];
     }
     if (turn.latency === L.fact) return [["ack", 0.2], ["memory lookup", 0.3], ["fast path render", Math.max(0.1, L0 - 0.5)]];
-    return [["ack", 0.2], ["fast path (scene reads)", 0.8], ["classify + emotion", 1.5 * scale], ["final GPT-4o call", Math.max(0.5, L0 - 2.5 * scale)]];
+    return [["ack", 0.2], ["fast path (scene reads)", 0.8], ["classify question", 1.5 * scale], ["final GPT-4o call", Math.max(0.5, L0 - 2.5 * scale)]];
   },
 
   // The scripted conversation: when each question fits, how memory resolves it, and the answer in
