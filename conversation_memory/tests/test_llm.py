@@ -69,6 +69,16 @@ def test_refused_parameters_are_switched_and_remembered(tmp_path):
     assert len(sdk.calls) == 4  # no new refusals: the accepted form was remembered
 
 
+def test_a_refusal_already_handled_by_a_parallel_call_is_retried(tmp_path):
+    # The memory sends its two reading calls together: both go out with max_tokens, the first
+    # refusal switches the setting, and the second refusal arrives after the switch.
+    llm, sdk = client(tmp_path, [bad_request("Unsupported parameter: 'max_tokens'"), response("ok")])
+    llm._tokens_param = "max_completion_tokens"  # switched by the other call in the meantime
+    llm._send_temperature = False
+    assert call(llm) == "ok"
+    assert "max_completion_tokens" in sdk.calls[-1]
+
+
 def test_a_reasoning_model_that_ran_out_of_tokens_gets_more(tmp_path):
     llm, sdk = client(tmp_path, [response(text="", finish="length"), response("done")])
     llm._tokens_param = "max_completion_tokens"

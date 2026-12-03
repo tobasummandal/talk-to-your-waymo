@@ -175,11 +175,13 @@ class TalkLLM:
 
     def _adapt(self, error: str) -> bool:
         """Change the request after a refusal; False when the refusal is not about parameters."""
+        # Two calls can be in flight at once (the memory's reading calls): both get the same refusal,
+        # and the second must retry with the setting the first one already switched, not give up.
         text = error.lower()
-        if "max_tokens" in text and self._tokens_param == "max_tokens":
+        if "max_tokens" in text:
             self._tokens_param = "max_completion_tokens"
             return True
-        if "temperature" in text and self._send_temperature:
+        if "temperature" in text:
             self._send_temperature = False
             return True
         return False
