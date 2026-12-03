@@ -1,18 +1,24 @@
 """Vocal arousal as the HMM's audio channel, plus plain-language voice cues for the "reason" text.
 
-Default path (no per-passenger state): the pretrained model's raw arousal score (~0..1) is binned
-with fixed cutoffs into low / mid / high and enters the HMM at full weight from the first question.
+Default: baseline mode (`"baseline": true` in saved_models/prosody_arousal/predictor_config.json).
+Each rider is compared with themselves: z = arousal - baseline, where the baseline is the mean
+arousal of that rider's first `baseline_turns` usable questions in this ride. Nobody records a
+voice sample beforehand. Bins use cutoffs on z and the baseline-mode sensor model. Until a
+baseline exists (the first question), z is taken against a population mean and the channel counts
+at reduced weight. Raw scores did not transfer between recording setups (the same model scores
+neutral speech 0.43 on RAVDESS, 0.31 on CREMA-D and 0.27 on JL-Corpus), while z removes each
+speaker's and microphone's offset. Weakness: a rider who is already tense at their first questions sets a high
+baseline, so later tense questions read calmer than they are; the words and the rider's override
+still count.
 
-Optional "plus" feature, `baseline: true` in saved_models/prosody_arousal/predictor_config.json (or
-`--baseline` on the CLI): arousal is measured against that passenger's own level, z = arousal -
-baseline, where the baseline is the running mean of the passenger's first few questions (or of
-neutral sentences passed to `calibrate`). Bins then use cutoffs on z, the sensor model is the
-baseline-mode matrix, and until a baseline exists z is taken against a population mean at reduced
-weight. In the design doc's check (section 5.2) per-speaker normalisation raised fear-vs-neutral
-AUC from 0.76 to 0.80 on acted clips; it costs a per-passenger state and a calibration turn.
+Raw mode (`"baseline": false`, `baseline=False`, or `--raw` on the CLI and dashboard): the model's
+raw arousal score (~0..1) is binned with fixed cutoffs and counts at full weight from the first
+question, with no per-rider state.
 
 Either way the channel abstains (observation None) on clips with too little speech or too much
 noise, and the cues are phrased as observations the passenger can correct, never as a diagnosis.
+When Silero VAD hears no speech in a clearly loud clip (shouting, screaming), speech is found by
+loudness instead (audio.loud_segments), so the most aroused turns are not dropped as "no speech".
 """
 
 from __future__ import annotations
@@ -34,6 +40,15 @@ VOICE_WORDS = {"low": "calm / low energy", "mid": "moderate", "high": "tense / a
 def load_prosody_config(sensor_dir=DEFAULT_SENSOR_DIR):
     with open(Path(sensor_dir) / "predictor_config.json", encoding="utf-8") as f:
         return json.load(f)
+
+
+def mode_sensor_file(mode_config, backend, default_backend):
+    """The sensor-model file name of one mode for one backend. `sensor_file` is either one name for
+    every backend or {backend: name}; an unlisted backend falls back to the default backend's."""
+    name = mode_config["sensor_file"]
+    if isinstance(name, dict):
+        return name.get(backend, name[default_backend])
+    return name
 
 
 def arousal_bin(value, cutoffs):
@@ -60,6 +75,7 @@ class Measurement:
     arousal: float | None
     signal: audio_mod.SignalQuality
     features: VoiceFeatures
+    speech_found_by: str | None = "vad"   # "vad", "loudness" (VAD heard nothing in a loud clip), or None
 
 
 @dataclass
@@ -110,18 +126,19 @@ def voice_features(pcm16k, segments, words=None):
 class ProsodyEstimator:
     """Vocal arousal for the audio channel, per passenger.
 
-        prosody = ProsodyEstimator()                      # raw-score mode, audeering backend
+        prosody = ProsodyEstimator()                      # baseline mode (the default), audeering backend
         est = prosody.estimate(pcm16k, passenger_id="p1", words=transcript.words)
-        est.bin, est.weight, est.cues                      # -> "high", 1.0, ["voice arousal 0.63 (high)", ...]
+        est.bin, est.weight, est.cues                      # -> "high", 0.5, ["voice sounds tense ...", ...]
 
     backend: "audeering" (default, CC BY-NC-SA) or "odyssey" (MIT), or an object with an
-    arousal(pcm16k) method (tests use a fake). baseline: None reads the config's "baseline" flag.
+    arousal(pcm16k) method (tests use a fake). baseline: None reads the config's "baseline" flag
+    (baseline mode when the config does not say); False selects raw mode, True baseline mode.
     """
 
     def __init__(self, sensor_dir=DEFAULT_SENSOR_DIR, backend=None, baseline=None, device="cpu", cpu_threads=4):
         self.sensor_dir = Path(sensor_dir)
         self.config = load_prosody_config(self.sensor_dir)
-        self.baseline_enabled = bool(self.config.get("baseline", False) if baseline is None else baseline)
+        self.baseline_enabled = bool(self.config.get("baseline", True) if baseline is None else baseline)
         if backend is None or isinstance(backend, str):
             from .arousal_models import load_arousal_model
 
@@ -149,16 +166,17 @@ class ProsodyEstimator:
 
     @property
     def sensor_file(self):
-        """The audio channel's sensor model (confusion matrix) for the current mode."""
-        return self.sensor_dir / self._mode_config()["sensor_file"]
+        """The audio channel's sensor model (confusion matrix) for the current mode and backend."""
+        return self.sensor_dir / mode_sensor_file(self._mode_config(), self.backend_name, self.config["backend"])
 
     def sensor_matches_backend(self):
         with open(self.sensor_file, encoding="utf-8") as f:
             return json.load(f).get("backend") == self.backend_name
 
-    # ---------------------------------------------------------------- per-passenger baseline (optional)
+    # ---------------------------------------------------------------- per-passenger baseline (baseline mode)
     def calibrate(self, passenger_id, clips):
-        """Set a passenger's baseline to the mean of all usable neutral recordings (baseline mode only); returns it."""
+        """Optional: set a passenger's baseline to the mean of all usable neutral recordings instead of
+        waiting for their first questions (baseline mode only); returns it. Not needed in normal use."""
         usable = [m for m in map(self.analyze, clips) if not self._abstain_reason(m)]
         if usable:
             self._baselines[passenger_id] = {"arousal": [m.arousal for m in usable],
@@ -192,22 +210,33 @@ class ProsodyEstimator:
 
     # ---------------------------------------------------------------- estimation
     def analyze(self, pcm16k):
-        """Audio-only measurements: VAD, signal quality, arousal (on the speech part), pitch/loudness."""
-        segments = audio_mod.speech_segments(pcm16k)
+        """Audio-only measurements: VAD, signal quality, arousal (on the speech part), pitch/loudness.
+
+        If Silero VAD hears no speech but the clip is clearly loud, the loud stretches stand in for
+        speech (audio.loud_segments): VAD can miss shouted or screamed speech entirely."""
+        segments, found_by = audio_mod.speech_segments(pcm16k), "vad"
+        if not segments:
+            segments = audio_mod.loud_segments(pcm16k)
+            found_by = "loudness" if segments else None
         signal = audio_mod.signal_quality(pcm16k, segments)
         arousal = None
         if signal.voiced_s > 0:
             arousal = float(self.model.arousal(audio_mod.trim_to_speech(pcm16k, segments)))
         features = voice_features(pcm16k, segments)
-        return Measurement(arousal, signal, features)
+        return Measurement(arousal, signal, features, found_by)
 
-    def _abstain_reason(self, m):
+    def _abstain_reason(self, m, words=None):
+        """Why the channel skips this clip, or None. `words` (the recogniser's words, when known): a
+        clip whose speech was found only by loudness needs at least one recognised word, so a loud
+        non-speech sound (a horn, a door) is not scored as a tense voice."""
         if m.arousal is None or m.signal.voiced_s <= 0:
             return "no speech detected"
         if m.signal.voiced_s < self.abstain["min_voiced_s"]:
             return f"too little speech ({m.signal.voiced_s:.1f} s < {self.abstain['min_voiced_s']} s)"
         if m.signal.snr_db is not None and m.signal.snr_db < self.abstain["min_snr_db"]:
             return f"too noisy (SNR {m.signal.snr_db:.0f} dB < {self.abstain['min_snr_db']} dB)"
+        if m.speech_found_by == "loudness" and words is not None and not words:
+            return "loud sound but no words recognised"
         return None
 
     def score(self, m, passenger_id="passenger", words=None):
@@ -216,7 +245,7 @@ class ProsodyEstimator:
             span = words[-1][2] - words[0][1]
             if len(words) >= 3 and span > 0.5:
                 m.features.rate_wps = float(len(words) / span)
-        reason = self._abstain_reason(m)
+        reason = self._abstain_reason(m, words)
         est = ProsodyEstimate(arousal=m.arousal, arousal_z=None, bin=None, weight=0.0, mode=self.mode,
                               audio_quality=m.signal.quality, voiced_s=m.signal.voiced_s,
                               snr_db=m.signal.snr_db, abstain_reason=reason, features=m.features)
@@ -228,7 +257,7 @@ class ProsodyEstimator:
         if not self.baseline_enabled:
             est.bin = arousal_bin(m.arousal, cutoffs)
             est.weight = 1.0
-            est.cues = self._absolute_cues(m, est.bin)
+            est.cues = self._absolute_cues(m, est.bin) + self._found_by_cue(m)
             return est
 
         bm = self.config["baseline_mode"]
@@ -246,7 +275,7 @@ class ProsodyEstimator:
             est.baseline = base
             ref_feats = self._baselines[passenger_id]["features"]
         est.bin = arousal_bin(est.arousal_z, cutoffs)
-        est.cues = self._relative_cues(m, est, ref_feats)
+        est.cues = self._relative_cues(m, est, ref_feats) + self._found_by_cue(m)
         self._record_baseline(passenger_id, m)
         return est
 
@@ -254,6 +283,12 @@ class ProsodyEstimator:
         return self.score(self.analyze(pcm16k), passenger_id, words)
 
     # ---------------------------------------------------------------- cue phrasing
+    @staticmethod
+    def _found_by_cue(m):
+        if m.speech_found_by == "loudness":
+            return ["speech found by loudness: the voice detector heard none in this loud clip"]
+        return []
+
     @staticmethod
     def _feature_phrases(f):
         out = []

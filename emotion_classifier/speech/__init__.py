@@ -8,7 +8,8 @@ answer style is chosen from the HMM belief by expected cost. See emotion_classif
 Modules: audio (loading, VAD, signal quality), transcriber (Transcriber), arousal_models (pluggable
 arousal backends), prosody (ProsodyEstimator), turn (SpeechTurn), style (expected-cost style choice),
 estimator (EmotionEstimator), pipeline (SpeechPipeline: audio -> SpeechTurn), cli (WAV -> turn record),
-record_kit (team recording kit), build_arousal_sensor (audio sensor matrix from the recordings).
+open_corpora (voice cutoffs and sensor rows measured on open acted corpora), record_kit and
+build_arousal_sensor (optional: measure the voice channel on the team's own recordings).
 """
 
 import sys

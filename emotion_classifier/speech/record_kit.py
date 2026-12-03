@@ -1,13 +1,16 @@
 """Team recording kit: record yourself acting each passenger state, push-to-talk, with a labelled manifest.
 
-These recordings measure the voice channel's sensor model (speech/build_arousal_sensor.py); TTS can't,
-because synthetic voices carry no emotion (design doc 5.2). The only speakers are the three team
+Optional. The team decided not to record (a real rider has no voice sample on file), so the shipped
+voice settings come from open acted corpora (speech/open_corpora.py). If anyone does record, these
+recordings measure the voice channel's sensor model on the demo's own microphone
+(speech/build_arousal_sensor.py); TTS can't, because synthetic voices carry no emotion (design doc
+5.2). The only speakers are the three team
 members, recording themselves for this class demo; recordings stay on the recording laptop
 (emotion_classifier/recordings/ is gitignored) and can be deleted at any time.
 
 Per speaker, by default (about 30-40 minutes):
   1. a consent line, read aloud and recorded (and typed confirmation);
-  2. baseline: 5 neutral sentences in your ordinary voice (used by the optional baseline mode);
+  2. baseline: 5 neutral sentences in your ordinary voice (the speaker's voice baseline);
   3. congruent: 40 questions per state, each read the way its label says (calm, curious, anxious,
      confused), questions drawn from the dataset with that label, different for each speaker
      (held-out test questions first, so the text classifiers never trained on them);

@@ -14,7 +14,7 @@ class SpeechPipeline:
     """Loads the speech recogniser and (unless audio=False) the arousal model once, then turns clips
     into SpeechTurns:
 
-        pipeline = SpeechPipeline()                         # small.en + audeering, raw-score mode
+        pipeline = SpeechPipeline()                         # small.en + audeering, rider-baseline mode
         turn = pipeline.process(pcm16k, passenger_id="p1", t_start=12.0)
 
     t_start is the drive clock when the clip starts, so the turn's word times and t_onset are on the
@@ -51,6 +51,11 @@ class SpeechPipeline:
         transcript = asr_future.result()
         measurement = audio_future.result() if audio_future else None
         timings["asr_parallel_with_arousal"] = round((time.perf_counter() - t0) * 1000, 1)
+        heard = transcript.words
+        if measurement is not None and measurement.speech_found_by == "loudness":
+            if not transcript.words and self.prosody._abstain_reason(measurement) is None:
+                transcript = timed("asr_without_vad", self.transcriber.transcribe, pcm16k, False)
+            heard = transcript.words if transcript.trusted() else []
 
         words = [(w, t_start + s, t_start + e) for w, s, e in transcript.words]
         turn = SpeechTurn(
@@ -64,7 +69,7 @@ class SpeechPipeline:
             timings_ms=timings,
         )
         if measurement is not None:
-            est = timed("arousal_binning", self.prosody.score, measurement, passenger_id, transcript.words)
+            est = timed("arousal_binning", self.prosody.score, measurement, passenger_id, heard)
             turn.arousal = est.arousal
             turn.arousal_z = est.arousal_z
             turn.audio_quality = est.audio_quality

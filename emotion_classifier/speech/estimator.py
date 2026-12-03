@@ -12,8 +12,8 @@ Three HMM channels, each with the sensor model measured for its kind of input:
 | "text"        | classifier label of a typed question | <text model>/confusion_matrix.json                  |
 | "speech_text" | classifier label of a transcript    | <text model>/confusion_matrix_asr.json (typed matrix  |
 |               |                                     | if the model has none; the result says so)           |
-| "audio"       | arousal bin low / mid / high        | saved_models/prosody_arousal/ (ASSUMED placeholder   |
-|               |                                     | until the team's recordings are in)                  |
+| "audio"       | arousal bin low / mid / high        | saved_models/prosody_arousal/ (calm and anxious rows |
+|               |                                     | measured on acted corpora; curious, confused assumed)|
 
     estimator = EmotionEstimator()                          # text model: transformer_encoder_asr
     result = estimator.observe_speech(turn)                 # turn: speech.turn.SpeechTurn
@@ -32,7 +32,8 @@ import emotion_predictor
 from hmm import HMM
 
 from . import style as style_mod
-from .prosody import DEFAULT_SENSOR_DIR, VOICE_WORDS
+from .prosody import DEFAULT_SENSOR_DIR, VOICE_WORDS, load_prosody_config, mode_sensor_file
+from .transcriber import MAX_NO_SPEECH_PROB, MIN_ASR_LOGPROB
 
 EC_DIR = Path(__file__).resolve().parents[1]
 SAVED_MODELS = EC_DIR / "saved_models"
@@ -49,14 +50,25 @@ def incongruent(text_label, audio_bin):
     return (text_label in ("calm", "curious") and audio_bin == "high") or (text_label == "anxious" and audio_bin == "low")
 
 
+def default_audio_sensor(sensor_dir=None, baseline=None, backend=None):
+    """The voice sensor-model file the config selects: baseline mode unless the config (or
+    `baseline=False`) says raw, for the config's backend unless `backend` is given."""
+    sensor_dir = Path(sensor_dir or DEFAULT_SENSOR_DIR)
+    config = load_prosody_config(sensor_dir)
+    use_baseline = config.get("baseline", True) if baseline is None else baseline
+    mode = config["baseline_mode" if use_baseline else "raw_mode"]
+    return sensor_dir / mode_sensor_file(mode, backend or config["backend"], config["backend"])
+
+
 class EmotionEstimator:
     def __init__(self, text_model_dir=DEFAULT_TEXT_MODEL, audio_sensor=None, predictor=None,
-                 audio_weight=1.0, cost=None, min_asr_logprob=-1.0, max_no_speech_prob=0.6,
+                 audio_weight=1.0, cost=None, min_asr_logprob=MIN_ASR_LOGPROB, max_no_speech_prob=MAX_NO_SPEECH_PROB,
                  smoothing=1.0, override_log=None):
         """
         text_model_dir: a classifier folder under saved_models/ (its predictor and confusion matrices).
-        audio_sensor: the audio channel's matrix file or folder (default: raw-mode matrix in
-            saved_models/prosody_arousal/; pass ProsodyEstimator.sensor_file for the baseline mode).
+        audio_sensor: the audio channel's matrix file or folder (default: the matrix of the mode and
+            backend saved_models/prosody_arousal/predictor_config.json selects; pass
+            ProsodyEstimator.sensor_file to match a running ProsodyEstimator).
         predictor: an already loaded predictor for text_model_dir (saves loading it twice).
         audio_weight: multiplies the per-turn weight the prosody estimator gives (1.0 = as given).
         cost: style cost matrix (style.asymmetric_cost(); default 5 for missing an anxious passenger).
@@ -69,7 +81,7 @@ class EmotionEstimator:
         self.text_model_name = self.text_model_dir.name
         asr_matrix = self.text_model_dir / ASR_MATRIX
         self.speech_text_sensor = "asr" if asr_matrix.exists() else "typed"
-        self.audio_sensor = Path(audio_sensor) if audio_sensor else DEFAULT_SENSOR_DIR / "confusion_matrix.json"
+        self.audio_sensor = Path(audio_sensor) if audio_sensor else default_audio_sensor()
         self.hmm = HMM(channels={
             TEXT: self.text_model_dir,
             SPEECH_TEXT: asr_matrix if asr_matrix.exists() else self.text_model_dir,

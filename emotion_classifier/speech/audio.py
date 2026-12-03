@@ -91,10 +91,47 @@ def speech_segments(pcm16k, min_silence_ms=300, speech_pad_ms=100, threshold=0.5
     return [(s["start"] / SAMPLE_RATE, s["end"] / SAMPLE_RATE) for s in stamps]
 
 
+def loud_segments(pcm16k, min_dbfs=-30.0, min_total_s=0.3, frame_ms=30, hop_ms=10, max_gap_ms=300):
+    """Energy fallback for speech_segments: [(start_s, end_s), ...] of clearly loud stretches.
+
+    Silero VAD can find no speech at all in shouted or screamed speech (on RAVDESS it misses some
+    strong-intensity fear and anger clips entirely). A 30 ms frame counts as loud when its RMS is at
+    least `min_dbfs` (-30 dBFS: shouting level, far above quiet or normal speech at a distance);
+    loud frames closer than `max_gap_ms` are merged. Returns [] unless the loud frames add up to
+    `min_total_s`, so a click or a single bump is not taken for speech. Steady loud noise still
+    fails the channel's signal-to-noise check. The live pipeline also needs recognised words before
+    it uses a clip found this way (ProsodyEstimator.score); since the recogniser's own VAD is the same
+    Silero model and usually drops such a clip too, SpeechPipeline.process transcribes it again
+    without that VAD when the first pass heard no words. Words from a transcript the estimator would
+    not trust (no-speech probability above 0.6 or log-probability below -1) do not count.
+    """
+    x = np.asarray(pcm16k, dtype=np.float64)
+    frame, hop = SAMPLE_RATE * frame_ms // 1000, SAMPLE_RATE * hop_ms // 1000
+    if len(x) < frame:
+        return []
+    n = 1 + (len(x) - frame) // hop
+    idx = np.arange(frame)[None, :] + hop * np.arange(n)[:, None]
+    db = 10 * np.log10(np.mean(x[idx] ** 2, axis=1) + 1e-12)
+    loud = db >= min_dbfs
+    if loud.sum() * hop / SAMPLE_RATE < min_total_s:
+        return []
+    segments, start, last = [], None, None
+    for i in np.flatnonzero(loud):
+        t0, t1 = i * hop / SAMPLE_RATE, (i * hop + frame) / SAMPLE_RATE
+        if start is not None and t0 - last <= max_gap_ms / 1000:
+            last = t1
+            continue
+        if start is not None:
+            segments.append((start, last))
+        start, last = t0, t1
+    segments.append((start, last))
+    return [(round(float(s), 3), round(float(e), 3)) for s, e in segments]
+
+
 @dataclass
 class SignalQuality:
     duration_s: float
-    voiced_s: float          # total speech time found by the VAD
+    voiced_s: float          # total speech time found by the VAD (or the loudness fallback)
     snr_db: float | None     # speech power over background power; None if it can't be estimated
     quality: float           # 0..1, from voiced duration and SNR (1 = long, clean speech)
     speech_start_s: float | None

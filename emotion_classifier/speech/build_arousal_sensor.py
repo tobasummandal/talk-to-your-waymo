@@ -1,11 +1,14 @@
-"""Measure the voice channel's sensor model from the team's recordings (speech/record_kit.py).
+"""Measure the voice channel's sensor model from recordings made with speech/record_kit.py.
 
-Replaces the ASSUMED placeholder matrices in saved_models/prosody_arousal/ with measured ones:
+Optional: the shipped calm and anxious rows come from open acted corpora (speech/open_corpora.py),
+because a real rider has no recordings on file. Use this tool only if someone does record voices
+on the demo's own microphone; it replaces the sensor matrices of the configured backend in
+saved_models/prosody_arousal/ with ones measured on those recordings (all four rows):
 
-  confusion_matrix.json           default raw-score mode: P(arousal bin | acted state), bins from the
-                                  raw score with the config's raw_mode cutoffs
-  confusion_matrix_baseline.json  optional baseline mode: bins from z = arousal - the speaker's mean
-                                  arousal over their neutral baseline sentences
+  baseline mode (the default)  bins from z = arousal - the speaker's mean arousal over their neutral
+                               baseline sentences (confusion_matrix_baseline*.json)
+  raw mode                     bins from the raw score with the config's raw_mode cutoffs
+                               (confusion_matrix*.json)
 
 Rows are the acted state (congruent and incongruent clips: the voice carries the acted state), columns
 low / mid / high. Clips the channel would abstain on (too short, too noisy) are left out, as they would
@@ -40,7 +43,7 @@ import constants  # noqa: E402
 from emotion_predictor import write_confusion_matrix  # noqa: E402
 
 from .audio import load_audio  # noqa: E402
-from .prosody import DEFAULT_SENSOR_DIR, OBSERVATIONS, ProsodyEstimator, arousal_bin  # noqa: E402
+from .prosody import DEFAULT_SENSOR_DIR, OBSERVATIONS, ProsodyEstimator, arousal_bin, mode_sensor_file  # noqa: E402
 
 SENSOR_SETS = ("congruent", "incongruent")
 
@@ -163,7 +166,7 @@ def main(argv=None):
     when = datetime.now(timezone.utc).date().isoformat()
     for mode, section in (("raw", "raw_mode"), ("baseline", "baseline_mode")):
         cutoffs, y_true, y_pred, n = results[mode]
-        fname = config[section]["sensor_file"]
+        fname = mode_sensor_file(config[section], backend, config["backend"])
         write_confusion_matrix(
             args.sensor_dir, y_true, y_pred, constants.ID_TO_EMOTION, observation_names=OBSERVATIONS, filename=fname,
             metadata={"status": "MEASURED", "backend": backend, "binning": f"{mode} mode", "cutoffs": cutoffs,
