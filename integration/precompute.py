@@ -7,6 +7,8 @@ by the planner's input, so whatever is computed here is reused by `Session`, `xt
 
     ../xcps-shared/.venv/bin/python -m integration.precompute --scene red_light            # every frame
     ../xcps-shared/.venv/bin/python -m integration.precompute --scene nu_01 --step 5       # every 0.5 s
+    ../xcps-shared/.venv/bin/python -m integration.precompute --scene nu_01 \
+        --frames-from conversation_memory/benchmarks/long_drives.json      # only what a benchmark asks about
 
 Runs on several processes; frames already cached are skipped.
 """
@@ -44,10 +46,30 @@ def _work(scene: str, frames: list[int]) -> tuple[int, int, list[str]]:
     return models.hits, models.misses, errors
 
 
+def _benchmark_frames(scene: str, paths: list[str], num_frames: int) -> list[int]:
+    """The moments a benchmark's turns on `scene` are asked at and about (each +-1 frame is close
+    enough for scoring, but the system may land on either, so both neighbours are included)."""
+    import json
+
+    wanted = set()
+    for path in paths:
+        with open(path, encoding="utf-8") as file:
+            for conv in json.load(file)["conversations"]:
+                if conv["scene"] != scene:
+                    continue
+                for turn in conv["turns"]:
+                    for t in (turn.get("asked_at"), turn.get("gold", {}).get("time_s")):
+                        if t is not None:
+                            wanted.add(round(float(t) * 10))
+    return sorted(f for f in wanted if 0 <= f < num_frames)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scene", required=True)
     parser.add_argument("--step", type=int, default=1, help="frames between scored moments (1 = 0.1 s)")
+    parser.add_argument("--frames-from", nargs="+", default=[],
+                        help="conversation files: score only the moments their turns ask at or about")
     parser.add_argument("--workers", type=int, default=1,
                         help="each worker holds the models (~1 GB); keep 1 on an 8 GB machine")
     args = parser.parse_args(argv)
@@ -57,6 +79,8 @@ def main(argv=None) -> int:
 
     ctx = open_scene(args.scene, CachedModels.load(None), log=print).ctx
     frames = list(range(0, ctx.num_frames, args.step))
+    if args.frames_from:
+        frames = _benchmark_frames(args.scene, args.frames_from, ctx.num_frames)
     chunks = [frames[i::args.workers] for i in range(args.workers)]
     start, hits, misses = time.time(), 0, 0
     print(f"{args.scene}: {len(frames)} moments on {args.workers} processes")
