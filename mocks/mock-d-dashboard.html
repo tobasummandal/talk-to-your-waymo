@@ -230,6 +230,8 @@ table.t td.n{text-align:right}
 .snap .box{background:var(--panel);border-radius:18px;padding:14px;width:min(560px,94vw);box-shadow:var(--shadow)}
 .snap canvas{width:100%;height:300px;border-radius:12px;display:block;background:var(--bev-ground)}
 .snap .f{font-size:13px;margin:10px 0;color:var(--muted)}
+.pop .row{display:flex;gap:8px;align-items:center;margin-top:6px}
+.pop .btn{font-size:13px;padding:3px 10px}
 
 #errs{display:none}
 @media (max-width:1180px){
@@ -267,6 +269,10 @@ table.t td.n{text-align:right}
       <label><input type="radio" name="be" value="mock" checked> <span>Mock (offline, scripted answers)</span></label>
       <label><input type="radio" name="be" value="live"> <span>Live: POST each question to the URL below <span class="note">(placeholder; the API server is not built yet; expects integration.session.Session.ask's reply)</span></span></label>
       <input type="text" id="liveUrl" value="http://127.0.0.1:8765/api/ask" aria-label="Live backend URL">
+      <h4>Session transcript</h4>
+      <label><input type="checkbox" id="autoSave" checked> <span>Download it when the session ends (Reset, reload or closing the tab), if anything was asked</span></label>
+      <div class="row"><button class="btn" id="saveNow" type="button">⤓ Download now</button><button class="btn" id="savePrev" type="button" style="display:none">⤓ Previous session</button></div>
+      <p class="note" id="saveNote" style="margin:6px 0 0"></p>
       <p class="note" style="margin:8px 0 0">Shortcuts: Space play/pause · E explain · M mute · V chat/voice</p>
     </div>
   </div>
@@ -708,6 +714,7 @@ table.t td.n{text-align:right}
  *            else on a plain straight road. Format: mock-d-data/README.md, "Maps".
  *   CTX      the memory hand-off in xtalk's shape (conversation_memory/src/xtalk/memory/context.py
  *            prompt_context) and the answer prompt filled from integration/prompts/*.md.
+ *   LOG      the session transcript (mock-d-session/1 JSON), downloaded when the session ends.
  *   BACKEND  `ask(text)`. "mock" runs the scripted engine; "live" POSTs
  *            {text, at_s, scene, drive_time_s, channel} and expects the dict that
  *            integration.session.Session.ask returns ({answer, emotion, about, resolution,
@@ -1175,9 +1182,10 @@ X.hooks.extraHold = () => {
 function ask(text, opts) {
   opts = opts || {};
   MIC.channel = opts.spoken ? "speech" : "text";
-  if (BACKEND.mode === "live") { liveAsk(text, opts); MIC.channel = "text"; return; }
+  MIC.origin = opts.origin || (opts.spoken ? "spoken" : "typed"); // for the transcript; questions the engine auto-asks have none
+  if (BACKEND.mode === "live") { liveAsk(text, opts); MIC.channel = "text"; MIC.origin = null; return; }
   X.ask(text, opts.scriptId ? { scriptId: opts.scriptId } : undefined);
-  MIC.channel = "text";
+  MIC.channel = "text"; MIC.origin = null;
 }
 async function liveAsk(text, opts) {
   const t = X.ask(text); t.dueFull = Infinity; t.live = true;
@@ -1271,6 +1279,7 @@ function snapshot(T, title) {
     p.push("scene " + (F.seg.i + 1) + " " + F.seg.id + ", " + (F.f / 10).toFixed(1) + " s");
     $("snapF").textContent = p.join(" · ");
   });
+  LOG.event("moment shown", { title, of_drive_s: +T.toFixed(1) });
 }
 $("snapClose").onclick = () => $("snap").classList.remove("show");
 $("snap").onclick = (e) => { if (e.target === $("snap")) $("snap").classList.remove("show"); };
@@ -1383,12 +1392,12 @@ function renderSugg() {
   const el = $("sugg"); el.innerHTML = ""; el.style.display = ui.sugg ? "flex" : "none";
   if (!ui.sugg) return;
   if (!av.length) { const s = document.createElement("span"); s.className = "none"; s.textContent = S.playing || S.T > 0 ? "Suggested questions appear when they fit the moment." : "Start the drive to see suggested questions."; el.appendChild(s); }
-  for (const sc of av) { const b = document.createElement("button"); b.textContent = sc.text; b.onclick = () => { if (ui.view === "voice") simulateListen(sc.text, sc.id); else ask(sc.text, { scriptId: sc.id }); }; el.appendChild(b); }
+  for (const sc of av) { const b = document.createElement("button"); b.textContent = sc.text; b.onclick = () => { if (ui.view === "voice") simulateListen(sc.text, sc.id, "suggested question, simulated speech"); else ask(sc.text, { scriptId: sc.id, origin: "suggested question, clicked" }); }; el.appendChild(b); }
 }
 
 // ---------- composer + mic
-$("form").onsubmit = (e) => { e.preventDefault(); const v = $("inp").value.trim(); if (!v) return; $("inp").value = ""; $("inp").blur(); if (ui.view === "voice") simulateListen(v, null); else ask(v); };
-function simulateListen(text, scriptId) { MIC.listening = { text, scriptId, words: text.split(/\s+/), i: 0, t: 0, real: false }; $("capU").textContent = ""; $("capS").innerHTML = ""; $("vchanged").textContent = ""; $("vbased").innerHTML = ""; }
+$("form").onsubmit = (e) => { e.preventDefault(); const v = $("inp").value.trim(); if (!v) return; $("inp").value = ""; $("inp").blur(); if (ui.view === "voice") simulateListen(v, null, "typed in the voice view, simulated speech"); else ask(v, { origin: "typed" }); };
+function simulateListen(text, scriptId, origin) { MIC.listening = { text, scriptId, origin, words: text.split(/\s+/), i: 0, t: 0, real: false }; $("capU").textContent = ""; $("capS").innerHTML = ""; $("vchanged").textContent = ""; $("vbased").innerHTML = ""; }
 function startMic() {
   if (MIC.listening) { stopMic(); return; }
   if (MIC.mode === "browser" && SR) {
@@ -1396,12 +1405,12 @@ function startMic() {
     MIC.rec = r; MIC.listening = { real: true, text: "" };
     r.onresult = (ev) => { let s = ""; for (const res of ev.results) s += res[0].transcript; MIC.listening && (MIC.listening.text = s); $("capU").textContent = s; if (ui.view === "chat") $("inp").value = s; };
     r.onerror = (ev) => { $("vstatus").textContent = "Microphone error: " + ev.error; MIC.listening = null; MIC.rec = null; renderMicBtns(); };
-    r.onend = () => { const l = MIC.listening; MIC.listening = null; MIC.rec = null; renderMicBtns(); if (l && l.text.trim()) { $("inp").value = ""; ask(l.text.trim(), { spoken: true }); } };
+    r.onend = () => { const l = MIC.listening; MIC.listening = null; MIC.rec = null; renderMicBtns(); if (l && l.text.trim()) { $("inp").value = ""; ask(l.text.trim(), { spoken: true, origin: "microphone, browser speech recognition" }); } };
     try { r.start(); } catch (e) { MIC.listening = null; }
   } else {
     const av = X.availableScript(S.T);
     if (!av.length) { $("vstatus").textContent = "Nothing scripted fits this moment; type instead, or turn on the microphone in Settings."; flashChat("Simulated speech: nothing scripted fits this moment. Type instead, or turn on the microphone in Settings."); return; }
-    simulateListen(av[0].text, av[0].id);
+    simulateListen(av[0].text, av[0].id, "talk button: next suggested question, simulated speech");
   }
   renderMicBtns();
 }
@@ -1467,8 +1476,205 @@ X.on((type, p) => {
   else if (type === "seek") { setPlayLabel(); }
 });
 
+// =========================================================================================
+// LOG: the session transcript. Every question and answer, with the wall-clock time, the drive time
+// and the scene moment of each, what the car saw then, the emotion read and the style used, plus the
+// passenger's other actions (play, pause, seek, settings). Kept in localStorage as it grows and
+// downloaded as one JSON file when the session ends (Reset, reload, closing the tab), or from
+// Settings at any time. Format "mock-d-session/1", described in mock-d-data/README.md.
+// =========================================================================================
+const LOG = (function () {
+  const KEY = "mockd.session", PREV = "mockd.previous", PREF = "mockd.autosave";
+  const store = (() => { try { localStorage.setItem("mockd.t", "1"); localStorage.removeItem("mockd.t"); return localStorage; } catch (e) { return null; } })();
+  const p2 = (n) => String(n).padStart(2, "0");
+  const localTime = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+  const r = (v, n) => (v == null || !isFinite(v) ? null : +v.toFixed(n == null ? 2 : n));
+  let sess = null, perf0 = 0, meta = {}, last = {}, dirty = false, savedAt = 0, ended = false;
+
+  function stamp() {
+    const d = new Date(), loc = X.locate(S.T);
+    return { wall_time: d.toISOString(), local_time: localTime(d), session_s: r((performance.now() - perf0) / 1000), drive_s: r(S.T), drive_clock: X.fmtT(S.T), scene_number: loc.seg.i + 1, scene: loc.seg.id, scene_time_s: r(loc.f * 0.1, 1) };
+  }
+  function settings() {
+    return {
+      speed: S.speed, while_asking: S.mode === "pause" ? "pause car" : "keep driving", simulated_latency: S.latencyScale, view: ui.view,
+      voice_out: TTS.ok ? (TTS.muted ? "muted" : "on") : "unavailable", theme: ui.theme, suggestions: ui.sugg, auto_ask_scripted: S.autoDemo,
+      speech_input: MIC.mode, backend: BACKEND.mode === "live" ? "live " + BACKEND.url : "mock", explain_drawer: ui.xOpen ? "open: " + ui.xTab : "closed",
+      style_kept_for_next_questions: S.pinnedState || null,
+    };
+  }
+  const watchState = () => Object.assign({ playing: S.playing, car_held: S.playing ? S.holdReason || null : null }, settings());
+  function activity(type, detail) { if (!sess) return; sess.activity.push(Object.assign({ at: stamp(), type }, detail || {})); dirty = true; }
+  function say(who, text, extra) { sess.conversation.push(Object.assign({ at: stamp(), who, text }, extra || {})); dirty = true; }
+
+  function start() {
+    perf0 = performance.now(); meta = {}; ended = false;
+    const d = new Date();
+    sess = {
+      format: "mock-d-session/1",
+      session_id: localTime(d).replace(/[: ]/g, "-") + "-" + Math.random().toString(16).slice(2, 6),
+      page: decodeURIComponent(location.pathname.split("/").pop() || "mock-d-dashboard.html"),
+      started: { wall_time: d.toISOString(), local_time: localTime(d) },
+      environment: { user_agent: navigator.userAgent, language: navigator.language, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, window: innerWidth + "x" + innerHeight },
+      drive: {
+        data_pin: X.DATA.pin, total_s: X.TOTAL, scene_length_s: X.SEG, frame_s: 0.1,
+        scenes: X.segs.map((s) => { const B = MAP.bind(s); return { number: s.i + 1, scene: s.id, label: s.label, synthetic: !!s.scene.synthetic, starts_at_drive_s: r(s.t0, 1), map: B.map ? B.map.id : null }; }),
+      },
+      answers_from: "mock: scripted answers in mock-d-data/fake-backend.js, numbers computed from the drive's tracks (no LLM)",
+      settings_at_start: settings(),
+      conversation: [], activity: [],
+    };
+    last = watchState(); dirty = true;
+  }
+
+  X.on((type, p) => {
+    if (!sess) return;
+    if (type === "turn") {
+      const origin = MIC.origin || (S.autoDemo && p.scriptId ? "auto-asked: Settings, auto-ask the scripted questions" : "asked from code: XC.ask");
+      meta[p.id] = { asked: stamp(), origin, channel: MIC.channel === "speech" ? "speech" : "text", view: ui.view, while_asking: S.mode === "pause" ? "pause car" : "keep driving", playing: S.playing, speed: S.speed, backend: BACKEND.mode, quick: null, answers: [], overrides: [] };
+      say("passenger", p.text, { turn: p.id, origin });
+    } else if (type === "provisional") {
+      const m = meta[p.id]; if (!m) return;
+      m.quick = stamp(); say("car (quick answer)", p.content.provisional, { turn: p.id });
+    } else if (type === "full" || type === "restyled") {
+      const m = meta[p.id]; if (!m) return;
+      const R = X.rendered(p), text = R.shown + (R.withheld ? " " + R.withheld : "");
+      const v = { kind: type === "full" ? "answer" : "re-styled answer", at: stamp(), style: p.state, text, shown_first: R.shown, held_back_during_event: R.withheld || null, spoken_aloud: TTS.ok && !TTS.muted };
+      m.answers.push(v);
+      say(type === "full" ? "car (answer, " + p.state + " style)" : "car (re-styled answer, " + p.state + " style)", text, { turn: p.id });
+    } else if (type === "override") {
+      const m = meta[p.id]; if (!m) return;
+      m.overrides.push({ at: stamp(), set_style: p.state, kept_for_next_questions: S.pinnedState === p.state });
+      activity("emotion corrected by the passenger", { turn: p.id, set_style: p.state });
+    } else if (type === "proactive") say("car (offered, not asked)", p.text, { event: p.event.title });
+    else if (type === "proactive-suppressed") activity("offer held back", { text: p.text, reason: p.suppressed, event: p.event.title });
+    else if (type === "segment") activity("scene started", { scene_number: p.i + 1, scene: p.id, label: p.label });
+    else if (type === "seek") activity("jumped on the timeline", { to_drive_s: r(p), to_clock: X.fmtT(p) });
+  });
+
+  function turnRecord(t, i) {
+    const m = meta[t.id] || {}, F = t.F, e = t.emotion || {}, R = t.phase === "full" ? X.rendered(t) : null;
+    const lastAns = m.answers && m.answers[m.answers.length - 1], firstAns = m.answers && m.answers[0];
+    const belief = {}; if (e.belief) for (const k of EMOS) belief[k] = r(e.belief[k], 3);
+    return {
+      n: i + 1, id: t.id, question: t.text,
+      input: { origin: m.origin || "unknown", channel: m.channel || "text", view: m.view || null },
+      asked: Object.assign({}, m.asked || {}, { scene_label: F.seg.label, scene_frame: F.f, drive_playing: m.playing, speed: m.speed, while_asking: m.while_asking }),
+      situation_when_asked: {
+        car_speed_mps: r(F.ego.v), car_speed_mph: X.mph(F.ego.v), car_accel_mps2: r(F.ego.accel),
+        driving_context: F.ctx.level, events_now: F.ctx.events.map((x) => x.title),
+        traffic_light: F.light.cmd ? { command: F.light.cmd, detector_red_p: r(F.light.p, 3) } : null,
+        car_ahead: F.lead ? { agent: F.lead.id, gap_m: r(F.lead.fwd, 1), speed_mps: r(F.lead.v, 1) } : null,
+        nearby: F.agents.slice().sort((a, b) => a.dist - b.dist).slice(0, 5).map((a) => ({ agent: a.id, type: a.type, where: X.sideWord(a), distance_m: r(a.dist, 1), speed_mps: r(a.v, 1) })),
+      },
+      emotion: { estimated: e.most_likely || e.state || null, belief, style_used: t.state, set_by_passenger: !!e.override, directive: e.directive || null, reason: e.reason || null, corrections: m.overrides || [] },
+      about: t.res ? { agent: t.res.agent_id, agent_from: t.res.agent_source, moment_drive_s: r(t.res.drive_T, 1), scene: t.res.scene, scene_time_s: t.res.seconds, moment_from: t.res.frame_source } : null,
+      question_type: { xcps_category: t.cat, subcategory: t.sub, scripted_answer: t.scriptId || null },
+      answer: {
+        status: R ? "answered" : "not answered yet when the session ended (" + t.phase + ")",
+        quick_answer: m.quick ? { at: m.quick, text: t.content.provisional } : null,
+        final: R ? { at: lastAns ? lastAns.at : null, style: t.state, text: R.shown + (R.withheld ? " " + R.withheld : ""), shown_first: R.shown, held_back_during_event: R.withheld || null, length_rule: R.rule } : null,
+        re_styled_versions: m.answers && m.answers.length > 1 ? m.answers : undefined,
+        wait: firstAns && m.asked ? { seconds: r(firstAns.at.session_s - m.asked.session_s, 1), drive_went_on_s: r(firstAns.at.drive_s - m.asked.drive_s, 1), car_held: m.while_asking === "pause car" } : null,
+        things_changed_while_waiting: t.stale && t.stale.changed ? { changes: t.stale.changes, now: t.stale.update } : null,
+        based_on: (t.content.chips || []).map((c) => ({ label: c.label, value: c.value, of_drive_s: r(c.T, 1) })),
+        backend: t.reply ? { source: t.reply.source || m.backend, status: t.reply.status, simulated_latency_s: t.reply.latency_s != null ? t.reply.latency_s : null } : null,
+      },
+    };
+  }
+  function readable(o) {
+    const where = (a) => "[" + a.drive_clock + " · scene " + a.scene_number + " " + a.scene + " " + a.scene_time_s.toFixed(1) + " s · " + a.local_time.slice(11) + "] ";
+    const rows = o.conversation.map((c) => ({ s: c.at.session_s, line: where(c.at) + c.who[0].toUpperCase() + c.who.slice(1) + (c.origin ? " (" + c.origin + ")" : "") + ": " + c.text }));
+    const detail = (a) => a.setting ? ": " + a.setting + " " + a.from + " -> " + a.to : a.set_style ? ": " + a.set_style + " (" + a.turn + ")" : a.title ? ": " + a.title + " at " + X.fmtT(a.of_drive_s) : a.scene ? ": " + a.scene : a.to_clock ? " to " + a.to_clock : a.reason ? " (" + a.reason + ")" : "";
+    for (const a of o.activity) if (a.type !== "car held" && a.type !== "car moving again") rows.push({ s: a.at.session_s, line: where(a.at) + "· " + a.type + detail(a) });
+    rows.sort((a, b) => a.s - b.s);
+    return ["Mock D session " + o.session_id + ", " + o.started.local_time + (o.ended ? " to " + o.ended.local_time.slice(11) : " (open when saved)") + (o.end_reason ? ", ended by: " + o.end_reason : "")].concat(rows.map((x) => x.line));
+  }
+  function build(reason, final) {
+    const d = new Date(), turns = X.turns.map(turnRecord), offered = X.proactiveLog;
+    const o = {
+      format: sess.format, session_id: sess.session_id, page: sess.page, started: sess.started,
+      ended: final ? { wall_time: d.toISOString(), local_time: localTime(d), session_s: r((performance.now() - perf0) / 1000) } : null,
+      end_reason: final ? reason : null, saved: { wall_time: d.toISOString(), local_time: localTime(d), why: reason },
+      summary: {
+        questions: turns.length, answered: turns.filter((t) => t.answer.final).length, offered_unasked: offered.filter((p) => !p.suppressed).length,
+        offers_held_back: offered.filter((p) => p.suppressed).length, emotion_corrections: turns.reduce((n, t) => n + t.emotion.corrections.length, 0),
+        session_minutes: r((performance.now() - perf0) / 60000, 1), drive_reached: X.fmtT(S.T) + " of " + X.fmtT(X.TOTAL), drive_finished: S.ended,
+      },
+      transcript: null, // filled below: the conversation as plain lines
+      environment: sess.environment, drive: sess.drive, answers_from: sess.answers_from,
+      settings_at_start: sess.settings_at_start, settings_now: settings(),
+      turns, conversation: sess.conversation, activity: sess.activity,
+    };
+    o.transcript = readable(o);
+    return o;
+  }
+
+  const autoSave = () => !store || store.getItem(PREF) !== "off";
+  const fileName = (o) => "mock-d-session_" + o.started.local_time.replace(" ", "_").replace(/:/g, "-") + ".json";
+  function download(o) {
+    const json = JSON.stringify(o, null, 2), a = document.createElement("a");
+    a.download = fileName(o);
+    // a data: URL survives the page unloading (a blob: URL is revoked with the page); blobs for big files
+    a.href = json.length < 1.5e6 ? "data:application/json;charset=utf-8," + encodeURIComponent(json) : URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function persist() {
+    dirty = false; savedAt = performance.now();
+    if (store && sess) try { store.setItem(KEY, JSON.stringify(build("browser storage backup while the session was open", false))); } catch (e) {}
+  }
+  // the session is over: keep it as "previous" and download it if anything was asked
+  function end(reason) {
+    if (!sess || ended) return null;
+    ended = true;
+    const o = build(reason, true), want = autoSave() && o.turns.length > 0;
+    if (store) try { store.setItem(PREV, JSON.stringify(o)); store.removeItem(KEY); } catch (e) {}
+    if (want) download(o);
+    return o;
+  }
+  // a session that never reached end() (the tab crashed or was killed): download it on the next load
+  function recover() {
+    if (!store) return;
+    const raw = store.getItem(KEY); store.removeItem(KEY);
+    let o = null; try { o = raw && JSON.parse(raw); } catch (e) {}
+    if (o && o.turns && o.turns.length) {
+      o.end_reason = "not closed cleanly; recovered from browser storage when the page was next opened (" + localTime(new Date()) + ")";
+      o.transcript[0] = o.transcript[0].replace("(open when saved)", "(not closed cleanly; recovered on the next load)");
+      try { store.setItem(PREV, JSON.stringify(o)); } catch (e) {}
+      if (autoSave()) download(o);
+    }
+  }
+  function tick() {
+    if (!sess) return;
+    const now = watchState();
+    for (const k in now) {
+      if (now[k] === last[k]) continue;
+      if (k === "playing") activity(now[k] ? (S.T < 0.2 ? "drive started" : "drive resumed") : S.ended ? "drive finished" : "drive paused");
+      else if (k === "car_held") activity(now[k] ? "car held" : "car moving again", now[k] ? { reason: now[k] } : null);
+      else activity("setting changed", { setting: k, from: last[k], to: now[k] });
+    }
+    last = now;
+    if (dirty && performance.now() - savedAt > 2000) persist();
+  }
+  function note() {
+    const n = X.turns.length, prev = store && store.getItem(PREV);
+    $("saveNote").textContent = "This session: " + n + " question" + (n === 1 ? "" : "s") + ", started " + (sess ? sess.started.local_time.slice(11) : "?") + "." + (store ? "" : " Browser storage is off, so a crashed tab cannot be recovered.");
+    $("savePrev").style.display = prev ? "" : "none";
+  }
+  // Settings controls
+  $("autoSave").checked = autoSave();
+  $("autoSave").onchange = (e) => { if (store) store.setItem(PREF, e.target.checked ? "on" : "off"); };
+  $("saveNow").onclick = () => download(build("downloaded from Settings while the session was open", false));
+  $("savePrev").onclick = () => { try { download(JSON.parse(store.getItem(PREV))); } catch (e) {} };
+  $("setBtn").addEventListener("click", note);
+  window.addEventListener("beforeunload", () => end("page reloaded or closed"));
+  window.addEventListener("pagehide", () => end("page reloaded or closed"));
+  return { start, end, recover, tick, event: activity, build, download, get session() { return sess; } };
+})();
+
 // ---------- reset
 function doReset() {
+  LOG.end("Reset button");
   TTS.stop(); stopMic(); MIC.listening = null;
   X.reset(); EST.reset(); S.playing = false; S.ended = false;
   for (const k in ui.nodes) delete ui.nodes[k];
@@ -1478,6 +1684,7 @@ function doReset() {
   $("toast").classList.remove("show"); $("snap").classList.remove("show");
   ui.xSel = null; ui.xFollow = true; suggKey = "";
   buildTimeline(); renderMem(); renderSugg(); setPlayLabel(); renderX();
+  LOG.start();
 }
 
 // =========================================================================================
@@ -1617,7 +1824,7 @@ function frame(now) {
   if (MIC.listening && !MIC.listening.real) {
     const l = MIC.listening; l.t += dt;
     if (l.t > 0.2) { l.t = 0; l.i++; $("capU").textContent = l.words.slice(0, l.i).join(" "); }
-    if (l.i >= l.words.length) { MIC.listening = null; renderMicBtns(); ask(l.text, { scriptId: l.scriptId || undefined, spoken: true }); }
+    if (l.i >= l.words.length) { MIC.listening = null; renderMicBtns(); ask(l.text, { scriptId: l.scriptId || undefined, spoken: true, origin: l.origin }); }
   }
   // captions follow speech (about 3 words a second when spoken aloud)
   if (V.words && !V.done) {
@@ -1643,6 +1850,7 @@ function frame(now) {
     } else lt.classList.remove("show");
     if (F.seg.i !== lastSeg) { lastSeg = F.seg.i; $("maptag").firstChild.textContent = r.onMap ? "Map: " + r.B.map.name + " · " : "No map for this scene: straight road (illustrative) · "; }
   }
+  LOG.tick();
   $("hold").textContent = S.holdReason ? "Car held: " + S.holdReason.replace(/^car held /, "") : "";
   $("hold").classList.toggle("show", !!S.holdReason && S.playing);
   $("clock").textContent = X.fmtT(S.T) + " / " + X.fmtT(X.TOTAL);
@@ -1660,7 +1868,8 @@ function frame(now) {
 }
 renderMute(); renderTheme(); setView("chat"); buildTimeline(); renderMem(); renderSugg(); setPlayLabel();
 if (TTS.ok) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
-window.MOCKD = { EST, MAP, CTX, BACKEND, TTS, ask, drawRoadView, DATA: window.MOCKD_DATA }; // for the console and for wiring real components
+LOG.recover(); LOG.start();
+window.MOCKD = { EST, MAP, CTX, LOG, BACKEND, TTS, ask, drawRoadView, DATA: window.MOCKD_DATA }; // for the console and for wiring real components
 requestAnimationFrame(frame);
 })();
 </script>

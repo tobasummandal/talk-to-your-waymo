@@ -97,6 +97,62 @@ Left and right: the scenes use X-CPS's counter-clockwise convention, which is th
 world CARLA rendered (its front-camera images). The view follows the scenes' convention, so it
 agrees with the answers' "left" and "right"; drawn this way, Town06 appears mirrored.
 
+## Session transcript
+
+The page records the session as it goes and downloads it as one JSON file,
+`mock-d-session_<start time>.json`, when the session ends:
+- Reset;
+- reload;
+- closing the tab;
+- navigating away.
+
+It only does this if at least one question was asked.
+
+Settings → Session transcript has:
+- a switch for the automatic download;
+- **Download now**, which saves the current session without ending it;
+- **Previous session**, which downloads the last ended session again.
+
+While the session is open, the page keeps a copy in the browser's `localStorage`, saved every 2 s.
+If the tab crashes, the next load of the page downloads that copy, marked "not closed cleanly".
+
+Format `mock-d-session/1`:
+
+| Key | What it holds |
+|---|---|
+| `started`, `ended`, `end_reason`, `summary` | when the session ran (ISO and local time), what ended it, and the counts: questions, answers, offers, emotion corrections, how far the drive got |
+| `transcript` | the conversation as plain lines, in order, including play/pause, seek and setting changes. Format: `[drive clock · scene N id scene-time · local time] Who (how asked): text` |
+| `turns[]` | one record per question: see the list below |
+| `conversation[]` | every line said by the passenger or the car (questions, quick answers, answers, re-styled answers, unasked offers), each with an `at` stamp |
+| `activity[]` | everything else the passenger did: drive started, paused or resumed, timeline jumps, each setting changed, the car held while asking, moments opened, offers held back |
+| `drive`, `settings_at_start`, `settings_now`, `environment`, `answers_from` | the scene list (with each scene's map), settings, browser, and where the answers came from |
+
+Each `turns[]` record holds:
+- the question, and how it was asked:
+  - typed;
+  - a suggested question clicked;
+  - simulated speech;
+  - browser speech recognition;
+  - auto-asked;
+- `asked`: when it was asked, plus the scene frame of that moment;
+- `situation_when_asked`:
+  - speed;
+  - driving context and events;
+  - the traffic light;
+  - the car ahead;
+  - the five nearest road users, with direction, distance and speed;
+- `emotion`: the estimate, the belief, the style used and any corrections;
+- `about`: the road user and moment the question was resolved to;
+- `answer`: the quick answer, the final answer (with what was held back during an event), any re-styled versions, the wait, what changed meanwhile, the "based on" facts and the backend status.
+
+Every `at` stamp gives:
+- `wall_time` (ISO, UTC) and `local_time`;
+- `session_s`, the seconds since the page opened or was reset;
+- `drive_s` and `drive_clock`, the time in the simulated drive;
+- `scene_number`, `scene` and `scene_time_s`, the scene and the moment within it.
+
+With the live backend, `turns[].answer.backend` holds the reply's source and status.
+
 ## What is in `fake-backend.js`, and what replaces it
 
 | Key | Used for | Replaced by |
