@@ -18,6 +18,10 @@ DRIVING_PROMPT = (
 
 DEFAULT_MODEL_SIZE = "small.en"
 
+# Below / above these a transcript is not trusted (Whisper's own no-speech rule needs both at once).
+MIN_ASR_LOGPROB = -1.0
+MAX_NO_SPEECH_PROB = 0.6
+
 # With word timestamps on, the tiny/base models add hallucinated words after the question when given
 # any initial prompt ("... No rush. brush.", "... instead of the front? The main event."; 6 of 6 TTS
 # test clips with base.en, none with small.en). So by default the prompt is used from small up only.
@@ -35,6 +39,9 @@ class Transcript:
     words: list = field(default_factory=list)   # [(word, start_s, end_s)] relative to the clip start
     avg_logprob: float = 0.0                    # duration-weighted mean of the segments' avg_logprob
     no_speech_prob: float = 0.0                 # duration-weighted mean of the segments' no_speech_prob
+
+    def trusted(self, min_logprob=MIN_ASR_LOGPROB, max_no_speech_prob=MAX_NO_SPEECH_PROB):
+        return self.avg_logprob >= min_logprob and self.no_speech_prob <= max_no_speech_prob
 
     @property
     def speech_onset_s(self):
@@ -64,13 +71,15 @@ class Transcriber:
         self.model = WhisperModel(model_size, device=device, compute_type=compute_type,
                                   cpu_threads=cpu_threads, download_root=download_root)
 
-    def transcribe(self, pcm16k):
+    def transcribe(self, pcm16k, vad_filter=None):
+        """vad_filter: None uses the instance's setting; False transcribes the whole clip (the
+        pipeline's second pass on a loud clip in which the VAD heard no speech)."""
         segments, _ = self.model.transcribe(
             np.asarray(pcm16k, dtype=np.float32),
             language="en",
             beam_size=self.beam_size,
             word_timestamps=True,
-            vad_filter=self.vad_filter,
+            vad_filter=self.vad_filter if vad_filter is None else vad_filter,
             vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
             condition_on_previous_text=False,
             initial_prompt=self.initial_prompt,

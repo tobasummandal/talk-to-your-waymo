@@ -235,7 +235,7 @@
         <label class="file-btn"><button type="button" id="uploadBtn" tabindex="-1" aria-hidden="true" disabled>Upload audio…</button><input type="file" id="upload" accept="audio/*,.wav,.webm,.m4a,.mp3,.flac,.ogg" aria-label="Upload a recorded question" disabled></label>
         <span class="speech-state" id="speechState">Checking speech input…</span>
       </div>
-      <p class="hint">Audio goes only to this dashboard's local server (127.0.0.1), is processed in memory and is not saved. The words go through the classifier; the voice's arousal is a second sensor for the HMM.</p>
+      <p class="hint">Audio goes only to this dashboard's local server (127.0.0.1), is processed in memory and is not saved. The words go through the classifier; the voice's arousal is a second sensor for the HMM. By default the voice is compared with this rider's own first spoken questions (no voice sample beforehand), so the first one counts at half weight; Reset experiment starts a new rider.</p>
       <div class="status" id="status" aria-live="polite"></div>
       <div class="note" id="missing" hidden></div>
     </section>
@@ -404,6 +404,7 @@
     chips.append(el("span", "chip", `style: ${t.style}`));
     if (t.incongruent) chips.append(el("span", "chip warn", "words and voice disagree"));
     if (a.sensor_status === "ASSUMED") chips.append(el("span", "chip warn", "voice sensor model is a placeholder"));
+    if (a.sensor_status === "MEASURED_ACTED") chips.append(el("span", "chip warn", "voice sensor measured on acted speech (upper bound)"));
     box.append(chips);
     const cues = (a.cues || []).slice(0, 4);
     if (cues.length) { const ul = el("ul"); cues.forEach((c) => ul.append(el("li", null, c))); box.append(ul); }
@@ -641,7 +642,8 @@
     if (info.audio_sensor) {
       const a = info.audio_sensor;
       const t = matrixTable("Sensor model: voice arousal", `P(arousal bin = column | true emotion = row), ${a.file}`, "true \\ voice", a.emission, a.observations);
-      if (a.status === "ASSUMED") t.querySelector("caption").append(el("span", "caption-sub placeholder", "ASSUMED placeholder, not measured yet: record the team (speech/record_kit.py) and run speech/build_arousal_sensor.py"));
+      if (a.status === "ASSUMED") t.querySelector("caption").append(el("span", "caption-sub placeholder", "ASSUMED placeholder, not measured: run python -m speech.open_corpora --write to measure it on open acted corpora"));
+      if (a.status === "MEASURED_ACTED") t.querySelector("caption").append(el("span", "caption-sub placeholder", "calm and anxious rows measured on acted studio speech (RAVDESS, CREMA-D, JL-Corpus): an upper bound for real riders; curious and confused rows are still assumed (hand-set)"));
       tables.push(t);
     }
     // starting probabilities: one row, not a matrix
@@ -738,7 +740,7 @@
 
   // ---------------------------------------------------------------- speech
   let recording = null;   // { recorder, chunks, stream }
-  let passengerBaseline = [];   // arousal of earlier usable spoken questions (optional baseline mode)
+  let passengerBaseline = [];   // arousal of earlier usable spoken questions (baseline mode, the default)
 
   function bytesToBase64(buf) {
     const bytes = new Uint8Array(buf);
@@ -813,7 +815,7 @@
     let s;
     try { s = await (await fetch("/api/speech/info")).json(); } catch { return; }
     speechReady = s.state === "ready";
-    const where = speechReady ? `${s.asr_model} + ${s.arousal_backend} voice model (${s.mode === "baseline" ? "per-passenger baseline" : "raw arousal score"})` : "";
+    const where = speechReady ? `${s.asr_model} + ${s.arousal_backend} voice model (${s.mode === "baseline" ? "voice compared with this rider's first questions" : "raw arousal score, fixed cutoffs"})` : "";
     els.speechState.textContent = {
       ready: `Speech ready: ${where}.`,
       loading: "Loading the speech models (the first run downloads about 2 GB)…",

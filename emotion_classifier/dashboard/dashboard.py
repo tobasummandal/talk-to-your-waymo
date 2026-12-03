@@ -79,7 +79,7 @@ class SpeechService:
             print("Loading speech models (first run downloads them) ...", flush=True)
             self.pipeline = SpeechPipeline(asr_model=self.options["asr_model"],
                                            arousal_backend=self.options["arousal_backend"],
-                                           baseline=True if self.options["baseline"] else None)
+                                           baseline=self.options["baseline"])
             self.state = "ready"
             print("Speech input ready.", flush=True)
         except Exception as e:  # missing package, no network for the first download, ...
@@ -288,11 +288,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 if self.speech and self.speech.pipeline and self.speech.pipeline.prosody:
                     sensor = self.speech.pipeline.prosody.sensor_file
                 elif self.speech:
-                    from speech.prosody import DEFAULT_SENSOR_DIR, load_prosody_config
+                    from speech.estimator import default_audio_sensor
 
-                    config = load_prosody_config(DEFAULT_SENSOR_DIR)
-                    mode = "baseline_mode" if self.speech.options["baseline"] or config.get("baseline") else "raw_mode"
-                    sensor = DEFAULT_SENSOR_DIR / config[mode]["sensor_file"]
+                    sensor = default_audio_sensor(baseline=self.speech.options["baseline"],
+                                                  backend=self.speech.options["arousal_backend"])
                 self.estimators[key] = EmotionEstimator(SAVED_MODELS / key, predictor=self.predictors[key],
                                                         audio_sensor=sensor)
             except Exception as e:  # e.g. the audio sensor matrix is missing
@@ -407,8 +406,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         fuse both channels with the earlier questions (replayed, as in _hmm_step) in the HMM.
 
         Body: {"audio_b64": <any audio file, base64>, "model": <classifier key>, "observations": [...earlier
-        questions, as for /api/hmm/step...], "passenger": <id>, "baseline_arousal": [...] (optional
-        baseline mode: arousal of this passenger's earlier usable questions, oldest first)}.
+        questions, as for /api/hmm/step...], "passenger": <id>, "baseline_arousal": [...] (baseline
+        mode, the default: arousal of this passenger's earlier usable questions, oldest first)}.
         The audio is decoded and processed in memory and never written to disk.
         """
         if not self.speech or self.speech.state != "ready":
@@ -489,8 +488,12 @@ def main():
     parser.add_argument("--asr-model", default="small.en", help="faster-whisper size for spoken questions")
     parser.add_argument("--arousal-backend", choices=["audeering", "odyssey"], default=None,
                         help="speech-emotion model for the voice channel (default: saved_models/prosody_arousal's)")
-    parser.add_argument("--baseline", action="store_true",
-                        help="optional: measure voice arousal against each passenger's own baseline")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--raw", dest="baseline", action="store_false", default=None,
+                      help="voice channel in raw mode: fixed cutoffs on the raw arousal score, no rider baseline")
+    mode.add_argument("--baseline", dest="baseline", action="store_true", default=None,
+                      help="voice channel in baseline mode (the default unless the config says otherwise): "
+                           "compare each rider with their own first questions")
     args = parser.parse_args()
 
     DashboardHandler.predictors, DashboardHandler.missing, DashboardHandler.test_questions = load_everything()

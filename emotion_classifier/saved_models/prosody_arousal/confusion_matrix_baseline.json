@@ -1,6 +1,12 @@
 {
-  "status": "ASSUMED",
-  "warning": "PLACEHOLDER, NOT A MEASUREMENT. Hand-set P(arousal bin | true emotion) from the design doc (section 5.4), stored as pseudo-counts out of 100 per emotion. Replace it by recording the team (python -m speech.record_kit) and running python -m speech.build_arousal_sensor.",
+  "status": "MEASURED_ACTED",
+  "warning": "Calm and anxious rows MEASURED ON ACTED STUDIO SPEECH (RAVDESS, CREMA-D, JL-Corpus): an upper bound for real riders. Curious and confused rows are still ASSUMED (hand-set in the design doc; no open corpus has them). Stored as pseudo-counts out of 100 per row.",
+  "row_status": {
+    "anxious": "measured on acted corpora",
+    "calm": "measured on acted corpora",
+    "curious": "ASSUMED",
+    "confused": "ASSUMED"
+  },
   "emotions": [
     "anxious",
     "calm",
@@ -16,17 +22,21 @@
   ],
   "binning": "z = arousal - passenger baseline, baseline_mode cutoffs",
   "backend": "audeering",
+  "cutoffs": {
+    "low_below": -0.014,
+    "high_from": 0.152
+  },
   "n_test": 400,
   "counts": [
     [
-      15,
-      35,
-      50
+      10,
+      25,
+      65
     ],
     [
-      50,
-      40,
-      10
+      57,
+      41,
+      2
     ],
     [
       25,
@@ -41,14 +51,14 @@
   ],
   "p_pred_given_true": [
     [
-      0.15,
-      0.35,
-      0.5
+      0.1,
+      0.25,
+      0.65
     ],
     [
-      0.5,
-      0.4,
-      0.1
+      0.57,
+      0.41,
+      0.02
     ],
     [
       0.25,
@@ -60,5 +70,20 @@
       0.45,
       0.25
     ]
-  ]
+  ],
+  "measured_clips": {
+    "calm": {
+      "ravdess": 288,
+      "crema-d": 1062
+    },
+    "anxious": {
+      "ravdess": 186,
+      "crema-d": 1149,
+      "jl": 235
+    }
+  },
+  "corpora": "RAVDESS (CC BY-NC-SA 4.0), CREMA-D (ODbL 1.0), JL-Corpus (CC0 1.0)",
+  "mapping": "calm: RAVDESS calm + neutral, CREMA-D neutral; anxious: RAVDESS fearful, CREMA-D fear, JL anxious",
+  "measured": "2026-12-02",
+  "made_by": "speech/open_corpora.py --write"
 }

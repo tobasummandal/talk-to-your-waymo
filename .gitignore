@@ -22,3 +22,7 @@ emotion_classifier/saved_models/gpt2/model.safetensors
 # Team voice recordings (speech/record_kit.py) and anything derived from them: keep them on the
 # recording laptop, never in git
 emotion_classifier/recordings/
+
+# Open acted speech corpora (RAVDESS, CREMA-D, JL-Corpus) and their scores, downloaded by
+# speech/open_corpora.py: audio never goes in git
+emotion_classifier/corpora/

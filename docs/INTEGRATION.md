@@ -137,15 +137,18 @@ agent_id=...)` is built, so X-CPS is untouched. Code: `emotion_classifier/speech
    - `Transcriber`: local faster-whisper (`small.en`, int8, CPU; `base.en` for lower latency), word
      timestamps, Silero VAD, a driving-vocabulary prompt. The transcript becomes `Question.text`.
    - `ProsodyEstimator`: a pretrained speech-emotion model's vocal arousal, binned low / mid / high.
-     **Default:** the raw arousal score with fixed cutoffs, full weight from the first question, no
-     per-passenger state. **Optional plus:** a per-passenger baseline (`"baseline": true` /
-     `--baseline`): bins on arousal minus the passenger's own early-question level, half weight until a
-     baseline exists. Per-speaker normalisation raised fear-vs-neutral AUC from 0.76 to 0.80 in the
-     design document's check (acted CREMA-D clips). Arousal only: audio valence re-reads the words.
+     **Default:** each rider is compared with their own first questions in the ride (no prerecorded
+     voice sample): bins on arousal minus the mean of the rider's first two usable questions, with the
+     first question counted at half weight against a population mean. Raw arousal levels shift between
+     recording setups (with one model, neutral speech scores 0.43 on RAVDESS, 0.31 on CREMA-D and 0.27
+     on JL-Corpus), so fixed raw cutoffs (`--raw`, `"baseline": false`) stay selectable but are not the default.
+     Weakness: a rider already tense at the first questions sets a high baseline. Arousal only: audio
+     valence re-reads the words.
 3. **Fusion.** `EmotionEstimator.observe_speech(turn)` labels the transcript with Kate's classifier
    (an ASR-robust retrained one by default) and calls `HMM.update_multi({"speech_text": label,
    "audio": bin})`; each channel has its own sensor model (the classifier's confusion matrix measured on
-   transcripts; the voice's matrix from the team's recordings) and abstains when its input is
+   transcripts; for the voice, calm and anxious rows measured on open acted corpora by
+   `speech/open_corpora.py`, curious and confused rows still assumed) and abstains when its input is
    unreliable. Typed questions keep the text channel and its typed-text matrix.
 4. **Style.** The style directive (table above) is chosen by expected cost under the belief, not by
    its argmax: answering an anxious passenger at length costs 5× any other mismatch. `incongruent`

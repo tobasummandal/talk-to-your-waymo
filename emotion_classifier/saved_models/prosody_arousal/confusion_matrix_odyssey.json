@@ -1,0 +1,89 @@
+{
+  "status": "MEASURED_ACTED",
+  "warning": "Calm and anxious rows MEASURED ON ACTED STUDIO SPEECH (RAVDESS, CREMA-D, JL-Corpus): an upper bound for real riders. Curious and confused rows are still ASSUMED (hand-set in the design doc; no open corpus has them). Stored as pseudo-counts out of 100 per row.",
+  "row_status": {
+    "anxious": "measured on acted corpora",
+    "calm": "measured on acted corpora",
+    "curious": "ASSUMED",
+    "confused": "ASSUMED"
+  },
+  "emotions": [
+    "anxious",
+    "calm",
+    "curious",
+    "confused"
+  ],
+  "rows": "true emotion",
+  "columns": "observation",
+  "observations": [
+    "low",
+    "mid",
+    "high"
+  ],
+  "binning": "raw arousal score, raw_mode cutoffs",
+  "backend": "odyssey",
+  "cutoffs": {
+    "low_below": 0.282,
+    "high_from": 0.401
+  },
+  "n_test": 400,
+  "counts": [
+    [
+      12,
+      26,
+      62
+    ],
+    [
+      55,
+      41,
+      4
+    ],
+    [
+      25,
+      45,
+      30
+    ],
+    [
+      30,
+      45,
+      25
+    ]
+  ],
+  "p_pred_given_true": [
+    [
+      0.12,
+      0.26,
+      0.62
+    ],
+    [
+      0.55,
+      0.41,
+      0.04
+    ],
+    [
+      0.25,
+      0.45,
+      0.3
+    ],
+    [
+      0.3,
+      0.45,
+      0.25
+    ]
+  ],
+  "measured_clips": {
+    "calm": {
+      "ravdess": 288,
+      "crema-d": 1062
+    },
+    "anxious": {
+      "ravdess": 186,
+      "crema-d": 1149,
+      "jl": 235
+    }
+  },
+  "corpora": "RAVDESS (CC BY-NC-SA 4.0), CREMA-D (ODbL 1.0), JL-Corpus (CC0 1.0)",
+  "mapping": "calm: RAVDESS calm + neutral, CREMA-D neutral; anxious: RAVDESS fearful, CREMA-D fear, JL anxious",
+  "measured": "2026-12-02",
+  "made_by": "speech/open_corpora.py --write"
+}
