@@ -516,12 +516,13 @@ shouted or screamed clips, so when it hears nothing in a clip with 30 ms frames 
 unaffected. In the live pipeline a clip found this way also needs at least one recognised word, so a
 horn or a slammed door is not read as a tense voice. The recogniser's own VAD is the same Silero model
 and usually drops such a clip too, so when its first pass hears no words (and the clip passes the
-speech-length and noise checks) the pipeline transcribes the clip again with that VAD switched off. Without its VAD Whisper can hallucinate short text on noise
-("Thank you." over a horn), so words from a transcript the estimator would not trust (no-speech
-probability above 0.6 or log-probability below -1) don't count; if there are no trusted words, the
-channel abstains ("loud sound but no words recognised"). The reason text adds pitch, loudness and speaking
-rate (librosa; relative to the rider's first questions in baseline mode), phrased as observations
-("voice sounds tense"), never as a diagnosis.
+speech-length and noise checks) the pipeline transcribes the clip again with that VAD switched off.
+Without its VAD Whisper can hallucinate short text on noise ("Thank you." over a horn), so words from
+a transcript the estimator would not trust (no-speech probability above 0.6 or log-probability below
+-1) don't count; if there are no trusted words, the channel abstains ("loud sound but no words
+recognised"). The reason text adds pitch, loudness and speaking rate (librosa; relative to the
+rider's first questions in baseline mode), phrased as observations ("voice sounds tense"), never as a
+diagnosis.
 
 **Models and licences.** Weights are downloaded at runtime into the Hugging Face cache, pinned to a
 revision, and never committed. Neither model's own code is run: their heads are declared in
@@ -733,7 +734,9 @@ downloads and no microphone.
   passenger has been measured; the per-passenger override stays available.
 - `small.en` takes about 1.7-2.1 s per question on a laptop CPU (Apple silicon, 4 threads), `base.en`
   about 0.5 s; the voice model runs in parallel (0.4-0.5 s), and the classifier, HMM and style take
-  under 20 ms. On a heavily loaded machine `small.en` took 3.5-4 s and `base.en` 0.8-1.3 s.
+  under 20 ms. On a heavily loaded machine `small.en` took 3.5-4 s and `base.en` 0.8-1.3 s. A clip
+  found only by the loudness fallback with no words on the first pass is transcribed a second time
+  without Whisper's VAD, which adds about one more recogniser pass (`asr_without_vad` in the timings).
 
 ## Sources
 
