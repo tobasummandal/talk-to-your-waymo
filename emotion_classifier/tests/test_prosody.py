@@ -300,6 +300,16 @@ def test_pipeline_loud_clip_with_only_untrusted_words_abstains(avg_logprob, no_s
     assert turn.transcript == "Thank you." and turn.no_speech_prob == no_speech_prob
 
 
+def test_pipeline_does_not_retranscribe_a_loud_clip_the_channel_skips_anyway():
+    """Regression: a short loud burst (a door, ~0.5 s) is under the 0.8 s speech minimum, so the
+    voice channel skips it whatever the words. A VAD-off pass there only costs time and lets
+    hallucinated text replace the empty transcript."""
+    asr = FakeTranscriber([("Thank", 0.2, 0.5), ("you.", 0.5, 0.8)])
+    turn = _pipeline(asr, [0.8]).process(voice(0.5, amp=0.5, silence=1.0), passenger_id="p")
+    assert asr.calls == [None] and turn.transcript == ""
+    assert turn.arousal_bin is None and turn.audio_abstain_reason.startswith("too little speech")
+
+
 def test_pipeline_does_not_retranscribe_a_clip_the_vad_heard():
     asr = FakeTranscriber([("hello", 0.1, 0.4)])
     pipe = _pipeline(asr, [0.5])

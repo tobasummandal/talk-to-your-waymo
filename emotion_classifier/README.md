@@ -515,8 +515,8 @@ shouted or screamed clips, so when it hears nothing in a clip with 30 ms frames 
 (adding up to at least 0.3 s), those loud stretches are used as the speech instead. Quiet clips are
 unaffected. In the live pipeline a clip found this way also needs at least one recognised word, so a
 horn or a slammed door is not read as a tense voice. The recogniser's own VAD is the same Silero model
-and usually drops such a clip too, so when its first pass hears no words the pipeline transcribes the
-clip again with that VAD switched off. Without its VAD Whisper can hallucinate short text on noise
+and usually drops such a clip too, so when its first pass hears no words (and the clip passes the
+speech-length and noise checks) the pipeline transcribes the clip again with that VAD switched off. Without its VAD Whisper can hallucinate short text on noise
 ("Thank you." over a horn), so words from a transcript the estimator would not trust (no-speech
 probability above 0.6 or log-probability below -1) don't count; if there are no trusted words, the
 channel abstains ("loud sound but no words recognised"). The reason text adds pitch, loudness and speaking

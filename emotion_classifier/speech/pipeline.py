@@ -53,7 +53,7 @@ class SpeechPipeline:
         timings["asr_parallel_with_arousal"] = round((time.perf_counter() - t0) * 1000, 1)
         heard = transcript.words
         if measurement is not None and measurement.speech_found_by == "loudness":
-            if not transcript.words:
+            if not transcript.words and self.prosody._abstain_reason(measurement) is None:
                 transcript = timed("asr_without_vad", self.transcriber.transcribe, pcm16k, False)
             heard = transcript.words if transcript.trusted() else []
 

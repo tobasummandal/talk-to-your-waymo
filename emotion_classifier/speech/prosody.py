@@ -231,12 +231,12 @@ class ProsodyEstimator:
         non-speech sound (a horn, a door) is not scored as a tense voice."""
         if m.arousal is None or m.signal.voiced_s <= 0:
             return "no speech detected"
-        if m.speech_found_by == "loudness" and words is not None and not words:
-            return "loud sound but no words recognised"
         if m.signal.voiced_s < self.abstain["min_voiced_s"]:
             return f"too little speech ({m.signal.voiced_s:.1f} s < {self.abstain['min_voiced_s']} s)"
         if m.signal.snr_db is not None and m.signal.snr_db < self.abstain["min_snr_db"]:
             return f"too noisy (SNR {m.signal.snr_db:.0f} dB < {self.abstain['min_snr_db']} dB)"
+        if m.speech_found_by == "loudness" and words is not None and not words:
+            return "loud sound but no words recognised"
         return None
 
     def score(self, m, passenger_id="passenger", words=None):
