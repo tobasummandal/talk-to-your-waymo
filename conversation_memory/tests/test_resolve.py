@@ -94,3 +94,14 @@ def test_described_road_user_is_left_to_xcps_grounding():
 def test_frame_is_clamped_to_the_scene():
     r = run("What happened 30 seconds ago?", memory_about(2, 30), clock=10)
     assert r.frame == 0
+
+
+def test_the_car_with_nothing_after_it_is_our_car():
+    # gpt-4o's key info for "Why is the car slowing down?" on the nuPlan drives
+    gpt4o = KeyInfo(None, True, None, None, None, "the car")
+    r = resolve("Why is the car slowing down?", gpt4o, "WHY_ACTION", memory_about(None, 70), 185, 1200)
+    assert (r.agent_id, r.agent_source) == (None, "ego")
+    behind = KeyInfo(None, True, "BEHIND", None, None, "the car behind")
+    r = resolve("How did the car behind influence us?", behind, "AGENT_INFLUENCE",
+                memory_about(None, 70), 185, 1200)
+    assert r.agent_source == "described"

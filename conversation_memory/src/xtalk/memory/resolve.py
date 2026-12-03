@@ -53,6 +53,8 @@ _DEMONSTRATIVE = re.compile(
     r"\b(?:that|this|the same) (?:car|vehicle|agent|truck|one|road user)\b", re.I
 )
 _PRONOUN = re.compile(r"\b(?:it|its|it's|they|them|their)\b", re.I)
+# "the car" with nothing after it is the passenger's own car (the ego), never a described road user
+_OUR_CAR = re.compile(r"(?:the|our|my) (?:car|vehicle|self-driving car|ego(?: car)?)|ego|we|us", re.I)
 _EGO = re.compile(r"\b(?:ego|we|us|our|you|your)\b", re.I)
 _BACK = re.compile(
     r"\b(?:then|back then|at that (?:time|moment|point|second)|that (?:moment|decision|point)"
@@ -92,6 +94,8 @@ def resolve(text: str, key_info, subcategory: str | None, memory: ConversationMe
 def _agent(text, key_info, subcategory, memory, elliptical) -> tuple[int | None, str]:
     if key_info.agent_explicit_id is not None:
         return key_info.agent_explicit_id, "explicit"
+    if key_info.agent_is_fuzzy and _is_our_car(key_info.reference) and subcategory not in _AGENT_TYPES:
+        return None, "ego"
     if key_info.agent_is_fuzzy and not _points_back(key_info.reference):
         return None, "described"
     focus = memory.focus.agent_id
@@ -112,6 +116,11 @@ def _agent(text, key_info, subcategory, memory, elliptical) -> tuple[int | None,
         if elliptical and about_agent:
             return focus, "memory_pronoun"
     return None, "none"
+
+
+def _is_our_car(reference: str | None) -> bool:
+    """gpt-4o reports "Why is the car slowing down?" as a fuzzy road user called "the car"."""
+    return bool(_OUR_CAR.fullmatch((reference or "").strip(" .?!").strip()))
 
 
 def _points_back(reference: str | None) -> bool:
