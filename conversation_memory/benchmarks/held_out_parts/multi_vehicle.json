@@ -1,0 +1,128 @@
+{
+ "conversations": [
+  {
+   "id": "multi_vehicle_h1",
+   "scene": "multi_vehicle",
+   "mood": "confused",
+   "turns": [
+    {
+     "text": "Wait, what color does the car think the traffic light is right now?",
+     "asked_at": 5.0,
+     "gold": {
+      "agent": null,
+      "time_s": 5.0,
+      "category": "A"
+     },
+     "why": "about the traffic light (null); 'right now' = 5.0 s; asking for the traffic light's colour (A)."
+    },
+    {
+     "text": "Huh, how likely was it to be red back then?",
+     "asked_at": 6.5,
+     "gold": {
+      "agent": null,
+      "time_s": 5.0,
+      "category": "A"
+     },
+     "why": "'it' = traffic light (null) from turn 1; 'back then' = 5.0 s from turn 1; asking how likely the light is red (A)."
+    },
+    {
+     "text": "Okay, and what about car 8, did that one affect what we were doing at six seconds?",
+     "asked_at": 8.0,
+     "gold": {
+      "agent": 8,
+      "time_s": 6.0,
+      "category": "C"
+     },
+     "why": "'car 8' and 'that one' = agent 8 (first mention by number); 'at six seconds' = 6.0 s; asking how agent 8 influenced the car (C)."
+    },
+    {
+     "text": "What if our camera had stopped seeing it at eight seconds, would we have done anything different?",
+     "asked_at": 9.5,
+     "gold": {
+      "agent": 8,
+      "time_s": 8.0,
+      "category": "E"
+     },
+     "why": "'it' = agent 8 from turn 3; 'at eight seconds' = 8.0 s; counterfactual about agent 8 not being seen from 8.0 s onwards (E)."
+    },
+    {
+     "text": "Wait, going back to that light, why aren't we stopping for it now?",
+     "asked_at": 11.0,
+     "gold": {
+      "agent": null,
+      "time_s": 11.0,
+      "category": "D"
+     },
+     "why": "'that light' and 'it' = traffic light (null) from turns 1-2; 'now' = 11.0 s; asking why the car is not stopping (D)."
+    }
+   ]
+  },
+  {
+   "id": "multi_vehicle_h2",
+   "scene": "multi_vehicle",
+   "mood": "nervous",
+   "turns": [
+    {
+     "text": "Whoa, what is the car marked 3 doing right now, it's getting close!",
+     "asked_at": 4.5,
+     "gold": {
+      "agent": 3,
+      "time_s": 4.5,
+      "category": "B"
+     },
+     "why": "'the car marked 3' = agent 3 (first mention by number); 'right now' = 4.5 s; asking what agent 3 is doing (B)."
+    },
+    {
+     "text": "Okay it's super close now, where does the car think that one is gonna end up?",
+     "asked_at": 7.5,
+     "gold": {
+      "agent": 3,
+      "time_s": 7.5,
+      "category": "A"
+     },
+     "why": "'that one' = agent 3 from turn 1; 'now' = 7.5 s; asking for agent 3's predicted position (A)."
+    },
+    {
+     "text": "Why didn't we slow down for it half a second ago?!",
+     "asked_at": 8.5,
+     "gold": {
+      "agent": 3,
+      "time_s": 8.0,
+      "category": "D"
+     },
+     "why": "'it' = agent 3 from turns 1-2; 'half a second ago' at 8.5 s = 8.0 s; asking why the car did not slow down for agent 3 (D)."
+    },
+    {
+     "text": "Wait, what about car 7, is that one making us slow down a bit right now?",
+     "asked_at": 10.0,
+     "gold": {
+      "agent": 7,
+      "time_s": 10.0,
+      "category": "C"
+     },
+     "why": "'car 7' and 'that one' = agent 7 (first mention by number); 'right now' = 10.0 s; asking how agent 7 influenced the car (C)."
+    },
+    {
+     "text": "Hold on, what's that first car doing now, did it get ahead of us?",
+     "asked_at": 11.0,
+     "gold": {
+      "agent": 3,
+      "time_s": 11.0,
+      "category": "B"
+     },
+     "why": "'that first car' and 'it' = agent 3 from turns 1-3; 'now' = 11.0 s; asking what agent 3 is doing (B)."
+    },
+    {
+     "text": "Jeez, what would happen if the front camera just died right now?!",
+     "asked_at": 12.0,
+     "gold": {
+      "agent": null,
+      "time_s": 12.0,
+      "category": "E"
+     },
+     "why": "about the car's front camera (null); 'right now' = 12.0 s; counterfactual about the front camera failing (E)."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "conversations": [
+  {
+   "id": "nu_04_h1",
+   "scene": "nu_04",
+   "mood": "nervous",
+   "turns": [
+    {
+     "text": "Whoa, why'd we slow way down just now?",
+     "asked_at": 41.5,
+     "gold": {
+      "agent": null,
+      "time_s": 40.0,
+      "category": "C"
+     },
+     "why": "Asking why the car itself braked sharply to 1.4 m/s at 40.0 s ('just now' before 41.5 s)."
+    },
+    {
+     "text": "What was that car right in front of us even doing then?",
+     "asked_at": 45.5,
+     "gold": {
+      "agent": 10,
+      "time_s": 40.0,
+      "category": "B"
+     },
+     "why": "'that car right in front of us' = agent 10 (the only road user directly ahead, 10 m away at 0.1 m/s); 'then' = 40.0 s from turn 1."
+    },
+    {
+     "text": "Ugh, what would've happened if we'd lost sight of it right then?",
+     "asked_at": 49.0,
+     "gold": {
+      "agent": 10,
+      "time_s": 40.0,
+      "category": "E"
+     },
+     "why": "'it' = agent 10 from turn 2; 'right then' = 40.0 s from turn 1; counterfactual where agent 10 stopped being seen."
+    },
+    {
+     "text": "Wait, why didn't we slow down when that car on our right got super close a second ago?",
+     "asked_at": 57.0,
+     "gold": {
+      "agent": 6,
+      "time_s": 56.0,
+      "category": "D"
+     },
+     "why": "'that car on our right' = agent 6 (right 4 m at 56.0 s while car stayed at 11.2 m/s, the only close road user on the right); 'a second ago' = 56.0 s."
+    },
+    {
+     "text": "Hold on, we're braking again, where does the car think that same one ahead of us from earlier is heading right now?",
+     "asked_at": 66.0,
+     "gold": {
+      "agent": 10,
+      "time_s": 66.0,
+      "category": "A"
+     },
+     "why": "'that same one ahead of us from earlier' = agent 10 from turns 2-3 (again the only road user directly ahead, 15 m away); 'right now' = 66.0 s; asking for its predicted direction."
+    }
+   ]
+  }
+ ]
+}

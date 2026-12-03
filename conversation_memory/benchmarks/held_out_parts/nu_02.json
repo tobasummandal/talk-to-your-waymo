@@ -1,0 +1,61 @@
+{
+ "conversations": [
+  {
+   "id": "nu_02_h1",
+   "scene": "nu_02",
+   "mood": "nervous",
+   "turns": [
+    {
+     "text": "Whoa, why'd we just brake so hard, was that because of the car right in front of us?",
+     "asked_at": 49.0,
+     "gold": {
+      "agent": 4,
+      "time_s": 48.0,
+      "category": "C"
+     },
+     "why": "'the car right in front of us' = agent 4 (ahead 12 m at 48 s); 'just brake so hard' = 48 s when speed dropped from 6.2 to 3.7 m/s."
+    },
+    {
+     "text": "Wait, we were super close to that stopped car right next to us on the right a couple seconds ago, why didn't we stop for it?",
+     "asked_at": 52.0,
+     "gold": {
+      "agent": 3,
+      "time_s": 50.0,
+      "category": "D"
+     },
+     "why": "'that stopped car right next to us on the right' / 'it' = agent 3 (right 4 m, 0.0 m/s at 50 s); 'a couple seconds ago' = 50 s; asking why the car did not stop."
+    },
+    {
+     "text": "Hold on, what's the one behind us doing right now? Feels like it's right on our tail.",
+     "asked_at": 56.0,
+     "gold": {
+      "agent": 11,
+      "time_s": 56.0,
+      "category": "B"
+     },
+     "why": "'the one behind us' = agent 11 (behind 8 m at 56 s); 'right now' = 56 s (asked_at); asking what agent 11 is doing. [edited on review: was 'came up kinda fast', which fits agent 8 (behind-left, 8.9 m/s) better than agent 11 (behind, 0.7 m/s)]"
+    },
+    {
+     "text": "Okay phew. Wait, going back to that first one in front of us, what if the car had stopped seeing it back then when we braked?",
+     "asked_at": 60.0,
+     "gold": {
+      "agent": 4,
+      "time_s": 48.0,
+      "category": "E"
+     },
+     "why": "'that first one in front of us' / 'it' = agent 4 from turn 1; 'back then when we braked' = 48 s from turn 1; what-if agent 4 stopped being seen."
+    },
+    {
+     "text": "Alright we're moving again, wait how fast are we even going right now?",
+     "asked_at": 64.0,
+     "gold": {
+      "agent": null,
+      "time_s": 64.0,
+      "category": "A"
+     },
+     "why": "Asking about the car itself (null) and its speed at 'right now' = 64 s (asked_at)."
+    }
+   ]
+  }
+ ]
+}

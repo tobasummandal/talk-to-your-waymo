@@ -1,0 +1,61 @@
+{
+ "conversations": [
+  {
+   "id": "nu_03_h1",
+   "scene": "nu_03",
+   "mood": "nervous",
+   "turns": [
+    {
+     "text": "Whoa, why are we slowing down so fast right now?",
+     "asked_at": 23.0,
+     "gold": {
+      "agent": null,
+      "time_s": 23.0,
+      "category": "C"
+     },
+     "why": "Asking why the car itself (agent null) is braking sharply at 'right now' (23.0 s, decelerating from 3.2 m/s at 22.0 s to 0.6 m/s at 24.0 s)."
+    },
+    {
+     "text": "Yikes, that car zipping past on our right is way too close, where's it gonna go?",
+     "asked_at": 26.5,
+     "gold": {
+      "agent": 4,
+      "time_s": 26.5,
+      "category": "A"
+     },
+     "why": "'that car zipping past on our right' = agent 4 (the only agent on the right at 26.0 s, ahead-right 6 m at 5.5 m/s); asking for its predicted position/direction at 26.5 s."
+    },
+    {
+     "text": "Okay we're still not moving... wait, what's that one creeping up on the right doing?",
+     "asked_at": 42.5,
+     "gold": {
+      "agent": 1,
+      "time_s": 42.5,
+      "category": "B"
+     },
+     "why": "'that one creeping up on the right' = agent 1 (the only agent on the right at 42.0 s, right 4 m at 2.7 m/s); asking about its behaviour at 42.5 s."
+    },
+    {
+     "text": "Hey, we're speeding right past it now, why didn't we slow down for it?",
+     "asked_at": 57.5,
+     "gold": {
+      "agent": 1,
+      "time_s": 57.5,
+      "category": "D"
+     },
+     "why": "'it' = agent 1 from turn 3 (still the only car on our right, ahead-right 5 m at 56.0 s and right 4 m at 58.0 s as the car accelerates to 7.0 m/s); asking why the car did not slow down at 'now' (57.5 s)."
+    },
+    {
+     "text": "Wait, back when we slowed down so fast earlier, what if the front camera had cut out right then?",
+     "asked_at": 62.0,
+     "gold": {
+      "agent": null,
+      "time_s": 23.0,
+      "category": "E"
+     },
+     "why": "'back when we slowed down so fast earlier' / 'right then' = 23.0 s from turn 1; asking a front-camera-failure what-if about the car itself (agent null)."
+    }
+   ]
+  }
+ ]
+}
