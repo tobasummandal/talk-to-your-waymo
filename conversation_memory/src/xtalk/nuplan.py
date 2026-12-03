@@ -265,6 +265,8 @@ def convert(db: sqlite3.Connection, start_s: float, duration_s: float, scene_id:
                 "dataset": "nuplan", "log": s.log_name, "location": s.location,
                 "start_s": start_s, "duration_s": duration_s,
                 "initial_timestamp_us": int(round(s.t[first] * 1e6)),
+                # map coordinates of the scene's (0, 0): scene = map - origin_xy, no rotation
+                "origin_xy": [round(float(origin[0]), 3), round(float(origin[1]), 3)],
             },
             "edits": [],
             "corrections": [
