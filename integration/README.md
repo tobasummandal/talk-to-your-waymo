@@ -64,6 +64,20 @@ predicted to be 15 metres behind and 9 metres left of where we are now." About $
 calls, now sent together), X-CPS's evidence 23.8 s (almost all attribution), our answer 3.2 s.
 `precompute.py` moves the attribution before the demo.
 
+**Seconds per follow-up question** (median, attribution precomputed, empty response cache per
+variant, 3 Dec 2026; 9 study-scene and 10 long-drive turns per cell, so rough):
+
+| Variant | gpt-4o, study | gpt-4o, long | Sol, study | Sol, long |
+|---|---|---|---|---|
+| X-CPS alone | 3.0 | 4.2 | 6.4 | 11.6 |
+| transcript | 3.2 | 4.7 | 11.6 | 13.5 |
+| memory | 2.6 | 3.9 | 11.3 | 13.0 |
+| memory+prompt | 2.4 | 2.4 | 5.7 | 5.8 |
+
+Our prompt asks for short answers, so Sol writes much less than with X-CPS's 3-paragraph template;
+that output length, not the memory, is most of Sol's time. A moment that is not precomputed adds
+about 24 s of attribution.
+
 ## What still has to change
 
 Found by running the parts together. Owners are suggestions.
