@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ride Dashboard Mock</title>
+<style>
+:root{color-scheme:light;
+  --bg:#f3f4f6;--panel:#ffffff;--panel2:#f8f9fb;--ink:#1a1f26;--muted:#5f6b7a;--line:#e1e5ea;--chip:#eef1f4;
+  --accent:#1f6feb;--accent-soft:#e6efff;--warn:#b54708;--warn-soft:#fff3e0;--ok:#067647;--ok-soft:#e3f6ec;--danger:#c4320a;
+  --sys:#f1f4f8;--pro:#fff4e5;--code:#f6f8fa;
+  --emo-anxious:#f47230;--emo-calm:#00b894;--emo-curious:#257de0;--emo-confused:#ee7fac;
+  --bev-ground:#dce3db;--bev-road:#b9bfc6;--bev-shoulder:#c9ced3;--bev-curb:#8b939c;--bev-walk:#e6e1d6;--bev-line:#ffffff;--bev-yellow:#d4a017;--bev-agent:#6b7684;--bev-agent-stroke:#ffffff;
+  --bev-ego:#1f6feb;--bev-event:#e8890c;--bev-focus:#c026d3;--bev-plan:#067647;--bev-label-bg:rgba(255,255,255,.9);--bev-label:#1a1f26;
+  --shadow:0 8px 24px rgba(16,24,40,.12);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){color-scheme:dark;
+  --bg:#0f1318;--panel:#171c22;--panel2:#1d232a;--ink:#e6eaef;--muted:#97a3b1;--line:#2a323b;--chip:#232a32;
+  --accent:#4c8dff;--accent-soft:#1a2a44;--warn:#f0a35a;--warn-soft:#33261a;--ok:#3fbf7f;--ok-soft:#183026;--sys:#1f262e;--pro:#2e2416;--code:#12171c;
+  --emo-anxious:#e76624;--emo-calm:#00a888;--emo-curious:#338ced;--emo-confused:#e24d8b;
+  --bev-ground:#131a16;--bev-road:#2c3239;--bev-shoulder:#262b31;--bev-curb:#59616b;--bev-walk:#34322d;--bev-line:rgba(255,255,255,.78);--bev-yellow:#d9a52b;--bev-agent:#8a95a3;--bev-agent-stroke:#0f1318;
+  --bev-ego:#4c8dff;--bev-event:#f0a35a;--bev-focus:#e879f9;--bev-plan:#3fbf7f;--bev-label-bg:rgba(23,28,34,.92);--bev-label:#e6eaef;--shadow:0 8px 24px rgba(0,0,0,.45);
+}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0f1318;--panel:#171c22;--panel2:#1d232a;--ink:#e6eaef;--muted:#97a3b1;--line:#2a323b;--chip:#232a32;
+  --accent:#4c8dff;--accent-soft:#1a2a44;--warn:#f0a35a;--warn-soft:#33261a;--ok:#3fbf7f;--ok-soft:#183026;--sys:#1f262e;--pro:#2e2416;--code:#12171c;
+  --emo-anxious:#e76624;--emo-calm:#00a888;--emo-curious:#338ced;--emo-confused:#e24d8b;
+  --bev-ground:#131a16;--bev-road:#2c3239;--bev-shoulder:#262b31;--bev-curb:#59616b;--bev-walk:#34322d;--bev-line:rgba(255,255,255,.78);--bev-yellow:#d9a52b;--bev-agent:#8a95a3;--bev-agent-stroke:#0f1318;
+  --bev-ego:#4c8dff;--bev-event:#f0a35a;--bev-focus:#e879f9;--bev-plan:#3fbf7f;--bev-label-bg:rgba(23,28,34,.92);--bev-label:#e6eaef;--shadow:0 8px 24px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- header */
+.top{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:650;margin-right:2px}
+.badge{font-size:12px;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;min-width:96px}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;min-width:118px;justify-content:center}
+.btn svg{width:16px;height:16px;flex:none}
+.seg{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--panel)}
+.seg .lbl{font-size:12px;color:var(--muted);padding:0 6px 0 8px}
+.seg button{border:none;background:none;border-radius:999px;padding:3px 10px;font-size:13px}
+.seg button.on{background:var(--ink);color:var(--panel)}
+.menu{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px;width:330px;z-index:40;display:none;font-size:13px}
+.pop.show{display:block}
+.pop h4{margin:10px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pop h4:first-child{margin-top:0}
+.pop label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
+.pop input[type=text]{width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:12px var(--mono)}
+.pop .note{color:var(--muted);font-size:12px}
+
+/* ---------- layout */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:12px;padding:12px}
+.app.xopen{grid-template-columns:minmax(0,1.05fr) minmax(320px,.9fr) minmax(360px,.95fr)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* ---------- road panel */
+.stage{position:relative;flex:1;min-height:300px;background:var(--bev-ground)}
+#bev{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:14px;top:12px;right:14px;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+.hud .spd{background:var(--panel);border-radius:14px;padding:6px 12px;box-shadow:var(--shadow);line-height:1.1}
+.hud .spd b{font-size:28px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.hud .spd span{font-size:12px;color:var(--muted);display:block}
+.hud .ctx{background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted);box-shadow:var(--shadow);max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .ctx.active{color:var(--warn);font-weight:600}
+.light{margin-left:auto;display:none;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px 10px;box-shadow:var(--shadow);font-size:13px}
+.light.show{display:flex}
+.light .lamp{display:flex;flex-direction:column;gap:3px;background:#1d2229;border-radius:6px;padding:4px}
+.light .lamp i{width:11px;height:11px;border-radius:50%;background:#3a4048;display:block}
+.light .lamp i.r.on{background:#ff4d4f;box-shadow:0 0 8px #ff4d4f}
+.light .lamp i.y.on{background:#ffc53d;box-shadow:0 0 8px #ffc53d}
+.light .lamp i.g.on{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.light b{display:block;font-size:14px}
+.light small{color:var(--muted)}
+.hold{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--warn);color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;font-size:13px;display:none;box-shadow:var(--shadow)}
+.hold.show{display:block}
+.toast{position:absolute;left:50%;top:110px;transform:translateX(-50%);width:min(520px,88%);background:var(--panel);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);display:none;gap:10px;align-items:flex-start;border-left:4px solid var(--warn)}
+.toast.show{display:flex;animation:pop .3s ease}
+.toast .tt{font-size:15px}
+.toast .why{font-size:12px;color:var(--muted);margin-top:2px}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+.scenecard{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--panel);border-radius:14px;padding:10px 16px;box-shadow:var(--shadow);font-size:14px;display:none;text-align:center}
+.scenecard.show{display:block;animation:fade 2.2s ease forwards}
+@keyframes fade{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.foot{position:absolute;left:12px;bottom:10px;right:12px;display:flex;gap:8px;align-items:flex-end;pointer-events:none}
+.foot>*{pointer-events:auto}
+.tag{font-size:12px;color:var(--muted);background:var(--bev-label-bg);padding:3px 9px;border-radius:8px}
+.zoom{margin-left:auto;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:16px;line-height:1}
+.legendbox{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.legendbox .k{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.roadinfo{border:none;background:none;color:var(--accent);padding:0;font-size:12px;text-decoration:underline}
+.timeline{position:relative;padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--panel)}
+.tl{position:relative;height:28px;cursor:pointer}
+.tl .bar{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:var(--chip)}
+.tl .prog{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent)}
+.tl .sb{position:absolute;top:0;height:10px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;border-left:1px solid var(--line);padding-left:3px}
+.tl .mk{position:absolute;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--panel);padding:0}
+.mk.ev{top:9px;background:var(--warn)} .mk.q{top:9px;background:var(--accent)} .mk.p{top:9px;background:var(--ok)}
+.tlcap{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+/* ---------- conversation panel */
+.phead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.phead h2{font-size:14px;margin:0}
+.mem{padding:6px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem b{color:var(--ink);font-weight:600}
+.view{flex:1;min-height:0;display:none;flex-direction:column}
+.view.show{display:flex}
+.chat{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.chat .empty{color:var(--muted);font-size:14px;text-align:center;margin:auto;max-width:300px}
+.msg{max-width:94%}
+.msg.user{align-self:flex-end;text-align:right}
+.bubble{display:inline-block;padding:9px 13px;border-radius:16px 16px 4px 16px;background:var(--accent);color:#fff;text-align:left}
+.meta{font-size:12px;color:var(--muted);margin-top:3px}
+.emo{display:inline-flex;gap:6px;align-items:center;margin-top:5px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--panel)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.emo-pop{margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:left;font-size:13px;display:none}
+.emo-pop.show{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chips button,.opt{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:3px 10px;font-size:12px}
+.opt.sel{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.card{background:var(--sys);border-radius:16px 16px 16px 4px;padding:10px 13px}
+.card.pro{background:var(--pro)}
+.card .lead{font-size:16px}
+.card .rest{margin-top:6px}
+.card .phase{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+.card .phase .acts{margin-left:auto;display:flex;gap:4px}
+.icon{border:none;background:none;padding:2px 4px;border-radius:6px;color:var(--muted);font-size:12px;display:inline-flex;align-items:center;gap:3px}
+.icon:hover{background:var(--chip);color:var(--ink)}
+.icon svg{width:14px;height:14px}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prov{color:var(--muted);font-style:italic}
+.stale{margin-top:8px;padding:7px 10px;border-radius:10px;background:var(--warn-soft);font-size:13px}
+.stale b{color:var(--warn)}
+.more{margin-top:4px;border:none;background:none;color:var(--accent);padding:0;font-size:13px}
+.based{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center}
+.based .l{font-size:12px;color:var(--muted)}
+.based button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:2px 7px;font-size:12px;text-align:left}
+.based button span{color:var(--muted)}
+.composer{border-top:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px}
+.sugg button{border:1px solid var(--accent);color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:5px 11px;font-size:13px;text-align:left}
+.sugg .none{font-size:12px;color:var(--muted)}
+.inrow{display:flex;gap:6px}
+.inrow input{flex:1;min-width:0;padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.round{width:40px;height:40px;border-radius:50%;border:none;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.round.ghost{background:var(--chip);color:var(--ink)}
+.round.rec{background:var(--danger);color:#fff;animation:pulse2 1.1s infinite}
+.round svg{width:18px;height:18px}
+@keyframes pulse2{0%{box-shadow:0 0 0 0 rgba(196,50,10,.5)}100%{box-shadow:0 0 0 12px rgba(196,50,10,0)}}
+
+/* ---------- voice view */
+.voice{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 18px 8px;overflow:auto;text-align:center}
+.orb{width:116px;height:116px;flex:none;border-radius:50%;position:relative;display:grid;place-items:center;margin-top:6px}
+.orb .core{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),transparent 60%),var(--ringc,var(--emo-calm));box-shadow:0 0 50px var(--ringc,var(--emo-calm));transition:background .4s,box-shadow .4s}
+.orb .ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--ringc,var(--emo-calm));opacity:.5}
+.orb.listening .ring{animation:pulse 1.2s ease-out infinite}
+.orb.thinking .ring{border-style:dashed;animation:spin 3s linear infinite}
+.orb.speaking .core{animation:talk .45s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1);opacity:.7}to{transform:scale(1.35);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes talk{from{transform:scale(.92)}to{transform:scale(1.05)}}
+.vstatus{font-size:14px;color:var(--muted);min-height:20px}
+.heard{font-size:12px;color:var(--muted);min-height:18px}
+.capU{font-size:15px;color:var(--muted);min-height:22px}
+.capS{font-size:22px;line-height:1.35;font-weight:500;min-height:60px;max-height:190px;overflow:auto;width:100%}
+.capS .w{opacity:.2;transition:opacity .15s}
+.capS .w.on{opacity:1}
+.vchanged{font-size:13px;color:var(--warn);min-height:0}
+.recent{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px;text-align:left}
+.recent .it{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px;display:flex;gap:8px}
+.recent .it b{color:var(--ink);font-weight:600}
+.ptt{width:96px;height:96px;border-radius:50%;border:2px solid var(--ink);background:var(--panel2);font-weight:600;font-size:13px;flex:none;display:grid;place-items:center;align-content:center;gap:2px}
+.ptt svg{width:22px;height:22px}
+.ptt.rec{border-color:var(--danger);color:var(--danger);animation:pulse2 1.1s infinite}
+.ptt:disabled{opacity:.4;cursor:default}
+.vrow{display:flex;align-items:center;gap:14px;justify-content:center;width:100%}
+
+/* ---------- explain panel */
+.explain{display:none}
+.app.xopen .explain{display:flex}
+.xhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.xhead h2{font-size:14px;margin:0}
+.xhead select{max-width:58%;margin-left:auto;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:12px}
+.tabs{display:flex;gap:2px;padding:4px 8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{border:none;background:none;padding:6px 9px;border-bottom:2px solid transparent;color:var(--muted);font-size:13px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.xbody{flex:1;overflow:auto;padding:12px 14px;font-size:13px}
+.xbody h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 6px}
+.xbody h3:first-child{margin-top:0}
+.xbody .muted,.muted{color:var(--muted)}
+.xbody pre{font:11.5px/1.45 var(--mono);background:var(--code);border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;word-break:break-word;margin:0;max-height:420px;overflow:auto}
+.kv{display:grid;grid-template-columns:132px 1fr;gap:4px 10px}
+.kv>div:nth-child(odd){color:var(--muted)}
+.stylebox{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2)}
+.stylebox .s{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.stylebox q{display:block;margin-top:6px;color:var(--muted);font-style:italic}
+table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-weight:500;color:var(--muted);font-size:12px}
+table.t td.n{text-align:right}
+.hbar{position:relative;height:14px;background:var(--chip);border-radius:4px;min-width:80px}
+.hbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--muted)}
+.hbar i.hi{background:var(--accent)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:var(--shadow);display:none;white-space:nowrap;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-bottom:6px;align-items:center}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.linkbtn{border:none;background:none;color:var(--accent);padding:0;font-size:12px;text-decoration:underline}
+.xempty{color:var(--muted);text-align:center;margin-top:30px}
+.srcpill{display:inline-block;font:11px var(--mono);background:var(--chip);border-radius:6px;padding:1px 6px}
+
+/* ---------- snapshot modal */
+.snap{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;place-items:center;z-index:50}
+.snap.show{display:grid}
+.snap .box{background:var(--panel);border-radius:18px;padding:14px;width:min(560px,94vw);box-shadow:var(--shadow)}
+.snap canvas{width:100%;height:300px;border-radius:12px;display:block;background:var(--bev-ground)}
+.snap .f{font-size:13px;margin:10px 0;color:var(--muted)}
+
+#errs{display:none}
+@media (max-width:1180px){
+  .app.xopen{grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr)}
+  .app.xopen .explain{position:fixed;right:10px;top:64px;bottom:10px;width:min(440px,94vw);z-index:30;box-shadow:var(--shadow)}
+}
+@media (max-width:820px){
+  body{height:auto}.app,.app.xopen{grid-template-columns:1fr;height:auto}.stage{height:420px;flex:none}.talk{min-height:600px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Ride assistant</span>
+  <span class="badge" title="The X-CPS study scenes are 12.4 s long; a longer drive is simulated by playing 6 scenes back to back. Scene 4 is synthetic.">Simulated drive · 6 scenes · 1 synthetic</span>
+  <span class="clock" id="clock">0:00.0</span>
+  <button class="btn primary" id="play" title="Start or pause the drive (Space)">▶ Start drive</button>
+  <div class="seg" role="group" aria-label="Playback speed"><span class="lbl">Speed</span><button data-sp="0.25">¼×</button><button data-sp="0.5">½×</button><button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button></div>
+  <div class="seg" role="group" aria-label="While a question is asked" title="Pause: the car holds while you type or talk and until the answer has arrived and been spoken. Keep driving: the drive goes on and late answers are flagged if the situation changed."><span class="lbl">While asking</span><button data-mode="keep" class="on">Keep driving</button><button data-mode="pause">Pause car</button></div>
+  <span class="sp"></span>
+  <button class="btn on" id="suggBtn" aria-pressed="true" title="Show suggested questions">Suggestions</button>
+  <button class="btn" id="mute" aria-pressed="false" title="Speak answers aloud (M)"></button>
+  <button class="btn" id="theme" title="Theme: auto / light / dark"></button>
+  <div class="menu">
+    <button class="btn" id="setBtn" aria-haspopup="true" aria-expanded="false" title="Settings">⚙ Settings</button>
+    <div class="pop" id="setPop" role="dialog" aria-label="Settings">
+      <h4>Scripted demo</h4>
+      <label><input type="checkbox" id="autoAsk"> <span>Auto-ask the scripted questions at their times</span></label>
+      <h4>Simulated answer latency</h4>
+      <div class="seg" role="group" aria-label="Latency"><button data-lat="1" class="on">X-CPS today (~20 s)</button><button data-lat="0.25">target (~5 s)</button><button data-lat="0.02">instant</button></div>
+      <h4>Speech input</h4>
+      <label><input type="radio" name="mic" value="sim" checked> <span>Simulated (talk button "hears" the next suggested question)</span></label>
+      <label><input type="radio" name="mic" value="browser" id="micBrowser"> <span>Microphone, browser speech recognition <span class="note" id="micNote"></span></span></label>
+      <h4>Backend</h4>
+      <label><input type="radio" name="be" value="mock" checked> <span>Mock (offline, scripted answers)</span></label>
+      <label><input type="radio" name="be" value="live"> <span>Live: POST each question to the URL below <span class="note">(placeholder; the API server is not built yet; expects integration.session.Session.ask's reply)</span></span></label>
+      <input type="text" id="liveUrl" value="http://127.0.0.1:8765/api/ask" aria-label="Live backend URL">
+      <p class="note" style="margin:8px 0 0">Shortcuts: Space play/pause · E explain · M mute · V chat/voice</p>
+    </div>
+  </div>
+  <button class="btn" id="reset" title="Reset the drive, conversation, memory and emotion estimate">⟲ Reset</button>
+  <button class="btn" id="xBtn" aria-pressed="false" title="Show how the system read the conversation (E)">Explain ›</button>
+</header>
+
+<main class="app" id="app">
+  <section class="panel road" aria-label="Road view">
+    <div class="stage" id="stage">
+      <canvas id="bev" aria-label="Top-down view of the road, your car and nearby road users"></canvas>
+      <div class="hud">
+        <div class="spd"><b id="spd">0</b> mph<span id="spd2">0.0 m/s</span></div>
+        <div class="ctx" id="ctx">Cruising</div>
+        <div class="light" id="light" aria-live="polite"><div class="lamp"><i class="r"></i><i class="y"></i><i class="g"></i></div><div><b id="lightT"></b><small id="lightS"></small></div></div>
+      </div>
+      <div class="hold" id="hold"></div>
+      <div class="toast" id="toast" role="status"><div><div class="tt" id="toastT"></div><div class="why">Offered without being asked · <span id="toastW"></span></div></div></div>
+      <div class="scenecard" id="scenecard"></div>
+      <div class="foot">
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+          <span class="tag legendbox"><span><i class="k" style="background:var(--bev-ego)"></i>your car</span><span><i class="k" style="background:var(--bev-agent)"></i>road user (id)</span><span><i class="k" style="background:var(--bev-event)"></i>in an event</span><span><i class="k" style="background:var(--bev-focus)"></i>being discussed</span><span><i class="k" style="background:var(--bev-plan);border-radius:50%"></i>plan 0.5 s</span></span>
+          <span class="tag" id="seglabel"></span>
+          <span class="tag" id="maptag">Map · <button class="roadinfo" id="roadInfoBtn">about</button></span>
+        </div>
+        <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl" id="tl" role="slider" aria-label="Drive timeline" tabindex="0"><div class="bar"><div class="prog" id="prog"></div></div></div>
+      <div class="tlcap"><span>click to seek · <span style="color:var(--warn)">●</span> events · <span style="color:var(--ok)">●</span> offered · <span style="color:var(--accent)">●</span> your questions</span><span id="segcap"></span></div>
+    </div>
+  </section>
+
+  <section class="panel talk" aria-label="Conversation">
+    <div class="phead">
+      <h2>Conversation</h2>
+      <div class="seg" role="tablist" aria-label="Conversation view" style="margin-left:auto"><button id="vChat" class="on" role="tab" aria-selected="true">Chat</button><button id="vVoice" role="tab" aria-selected="false">Voice</button></div>
+    </div>
+    <div class="mem" id="mem"><b>Remembering:</b> nothing yet</div>
+    <div class="view show" id="chatView">
+      <div class="chat" id="chat" aria-live="polite"><div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does. Answers are spoken aloud unless muted.</div></div>
+    </div>
+    <div class="view" id="voiceView">
+      <div class="voice">
+        <div class="orb" id="orb"><div class="ring"></div><div class="core"></div></div>
+        <div class="vstatus" id="vstatus">Idle, watching the road</div>
+        <div class="heard" id="heard"></div>
+        <div class="capU" id="capU"></div>
+        <div class="capS" id="capS" aria-live="polite"></div>
+        <div class="vchanged" id="vchanged"></div>
+        <div class="based" id="vbased" style="justify-content:center"></div>
+        <div class="recent" id="recent"></div>
+      </div>
+    </div>
+    <div class="composer">
+      <div class="sugg" id="sugg"></div>
+      <div class="vrow" id="pttRow" style="display:none"><button class="ptt" id="ptt" aria-label="Talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="pttL">Talk</span></button></div>
+      <form class="inrow" id="form"><input id="inp" aria-label="Your question" placeholder="Ask about the drive…" autocomplete="off"><button type="button" class="round ghost" id="mic" aria-label="Speak your question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" class="round" aria-label="Ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
+    </div>
+  </section>
+
+  <aside class="panel explain" id="explain" aria-label="Explainability">
+    <div class="xhead"><h2>How the system read this</h2><select id="xTurn" aria-label="Question to explain"></select><button class="icon" id="xClose" aria-label="Close explanations">✕</button></div>
+    <div class="tabs" id="xTabs" role="tablist"></div>
+    <div class="xbody" id="xBody"></div>
+  </aside>
+</main>
+
+<div class="snap" id="snap" role="dialog" aria-modal="true" aria-labelledby="snapT"><div class="box"><strong id="snapT"></strong><canvas id="snapC"></canvas><div class="f" id="snapF"></div><button class="btn primary" id="snapClose">Back to live view</button></div></div>
+<div id="errs"></div>
+<script>window.addEventListener("error",function(e){var d=document.getElementById("errs");if(d)d.textContent+="ERR: "+e.message+" @"+e.lineno+"\n";});</script>
+<script src="mock-d-data/drive.js"></script>
+<script src="mock-d-data/maps/index.js"></script>
+<script src="mock-d-data/fake-backend.js"></script>
+<script>
+/* talk-to-your-waymo mock engine (copied from mocks A-C; mock D's changes are marked [mock-d]).
+ * Offline only: no network, no LLM. Mock D reads the drive from mock-d-data/drive.js and every
+ * scripted or invented value from mock-d-data/fake-backend.js; numbers inside the answers are
+ * computed from the drive's tracks at the moment a question is asked. */
+(function () {
+  "use strict";
+  // [mock-d] the drive and everything scripted come from mock-d-data/*.js (see mock-d-data/README.md)
+  const MD = window.MOCKD_DATA || {};
+  if (!MD.drive || !MD.fake) {
+    document.body.insertAdjacentHTML("afterbegin", '<div style="padding:16px;background:#c4320a;color:#fff;font:16px system-ui">Mock D could not load its data: keep the <b>mock-d-data</b> folder (drive.js, fake-backend.js) next to this page.</div>');
+    throw new Error("mock-d-data/drive.js or mock-d-data/fake-backend.js did not load");
+  }
+  const DATA = MD.drive, FAKE = MD.fake;
+  const SEG = 12.4, DT = 0.1, NF = 124;
+  const SCENE_LABEL = FAKE.sceneLabels || {}; // [mock-d]
+  const segs = DATA.playlist.map((id, i) => ({ i, id, scene: DATA.scenes[id], t0: i * SEG, label: SCENE_LABEL[id] || id }));
+  const TOTAL = segs.length * SEG;
+
+  // ------------------------------------------------------------------ helpers
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const r1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+  const r0 = (v) => String(Math.round(v));
+  const fmtT = (T) => { const m = Math.floor(T / 60), s = T - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
+  const mph = (v) => Math.round(v * 2.23694);
+  function locate(T) {
+    T = clamp(T, 0, TOTAL - 1e-6);
+    const i = clamp(Math.floor(T / SEG), 0, segs.length - 1);
+    const f = clamp(Math.round((T - segs[i].t0) / DT), 0, NF - 1);
+    return { seg: segs[i], f };
+  }
+  const tOf = (segI, f) => segs[segI].t0 + f * DT;
+  function egoRow(seg, f) { return seg.scene.ego[clamp(f, 0, NF - 1)]; }
+  function speed(row) { return Math.hypot(row[3], row[4]); }
+  function ego(seg, f) {
+    const row = egoRow(seg, f);
+    const a = clamp(f - 3, 0, NF - 1), b = clamp(f + (f < 3 ? 3 : 0), 0, NF - 1);
+    const accel = b === a ? 0 : (speed(egoRow(seg, b)) - speed(egoRow(seg, a))) / ((b - a) * DT);
+    return { x: row[0], y: row[1], h: row[2], vx: row[3], vy: row[4], v: speed(row), accel };
+  }
+  function relOf(seg, f, ag) {
+    const row = ag.track[f]; if (!row) return null;
+    const e = egoRow(seg, f); const hr = (e[2] * Math.PI) / 180;
+    const dx = row[0] - e[0], dy = row[1] - e[1];
+    const fwd = dx * Math.cos(hr) + dy * Math.sin(hr);
+    const left = -dx * Math.sin(hr) + dy * Math.cos(hr);
+    const rvx = row[3] - e[3], rvy = row[4] - e[4];
+    const vFwdRel = rvx * Math.cos(hr) + rvy * Math.sin(hr);
+    const vLat = -row[3] * Math.sin(hr) + row[4] * Math.cos(hr);
+    const dist = Math.hypot(dx, dy);
+    const closing = dist > 0.1 ? -(dx * rvx + dy * rvy) / dist : 0;
+    return {
+      key: seg.i + ":" + ag.id, seg: seg.i, id: ag.id, type: ag.type, camera: ag.camera,
+      x: row[0], y: row[1], h: row[2], v: Math.hypot(row[3], row[4]), fwd, left, dist, closing, vFwdRel, vLat,
+      relH: ((row[2] - e[2] + 540) % 360) - 180,
+    };
+  }
+  function agents(seg, f) { return seg.scene.agents.map((a) => relOf(seg, f, a)).filter(Boolean); }
+  function sideWord(r) {
+    const fb = r.fwd >= 0 ? "ahead" : "behind";
+    if (Math.abs(r.left) < 2) return fb + " in our lane";
+    const lr = r.left > 0 ? "left" : "right";
+    return Math.abs(r.fwd) < 4 ? "alongside on the " + lr : fb + "-" + lr;
+  }
+  function lead(list) { let best = null; for (const r of list) if (r.fwd > 0 && Math.abs(r.left) < 2 && (!best || r.fwd < best.fwd)) best = r; return best; }
+  function nearest(list) { let best = null; for (const r of list) if (!best || r.dist < best.dist) best = r; return best; }
+
+  // ------------------------------------------------------------------ events (timeline + proactive)
+  // [mock-d] hand-annotated per scene in fake-backend.js; frames can be checked with verifyEvents().
+  const EVENT_DEFS = FAKE.events || {};
+  const events = [];
+  segs.forEach((s) => (EVENT_DEFS[s.id] || []).forEach((d, k) => events.push({ ...d, id: "e" + s.i + "_" + k, seg: s.i, T0: tOf(s.i, d.f0), T1: tOf(s.i, d.f1) })));
+  const GRACE = 3.0; // seconds an event still counts as "just happened" for context adaptation
+  function activeEvents(T) { return events.filter((e) => T >= e.T0 && T <= e.T1 + (e.level === "active" ? GRACE : 0)); }
+  function contextAt(T) {
+    const ev = activeEvents(T);
+    const level = ev.some((e) => e.level === "active") ? "active" : ev.length ? "notable" : "cruising";
+    return { level, events: ev };
+  }
+  function verifyEvents() {
+    const out = [];
+    for (const e of events) {
+      const seg = segs[e.seg];
+      if (e.kind === "braking") { const a = ego(seg, e.f0 + 3).accel; out.push(e.id + " braking accel " + a.toFixed(2)); }
+      if (e.agent != null) { const ag = seg.scene.agents.find((a) => a.id === e.agent); const r = relOf(seg, e.f0, ag); out.push(e.id + " agent " + e.agent + " fwd " + r.fwd.toFixed(1) + " left " + r.left.toFixed(1)); }
+      if (e.kind === "red") out.push(e.id + " cmd " + (seg.scene.traffic_light_command || [])[e.f0]);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ facts at a moment
+  function facts(T) {
+    const { seg, f } = locate(T);
+    const list = agents(seg, f), e = ego(seg, f);
+    const cmd = seg.scene.traffic_light_command ? seg.scene.traffic_light_command[f] : null;
+    const p = seg.scene.red_probability ? seg.scene.red_probability[f] : 0;
+    const ctx = contextAt(T);
+    return { T, seg, f, ego: e, agents: list, lead: lead(list), nearest: nearest(list), light: { cmd, p }, ctx, plan: seg.scene.plan ? seg.scene.plan[f] : null };
+  }
+
+  // ------------------------------------------------------------------ emotion estimator (lexical v0; mock D uses EST instead)
+  const CUES = FAKE.emotionCues; // [mock-d]
+  function estimateEmotion(text) {
+    const hits = {};
+    for (const st in CUES) hits[st] = CUES[st].filter(([re]) => re.test(text)).map(([, why]) => why);
+    let best = "calm", n = 0;
+    for (const st of ["anxious", "confused", "curious"]) if (hits[st].length > n) { best = st; n = hits[st].length; }
+    if (best === "calm") return { state: "calm", confidence: 0.6, reason: "no anxiety, confusion or curiosity cues in the wording", cues: [] };
+    const others = Object.keys(hits).filter((s) => s !== best && hits[s].length).map((s) => s + ": " + hits[s].join(", "));
+    const conf = clamp(0.55 + 0.12 * n - 0.07 * others.length, 0.5, 0.92);
+    return { state: best, confidence: conf, reason: hits[best].join(", ") + (others.length ? " (also " + others.join("; ") + ")" : ""), cues: hits[best] };
+  }
+
+  // ------------------------------------------------------------------ memory
+  const memory = { entities: new Map(), turns: [], lastAction: null, log: [] };
+  function remember(r, label, T, turnId) {
+    if (!r) return null;
+    const ex = memory.entities.get(r.key);
+    if (ex) { ex.lastT = T; ex.mentions.push(turnId); if (label && !ex.labels.includes(label)) ex.labels.push(label); return ex; }
+    const ent = { key: r.key, seg: r.seg, id: r.id, scene: segs[r.seg].id, labels: [label], firstT: T, lastT: T, mentions: [turnId] };
+    memory.entities.set(r.key, ent); return ent;
+  }
+  function entityList() { return Array.from(memory.entities.values()).sort((a, b) => b.lastT - a.lastT); }
+
+  // ------------------------------------------------------------------ scripted turns
+  const L = FAKE.latencySeconds; // [mock-d] simulated seconds per question type
+  function chip(label, value, T) { return { label, value, T }; }
+  function agentChip(r, T, name) { return chip(name || ("agent " + r.id), r.dist.toFixed(1) + " m " + sideWord(r) + ", " + r1(r.v) + " m/s", T); }
+
+  // [mock-d] helpers the scripted answers in fake-backend.js may use
+  const H = { L, DT, segs, events, memory, clamp, fmtT, r1, r0, mph, sideWord, chip, agentChip, remember, entityList, relOf, ego, tOf };
+  const SCRIPT = FAKE.script(H);
+
+  // ------------------------------------------------------------------ state machine
+  const S = { T: 0, E: 0, playing: false, speed: 1, mode: "keep", latencyScale: 1, autoDemo: false, ended: false, pinnedState: null, holdReason: null };
+  const turns = [], listeners = [], firedEvents = new Set(), proactiveLog = [];
+  const hooks = { estimate: null, extraHold: null }; // [mock-d] replaceable emotion estimate; extra reasons to hold the car in pause mode
+  let lastProactiveE = -1e9, turnSeq = 0;
+  function emit(type, payload) { for (const fn of listeners) { try { fn(type, payload); } catch (e) { console.error(e); } } }
+  function on(fn) { listeners.push(fn); }
+  const STYLE_RULE = {
+    anxious: "≤2 short sentences; lead with the current safety fact; no jargon; never claim safety the data does not support",
+    curious: "full detail: planner decision, predictor forecast, sensor/attribution evidence, numbers",
+    confused: "plain words, one analogy, at most one or two numbers",
+    calm: "default, about three sentences",
+  };
+  const LEVEL_RULE = { active: "active event → one sentence; rest deferred until the event clears", notable: "notable event → at most 3 sentences", cruising: "cruising → detail allowed" };
+  function sentences(s) { return s.split(/(?<=[.!?])\s+(?=[A-Z])/).map((x) => x.trim()).filter(Boolean); }
+  function applyContext(text, level) {
+    const ss = sentences(text);
+    if (level === "active") return { shown: ss[0], withheld: ss.slice(1).join(" ") };
+    if (level === "notable") return { shown: ss.slice(0, 3).join(" "), withheld: ss.slice(3).join(" ") };
+    return { shown: ss.join(" "), withheld: "" };
+  }
+  function scriptFor(text, T) {
+    let best = null, bestScore = 0;
+    for (const sc of SCRIPT) {
+      const sc0 = sc.keys.reduce((n, re) => n + (re.test(text) ? 1 : 0), 0);
+      const inWin = T >= sc.from && T <= sc.to;
+      const score = sc0 * (inWin ? 2 : 0);
+      if (score > bestScore) { best = sc; bestScore = score; }
+    }
+    return best;
+  }
+  function availableScript(T) { return SCRIPT.filter((sc) => T >= sc.from && T <= sc.to && !turns.some((t) => t.scriptId === sc.id)); }
+
+  function buildLLMInput(turn) {
+    const F = turn.F;
+    return {
+      question: turn.text, asked_at_s: +turn.T.toFixed(1), scene: F.seg.id, scene_frame: F.f, segment: F.seg.i + 1,
+      emotion: { state: turn.state, source: turn.override ? "passenger override" : "estimate", confidence: +turn.emotion.confidence.toFixed(2) },
+      driving_context: { level: F.ctx.level, events: F.ctx.events.map((e) => e.title) },
+      ego: { speed_mps: +F.ego.v.toFixed(2), accel_mps2: +F.ego.accel.toFixed(2), heading_deg: +F.ego.h.toFixed(1) },
+      plan_0p5s: F.plan,
+      agents: F.agents.slice().sort((a, b) => a.dist - b.dist).slice(0, 4).map((a) => ({ id: a.id, scene_key: a.key, rel: sideWord(a), dist_m: +a.dist.toFixed(1), speed_mps: +a.v.toFixed(1), closing_mps: +a.closing.toFixed(1) })),
+      traffic_light: { command: F.light.cmd, detector_red_p: F.light.p },
+      memory: { entities: entityList().slice(0, 4).map((e) => ({ key: e.key, labels: e.labels })), last_action: memory.lastAction ? memory.lastAction.desc : null, previous_turns: turns.filter((t) => t.id !== turn.id).slice(-3).map((t) => t.text) },
+      xcps_category: turn.cat,
+    };
+  }
+  function buildPrompt(turn) {
+    const inp = buildLLMInput(turn);
+    return [
+      "[system] You explain an autonomous vehicle's driving to a passenger. Answer only from EVIDENCE.",
+      "Style for passenger state '" + turn.state + "': " + STYLE_RULE[turn.state] + ".",
+      "Driving context '" + turn.F.ctx.level + "': " + LEVEL_RULE[turn.F.ctx.level] + ".",
+      "Conversation memory: " + (inp.memory.previous_turns.length ? inp.memory.previous_turns.map((q, i) => (i + 1) + ") " + q).join(" ") : "(none)") + " | entities: " + (inp.memory.entities.map((e) => e.key + "=" + e.labels[0]).join("; ") || "(none)"),
+      "Resolved references: " + turn.resolution.trace.join(" / "),
+      "",
+      "[user] Question (asked at " + fmtT(turn.T) + ", scene " + inp.scene + " frame " + inp.scene_frame + "): " + turn.text,
+      "EVIDENCE (X-CPS " + turn.cat + " evidence + scene facts):",
+      JSON.stringify({ ego: inp.ego, plan_0p5s: inp.plan_0p5s, agents: inp.agents, traffic_light: inp.traffic_light, driving_context: inp.driving_context }, null, 1),
+      "",
+      "[mock] Not sent anywhere. In the planned system X-CPS builds the evidence (cd_evidence / minimal_input_why) and our StyledClient sends this as one GPT-4o call.",
+    ].join("\n");
+  }
+  function latencyPlan(turn) { return FAKE.latencyStages(turn, S.latencyScale, L); } // [mock-d]
+
+  function ask(text, opts) {
+    opts = opts || {};
+    const T = S.T, sc = opts.scriptId ? SCRIPT.find((s) => s.id === opts.scriptId) : scriptFor(text, T);
+    const emo = hooks.estimate ? hooks.estimate(text, S.pinnedState) : estimateEmotion(text); // [mock-d]
+    const state = S.pinnedState || emo.style || emo.state; // [mock-d] answer in the chosen style (cost rule), not just the most likely state
+    const F = facts(T);
+    const turn = { id: "q" + (++turnSeq), scriptId: sc ? sc.id : null, text, T, E: S.E, F, emotion: emo, state, override: !!S.pinnedState, cat: sc ? sc.cat : "?", sub: sc ? sc.sub : "unscripted", latency: sc ? sc.latency : 6, phase: "asked", stale: null, restyles: 0 };
+    turn.resolution = sc ? sc.resolve(F, T) : { trace: ["unscripted question: no reference resolution in the mock"] };
+    turn.content = sc ? sc.answer(F, state, turn.resolution) : unscripted(F);
+    turn.plan = latencyPlan(turn);
+    turn.dueAck = S.E + 0.2; turn.dueProv = S.E + 1.0; turn.dueFull = S.E + turn.plan.reduce((a, p) => a + p[1], 0);
+    turn.llmInput = buildLLMInput(turn); turn.prompt = buildPrompt(turn);
+    memory.turns.push({ id: turn.id, text, T, state, scriptId: turn.scriptId });
+    turns.push(turn);
+    emit("turn", turn);
+    return turn;
+  }
+  function unscripted(F) { return FAKE.unscripted(F, H); } // [mock-d]
+  function finalText(turn) { return turn.content[turn.state]; }
+  function rendered(turn) {
+    const lvl = turn.F.ctx.level; const ctxd = applyContext(finalText(turn), lvl);
+    return { level: lvl, rule: LEVEL_RULE[lvl], styleRule: STYLE_RULE[turn.state], ...ctxd };
+  }
+  function override(turnId, state, pin) {
+    const turn = turns.find((t) => t.id === turnId); if (!turn) return;
+    turn.state = state; turn.override = true; turn.restyles++;
+    if (pin) S.pinnedState = state;
+    turn.llmInput = buildLLMInput(turn); turn.prompt = buildPrompt(turn);
+    if (turn.phase === "full") { turn.phase = "restyling"; turn.dueFull = S.E + 3 * Math.max(S.latencyScale, 0.34); }
+    emit("override", turn);
+  }
+  function clearPin() { S.pinnedState = null; emit("pin", null); }
+  function staleness(turn) {
+    const A = turn.F, N = facts(S.T); const changes = [];
+    if (N.seg.i !== A.seg.i) changes.push("new road segment (scene " + (A.seg.i + 1) + " → " + (N.seg.i + 1) + ")");
+    const aEv = new Set(A.ctx.events.map((e) => e.id)), nEv = new Set(N.ctx.events.map((e) => e.id));
+    for (const e of N.ctx.events) if (!aEv.has(e.id)) changes.push("started: " + e.title.toLowerCase());
+    for (const e of A.ctx.events) if (!nEv.has(e.id)) changes.push("ended: " + e.title.toLowerCase());
+    if ((A.lead && A.lead.key) !== (N.lead && N.lead.key)) changes.push("the car ahead changed");
+    if (Math.abs(N.ego.v - A.ego.v) > 2) changes.push("speed " + r1(A.ego.v) + " → " + r1(N.ego.v) + " m/s");
+    return { changed: changes.length > 0, changes, update: changes.length ? turn.content.update(N) : "", atT: S.T };
+  }
+
+  function tick(dtWall) {
+    if (!S.playing || S.ended) return;
+    const d = dtWall * S.speed;
+    S.E += d;
+    const pending = turns.filter((t) => t.phase !== "full");
+    const extra = S.mode === "pause" && hooks.extraHold ? hooks.extraHold() : null; // [mock-d]
+    const hold = (S.mode === "pause" && pending.some((t) => t.phase !== "full")) || !!extra;
+    S.holdReason = hold ? (extra && !pending.length ? extra : "car held while answering (pause mode)") : null;
+    if (!hold) {
+      const prevT = S.T; S.T = Math.min(TOTAL, S.T + d);
+      const prevSeg = locate(prevT).seg.i, nowSeg = locate(S.T).seg.i;
+      if (nowSeg !== prevSeg) emit("segment", segs[nowSeg]);
+      checkEvents(prevT, S.T);
+      if (S.autoDemo) for (const sc of SCRIPT) if (prevT < sc.at && S.T >= sc.at && !turns.some((t) => t.scriptId === sc.id)) ask(sc.text, { scriptId: sc.id });
+      if (S.T >= TOTAL - 1e-6 && !pending.length) { S.ended = true; S.playing = false; emit("end", null); }
+    }
+    for (const t of turns) {
+      if (t.phase === "asked" && S.E >= t.dueAck) { t.phase = "ack"; emit("ack", t); }
+      if (t.phase === "ack" && S.E >= t.dueProv) { t.phase = "provisional"; emit("provisional", t); }
+      if ((t.phase === "provisional" || t.phase === "restyling") && S.E >= t.dueFull) {
+        const wasRestyle = t.phase === "restyling";
+        t.arrivedT = S.T; t.arrivedE = S.E;
+        if (!wasRestyle) t.stale = S.mode === "pause" ? { changed: false, changes: [], update: "", atT: S.T } : staleness(t);
+        t.phase = "full"; emit(wasRestyle ? "restyled" : "full", t);
+      }
+    }
+    if (S.T >= TOTAL - 1e-6 && !turns.some((t) => t.phase !== "full") && !S.ended) { S.ended = true; S.playing = false; emit("end", null); }
+  }
+  function checkEvents(a, b) {
+    for (const e of events) {
+      if (firedEvents.has(e.id) || !(a < e.T0 + 1e-9 && b >= e.T0)) continue;
+      firedEvents.add(e.id);
+      emit("event", e);
+      if (!e.proactive) continue;
+      const busy = turns.some((t) => t.phase !== "full" && t.F.seg.i === e.seg && t.cat !== "A");
+      const cool = S.E - lastProactiveE < 8;
+      const F = facts(e.T0);
+      const p = { event: e, T: e.T0, text: proactiveText(e, F), chips: proactiveChips(e, F) };
+      if (busy || cool) { p.suppressed = busy ? "passenger mid-conversation" : "proactive cooldown (8 s)"; proactiveLog.push(p); emit("proactive-suppressed", p); continue; }
+      lastProactiveE = S.E; proactiveLog.push(p); emit("proactive", p);
+    }
+  }
+  function proactiveText(e, F) { return FAKE.proactive.text(e, F, H); } // [mock-d]
+  function proactiveChips(e, F) { return FAKE.proactive.chips(e, F, H); }
+  function seek(T) { S.T = clamp(T, 0, TOTAL - 0.01); S.ended = false; for (const e of events) if (e.T0 > S.T) firedEvents.delete(e.id); emit("seek", S.T); }
+  function reset() { S.T = 0; S.E = 0; S.ended = false; S.playing = false; S.pinnedState = null; turns.length = 0; memory.entities.clear(); memory.turns.length = 0; memory.lastAction = null; firedEvents.clear(); proactiveLog.length = 0; lastProactiveE = -1e9; emit("reset", null); }
+
+  // ------------------------------------------------------------------ BEV renderer
+  function cssVar(el, name, fb) { const v = getComputedStyle(el).getPropertyValue(name).trim(); return v || fb; }
+  function drawBEV(canvas, T, opt) {
+    opt = opt || {};
+    const ctx = canvas.getContext("2d"); const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const F = facts(T); const sc = opt.scale || Math.min(w / 34, h / 70);
+    const cx = w / 2, cy = h * (opt.egoY || 0.68);
+    const col = (n, fb) => cssVar(canvas, n, fb);
+    ctx.fillStyle = col("--bev-bg", "#1d232b"); ctx.fillRect(0, 0, w, h);
+    // illustrative lanes (X-CPS has no map)
+    ctx.fillStyle = col("--bev-road", "#2a313a"); ctx.fillRect(cx - 3 * 3.5 * sc, 0, 6 * 3.5 * sc, h);
+    ctx.strokeStyle = col("--bev-lane", "rgba(255,255,255,.25)"); ctx.lineWidth = 1; ctx.setLineDash([sc * 3, sc * 4]);
+    const off = ((F.ego.x * 0) + (T * 10)) % 7;
+    for (let k = -2; k <= 2; k++) { const x = cx + (k + 0.5) * 3.5 * sc - 1.75 * sc; ctx.lineDashOffset = -off * sc; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    ctx.setLineDash([]);
+    const toS = (fwd, left) => [cx - left * sc, cy - fwd * sc];
+    // plan
+    if (opt.plan !== false && F.plan) {
+      ctx.fillStyle = col("--bev-plan", "#4cc38a");
+      const e = egoRow(F.seg, F.f), hr = (e[2] * Math.PI) / 180;
+      for (const p of F.plan) { const dx = p[0] - e[0], dy = p[1] - e[1]; const fw = dx * Math.cos(hr) + dy * Math.sin(hr), lf = -dx * Math.sin(hr) + dy * Math.cos(hr); const [sx, sy] = toS(fw, lf); ctx.beginPath(); ctx.arc(sx, sy, Math.max(2, sc * 0.35), 0, 7); ctx.fill(); }
+    }
+    const hl = opt.highlight || new Set(); const evA = new Set(F.ctx.events.filter((e) => e.agent != null && e.seg === F.seg.i).map((e) => F.seg.i + ":" + e.agent));
+    function car(fwd, left, relH, fill, stroke, label) {
+      const [sx, sy] = toS(fwd, left);
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate((-relH * Math.PI) / 180);
+      const L2 = 2.3 * sc, W2 = 0.95 * sc; ctx.fillStyle = fill; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-W2, -L2, 2 * W2, 2 * L2, sc * 0.4); else ctx.rect(-W2, -L2, 2 * W2, 2 * L2);
+      ctx.fill(); if (stroke) { ctx.lineWidth = 2.5; ctx.strokeStyle = stroke; ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(-W2 * 0.7, -L2 * 0.85, W2 * 1.4, L2 * 0.3);
+      ctx.restore();
+      if (label && opt.labels !== false) { ctx.fillStyle = col("--bev-label", "#cfd6de"); ctx.font = Math.max(10, sc * 1.1) + "px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText(label, sx + 1.3 * sc, sy + 0.4 * sc); }
+    }
+    for (const a of F.agents) {
+      const [sx, sy] = toS(a.fwd, a.left); if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+      const isEv = evA.has(a.key), isHl = hl.has(a.key);
+      car(a.fwd, a.left, a.relH, isEv ? col("--bev-event", "#e8a33d") : col("--bev-agent", "#7b8794"), isHl ? col("--bev-hl", "#6cb6ff") : null, opt.labels === "ids" || opt.labels === undefined ? "A" + a.id : null);
+    }
+    car(0, 0, 0, col("--bev-ego", "#e9eef3"), null, null);
+    if (F.light.cmd === "red" && opt.light !== false) {
+      ctx.fillStyle = col("--bev-red", "#e5534b"); ctx.beginPath(); ctx.arc(w - 18, 18, 7, 0, 7); ctx.fill();
+    }
+    return F;
+  }
+
+  window.XC = {
+    DATA, segs, TOTAL, SEG, events, SCRIPT, S, turns, memory, proactiveLog,
+    facts, contextAt, estimateEmotion, ask, override, clearPin, tick, seek, reset, on, drawBEV, rendered, finalText,
+    availableScript, entityList, fmtT, r1, mph, sideWord, verifyEvents, locate, STYLE_RULE, LEVEL_RULE,
+    hooks, // [mock-d]
+  };
+})();
+
+</script>
+<script>
+/* ==========================================================================================
+ * Mock D: combined ride dashboard (road view + chat/voice + explainability drawer).
+ *
+ * Offline, like mocks A-C. Data lives next to the page: mock-d-data/drive.js (the scene tracks)
+ * and mock-d-data/fake-backend.js (every scripted or invented value). The engine above is the
+ * mocks' shared engine (changes marked [mock-d]). Everything below is this page's UI plus four
+ * modules written to be swapped for the real components:
+ *
+ *   EST      emotion estimate. Same maths as emotion_classifier/speech/estimator.py: HMM with the
+ *            transitions/initial of hmm_parameters.py, the sensor model of
+ *            saved_models/transformer_encoder_asr/confusion_matrix.json (+1 smoothing), style by
+ *            expected cost (5x for missing an anxious passenger, speech/style.py) and the real style
+ *            directives. Only the classifier is a stand-in (lexical cues), marked as such.
+ *            Real: POST /api/hmm/step or /api/speech/step on emotion_classifier/dashboard/dashboard.py.
+ *   MAP      road maps (mock-d-data/maps/*.js, listed in maps/index.js; made from OpenDRIVE or
+ *            GeoPackage files by mock-d-data/tools). A scene is drawn on the map it names in
+ *            `map` ({id, offset | transform}), else on a map that lists its id or coordinate_frame,
+ *            else on a plain straight road. Format: mock-d-data/README.md, "Maps".
+ *   CTX      the memory hand-off in xtalk's shape (conversation_memory/src/xtalk/memory/context.py
+ *            prompt_context) and the answer prompt filled from integration/prompts/*.md.
+ *   BACKEND  `ask(text)`. "mock" runs the scripted engine; "live" POSTs
+ *            {text, at_s, scene, drive_time_s, channel} and expects the dict that
+ *            integration.session.Session.ask returns ({answer, emotion, about, resolution,
+ *            update, evidence, system_message, latency_s, ...}). No such HTTP server exists yet.
+ * ========================================================================================== */
+(function () {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const X = window.XC, S = X.S;
+const FAKE = window.MOCKD_DATA.fake; // scripted and invented values (mock-d-data/fake-backend.js)
+const EMOS = ["anxious", "calm", "curious", "confused"];
+const RAD = Math.PI / 180;
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pct = (p) => Math.round(p * 100) + "%";
+const sceneSec = (F) => +(F.f * 0.1).toFixed(1);
+const ICON_SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
+
+// =========================================================================================
+// EST: emotion estimate (HMM + cost-based style), mirroring speech/estimator.py
+// =========================================================================================
+const EST = (function () {
+  // emotion_classifier/hmm_parameters.py
+  const TRANS = {
+    anxious: { anxious: 0.5, calm: 0.2, curious: 0.1, confused: 0.2 },
+    calm: { anxious: 0.1, calm: 0.5, curious: 0.25, confused: 0.15 },
+    curious: { anxious: 0.1, calm: 0.3, curious: 0.5, confused: 0.1 },
+    confused: { anxious: 0.1, calm: 0.2, curious: 0.3, confused: 0.4 },
+  };
+  const INITIAL = { anxious: 0.25, calm: 0.25, curious: 0.25, confused: 0.25 };
+  // saved_models/transformer_encoder_asr/confusion_matrix.json (rows true, columns predicted), +1 smoothing
+  const SENSOR = { model: "transformer_encoder_asr", accuracy: 0.82, counts: [[88, 11, 4, 5], [9, 72, 9, 13], [4, 8, 76, 6], [1, 2, 0, 92]] };
+  const B = {};
+  EMOS.forEach((t, i) => { const row = SENSOR.counts[i]; const tot = row.reduce((a, b) => a + b, 0) + 4; B[t] = {}; EMOS.forEach((o, j) => (B[t][o] = (row[j] + 1) / tot)); });
+  // speech/style.py STYLE_DIRECTIVES and asymmetric_cost()
+  const DIRECTIVES = {
+    anxious: "At most 2 short sentences. Lead with the current safety fact (gap, speed, closing rate). No jargon, no speculation, and never claim safety the evidence does not support.",
+    curious: "Full X-CPS structure: planner decision, predictor forecast, sensor evidence, top features and scores.",
+    confused: "Plain words and one analogy. No numbers beyond one key distance or speed; define any term used.",
+    calm: "X-CPS default, trimmed to about 3 sentences.",
+  };
+  const cost = (style, truth) => (style === truth ? 0 : truth === "anxious" ? 5 : 1);
+  // Stand-in for the trained text classifier: lexical cues (fake-backend.js) turned into probabilities.
+  const CUES = FAKE.emotionCues;
+  function classify(text) {
+    const hits = {}, logit = { calm: 1.0 };
+    for (const st in CUES) { hits[st] = CUES[st].filter(([re]) => re.test(text)).map(([, w]) => w); logit[st] = 1.7 * hits[st].length; }
+    let z = 0; const p = {};
+    for (const e of EMOS) { p[e] = Math.exp(logit[e]); z += p[e]; }
+    for (const e of EMOS) p[e] /= z;
+    const label = EMOS.reduce((a, b) => (p[b] > p[a] ? b : a));
+    return { label, probabilities: p, cues: hits };
+  }
+  let belief = null; const history = [];
+  function prior() {
+    if (!belief) return { ...INITIAL };
+    const out = {}; for (const to of EMOS) out[to] = EMOS.reduce((a, fr) => a + belief[fr] * TRANS[fr][to], 0); return out;
+  }
+  function observe(text, pinned, channel) {
+    const cls = classify(text), pr = prior(), post = {};
+    let z = 0; for (const e of EMOS) { post[e] = pr[e] * B[e][cls.label]; z += post[e]; }
+    for (const e of EMOS) post[e] /= z;
+    belief = post;
+    const most = EMOS.reduce((a, b) => (post[b] > post[a] ? b : a));
+    const costs = {}; for (const s of EMOS) costs[s] = EMOS.reduce((a, t) => a + post[t] * cost(s, t), 0);
+    const chosen = EMOS.reduce((a, b) => (costs[b] < costs[a] ? b : a));
+    const state = pinned || most, style = pinned || chosen;
+    const spoken = channel === "speech";
+    const r = {
+      state, confidence: post[state], belief: post, prior: pr, most_likely: most, style, expected_costs: costs,
+      directive: DIRECTIVES[style], override: pinned || null, needs_confirmation: false, transcript: text, incongruent: false,
+      channels: {
+        text: { label: cls.label, probabilities: cls.probabilities, used: true, sensor: spoken ? "asr" : "typed", model: SENSOR.model + " (stand-in: lexical cues)", cues: cls.cues },
+        audio: { bin: null, used: false, note: spoken ? "simulated or browser speech: no audio sent for arousal scoring" : "typed question: no voice" },
+      },
+      observations: { [spoken ? "speech_text" : "text"]: cls.label },
+    };
+    r.reason = reason(r, cls, chosen);
+    history.push(r);
+    return r;
+  }
+  function reason(r, cls, chosen) {
+    let line = "words sound " + cls.label + " (" + pct(cls.probabilities[cls.label]) + ") -> most likely " + r.most_likely + " (" + pct(r.belief[r.most_likely]) + ")";
+    if (r.override) line += "; you set " + r.override + ", so I'll answer that way";
+    else if (chosen !== r.most_likely && chosen === "anxious") line += "; answering in the anxious style because a " + pct(r.belief.anxious) + " chance of anxiety makes it the safer choice";
+    else if (chosen !== r.most_likely) line += "; answering in the " + chosen + " style, which has the lowest expected cost";
+    return line;
+  }
+  function applyOverride(r, state) {
+    r.override = state; r.state = state; r.style = state; r.directive = DIRECTIVES[state]; r.confidence = r.belief[state];
+    r.reason = reason(r, { label: r.channels.text.label, probabilities: r.channels.text.probabilities }, state);
+  }
+  function reset() { belief = null; history.length = 0; }
+  return { observe, reset, applyOverride, TRANS, INITIAL, SENSOR, B, DIRECTIVES, history, classify };
+})();
+
+// =========================================================================================
+// MAP: road maps registered by mock-d-data/maps/*.js, and which one each scene is drawn on
+// =========================================================================================
+const MAP = (function () {
+  const bbox = (p) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < p.length; i += 2) { if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i]; if (p[i + 1] < y0) y0 = p[i + 1]; if (p[i + 1] > y1) y1 = p[i + 1]; } return [x0, y0, x1, y1]; };
+  const inPoly = (p, x, y) => { let c = false; for (let i = 0, k = p.length - 2; i < p.length; k = i, i += 2) { const yi = p[i + 1], yk = p[k + 1]; if ((yi > y) !== (yk > y) && x < ((p[k] - p[i]) * (y - yi)) / (yk - yi) + p[i]) c = !c; } return c; };
+  // Coordinates are shifted to start near (0, 0) when a map loads: canvas transforms are 32-bit, and
+  // UTM-sized numbers (nuPlan, ~4e6 m) would lose about a pixel. The shift is folded into each binding.
+  const shift = (p, O) => { const q = new Array(p.length); for (let i = 0; i < p.length; i += 2) { q[i] = p[i] - O[0]; q[i + 1] = p[i + 1] - O[1]; } return q; };
+  const maps = (window.MOCKD_DATA.maps || []).map((M) => {
+    const O = M.bbox ? [M.bbox[0], M.bbox[1]] : [0, 0];
+    const prep = (arr) => (arr || []).map((o) => { const p = shift(o.p, O); return { ...o, p, bb: bbox(p) }; });
+    return {
+      raw: M, id: M.id, name: M.name || M.id, frames: M.frames || [], scenes: M.scenes || [], notes: M.notes || [], origin: O,
+      bbox: M.bbox ? [0, 0, M.bbox[2] - O[0], M.bbox[3] - O[1]] : null,
+      lanes: prep(M.lanes),
+      marks: prep((M.marks || []).filter((m) => !m.j || m.t === "curb")), // inside junctions only the curbs
+      areas: prep(M.areas),
+      junctions: (M.junctions || []).map((j) => { const p = shift(j.hull, O); return { id: j.id, p, bb: bbox(p) }; }),
+    };
+  });
+  // map -> scene coordinates, as a canvas-style affine [a, b, c, d, e, f]
+  const ID = [1, 0, 0, 1, 0, 0];
+  const affine = (ref) => (ref.transform ? ref.transform.slice() : ref.offset ? [1, 0, 0, 1, -ref.offset[0], -ref.offset[1]] : ID);
+  const inverse = (T) => { const [a, b, c, d, e, f] = T, k = a * d - b * c; return [d / k, -b / k, -c / k, a / k, (c * f - d * e) / k, (b * e - a * f) / k]; };
+  const apply = (T, x, y) => [T[0] * x + T[2] * y + T[4], T[1] * x + T[3] * y + T[5]];
+  const compose = (W, T) => [W[0] * T[0] + W[2] * T[1], W[1] * T[0] + W[3] * T[1], W[0] * T[2] + W[2] * T[3], W[1] * T[2] + W[3] * T[3], W[0] * T[4] + W[2] * T[5] + W[4], W[1] * T[4] + W[3] * T[5] + W[5]];
+  const cache = new Map();
+  // the map a scene is drawn on: { map, T, Ti, how } or { map: null, why }
+  function bind(seg) {
+    if (cache.has(seg.id)) return cache.get(seg.id);
+    const sc = seg.scene; let ref = sc.map; if (typeof ref === "string") ref = { id: ref };
+    let out;
+    if (ref) {
+      const m = maps.find((x) => x.id === ref.id);
+      out = m ? { map: m, T: affine(ref), how: "the scene names map '" + ref.id + "'" + (ref.offset ? " with an offset" : ref.transform ? " with a transform" : "") } : { map: null, why: "the scene names map '" + ref.id + "', which is not loaded (maps/index.js)" };
+    } else {
+      const m = maps.find((x) => x.scenes.includes(seg.id) || x.frames.includes(sc.coordinate_frame));
+      out = m ? { map: m, T: ID, how: m.scenes.includes(seg.id) ? "the map lists this scene" : "its coordinate_frame '" + sc.coordinate_frame + "'" } : { map: null, why: "no loaded map lists this scene or its coordinate_frame '" + sc.coordinate_frame + "'" };
+    }
+    if (out.map) {
+      out.T = compose(out.T, [1, 0, 0, 1, out.map.origin[0], out.map.origin[1]]); // undo the load-time shift
+      out.Ti = inverse(out.T); out.scale = Math.sqrt(Math.abs(out.T[0] * out.T[3] - out.T[1] * out.T[2]));
+      const [ex, ey] = apply(out.Ti, sc.ego[0][0], sc.ego[0][1]), b = out.map.bbox;
+      if (b && (ex < b[0] || ex > b[2] || ey < b[1] || ey > b[3])) out = { map: null, why: "the scene starts outside map '" + out.map.id + "' (the file is cropped; rebuild it with this scene)" };
+    }
+    cache.set(seg.id, out); return out;
+  }
+  // Where a scene's traffic light stands. Map files carry no signal positions, so it is the point
+  // where the ego's recorded path (extended 150 m past its last frame) first enters a junction.
+  // Worked out once per scene, so the signal stays fixed on the road as the car drives past it.
+  const signals = new Map();
+  function signalFor(seg, B) {
+    if (signals.has(seg.id)) return signals.get(seg.id);
+    const E = seg.scene.ego, pts = [], cum = [];
+    let s = 0;
+    for (let k = 0; k < E.length; k++) { if (k) s += Math.hypot(E[k][0] - E[k - 1][0], E[k][1] - E[k - 1][1]); pts.push([E[k][0], E[k][1]]); cum.push(s); }
+    const last = E[E.length - 1], h = last[2] * RAD;
+    for (let d = 1; d <= 150; d++) { pts.push([last[0] + Math.cos(h) * d, last[1] + Math.sin(h) * d]); cum.push(s + d); }
+    const junctionAt = (x, y) => { const [qx, qy] = apply(B.Ti, x, y); return B.map.junctions.find((j) => qx >= j.bb[0] && qx <= j.bb[2] && qy >= j.bb[1] && qy <= j.bb[3] && inPoly(j.p, qx, qy)) || null; };
+    let out = null, prev = null;
+    for (let k = 0; k < pts.length; k++) {
+      const j = junctionAt(pts[k][0], pts[k][1]);
+      if (j && !prev) { out = { x: pts[k][0], y: pts[k][1], s: cum[k], id: j.id, egoS: cum.slice(0, E.length) }; break; }
+      prev = j;
+    }
+    signals.set(seg.id, out); return out;
+  }
+  return { maps, bind, signalFor, apply, compose };
+})();
+
+// =========================================================================================
+// Road renderer
+// =========================================================================================
+let zoom = 1;
+function viewHeading(F) { // the ego's heading smoothed over +-0.8 s, so the view does not wobble
+  const E = F.seg.scene.ego; let cx = 0, cy = 0;
+  for (let k = Math.max(0, F.f - 8); k <= Math.min(E.length - 1, F.f + 8); k++) { cx += Math.cos(E[k][2] * RAD); cy += Math.sin(E[k][2] * RAD); }
+  return Math.atan2(cy, cx);
+}
+function drawRoadView(canvas, T, opt) {
+  opt = opt || {};
+  const ctx = canvas.getContext("2d"); const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return null;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const F = X.facts(T), B = MAP.bind(F.seg), onMap = !!B.map;
+  const col = {
+    ground: cssv("--bev-ground"), road: cssv("--bev-road"), shoulder: cssv("--bev-shoulder"), walk: cssv("--bev-walk"), curb: cssv("--bev-curb"), line: cssv("--bev-line"), yellow: cssv("--bev-yellow"), agent: cssv("--bev-agent"),
+    stroke: cssv("--bev-agent-stroke"), ego: cssv("--bev-ego"), event: cssv("--bev-event"), focus: cssv("--bev-focus"), plan: cssv("--bev-plan"),
+    lbg: cssv("--bev-label-bg"), lab: cssv("--bev-label"),
+  };
+  const hdg = viewHeading(F);
+  const sc = (opt.scale || Math.min(w / 40, h / 84)) * (opt.zoom || 1);
+  const cx = w / 2, cy = h * (opt.egoY || 0.7), sn = Math.sin(hdg), cs = Math.cos(hdg);
+  const a = sc * sn, b = -sc * cs, c = -sc * cs, d = -sc * sn;
+  const e = cx - a * F.ego.x - c * F.ego.y, f = cy - b * F.ego.x - d * F.ego.y;
+  const W2S = (x, y) => [a * x + c * y + e, b * x + d * y + f];
+  const world = () => ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * e, dpr * f);
+  const screen = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  screen(); ctx.fillStyle = col.ground; ctx.fillRect(0, 0, w, h);
+  world();
+  const px = 1 / sc; // one screen pixel in metres
+  const R = Math.hypot(w, h) / sc / 2 + 10, mx = F.ego.x + Math.cos(hdg) * (h * ((opt.egoY || 0.7) - 0.5)) / sc, my = F.ego.y + Math.sin(hdg) * (h * ((opt.egoY || 0.7) - 0.5)) / sc;
+  const path = (p, close) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); if (close) ctx.closePath(); };
+  if (onMap) {
+    // draw in map coordinates: scene -> screen composed with the scene's map -> scene transform
+    const M = B.map, K = MAP.compose([a, b, c, d, e, f], B.T), mpx = px / B.scale;
+    ctx.setTransform(dpr * K[0], dpr * K[1], dpr * K[2], dpr * K[3], dpr * K[4], dpr * K[5]);
+    const [qx, qy] = MAP.apply(B.Ti, mx, my), QR = R / B.scale;
+    const vis = (bb) => bb[2] >= qx - QR && bb[0] <= qx + QR && bb[3] >= qy - QR && bb[1] <= qy + QR;
+    const ROADLIKE = /^(driving|parking|bidirectional|biking|restricted|entry|exit|onRamp|offRamp|connectingRamp)$/;
+    const fills = [["median", (t) => t === "median", col.ground], ["sidewalk", (t) => t === "sidewalk", col.walk], ["shoulder", (t) => t === "shoulder", col.shoulder], ["road", (t) => ROADLIKE.test(t), col.road]];
+    for (const [pass, test, colour] of fills) {
+      ctx.fillStyle = colour;
+      for (const l of M.lanes) {
+        if (!test(l.t) || !vis(l.bb)) continue;
+        path(l.p, true); ctx.fill();
+        if (pass === "road") { ctx.strokeStyle = colour; ctx.lineWidth = 1.2 * mpx; ctx.stroke(); } // hide hairline seams between lane polygons
+      }
+    }
+    // areas (GeoPackage maps): walkways, car parks, crosswalks, stop lines
+    const AREA = { walkway: [col.walk, 1], carpark: [col.shoulder, 1], crosswalk: [col.line, 0.55], stop_line: [col.line, 0.9] };
+    for (const ar of M.areas) {
+      if (!vis(ar.bb)) continue;
+      const [colour, alpha] = AREA[ar.t] || [col.shoulder, 1];
+      ctx.globalAlpha = alpha; ctx.fillStyle = colour; path(ar.p, true); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    ctx.lineCap = "butt";
+    for (const m of M.marks) {
+      if (!vis(m.bb)) continue;
+      if (m.t === "curb") { ctx.strokeStyle = col.curb; ctx.lineWidth = Math.max(0.15, 1 * mpx); ctx.setLineDash([]); }
+      else { ctx.strokeStyle = m.c === "yellow" ? col.yellow : col.line; ctx.lineWidth = Math.max(m.w || 0.12, 1.1 * mpx); ctx.setLineDash(/broken/.test(m.t) ? [3, 6] : []); }
+      path(m.p, false); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    world();
+  } else {
+    // no map for this scene: a plain straight road along the view, lanes 3.5 m (illustrative)
+    const ux = Math.cos(hdg), uy = Math.sin(hdg), nx = -uy, ny = ux, Lr = R + 40;
+    const along = F.ego.x * ux + F.ego.y * uy, lat = (k) => (k + 0.5) * 3.5 - 1.75;
+    const P = (s, t) => [F.ego.x + ux * s + nx * t, F.ego.y + uy * s + ny * t];
+    ctx.fillStyle = col.road; ctx.beginPath(); [P(-Lr, lat(-3)), P(Lr, lat(-3)), P(Lr, lat(3)), P(-Lr, lat(3))].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); ctx.fill();
+    ctx.strokeStyle = col.line; ctx.lineWidth = Math.max(0.15, 1.1 * px);
+    for (let k = -3; k <= 3; k++) {
+      const s0 = -Lr - (((along % 9) + 9) % 9); // dashes fixed to the ground as the car moves
+      ctx.setLineDash(Math.abs(k) === 3 ? [] : [3, 6]); ctx.beginPath(); ctx.moveTo(...P(s0, lat(k))); ctx.lineTo(...P(Lr, lat(k))); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  // plan
+  if (F.plan && opt.plan !== false) { ctx.fillStyle = col.plan; for (const p of F.plan) { ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.35, 3 * px), 0, 7); ctx.fill(); } }
+  // road users
+  const hl = opt.highlight || new Set();
+  const evA = new Set(F.ctx.events.filter((ev) => ev.agent != null && ev.seg === F.seg.i).map((ev) => F.seg.i + ":" + ev.agent));
+  const labels = [];
+  function vehicle(x, y, hd, fill, ring, isEgo) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(hd * RAD);
+    const Lh = isEgo ? 2.45 : 2.3, Wh = isEgo ? 1.0 : 0.95;
+    if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = Math.max(0.35, 3 * px); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-Lh - 0.5, -Wh - 0.5, 2 * Lh + 1, 2 * Wh + 1, 0.8) : ctx.rect(-Lh - 0.5, -Wh - 0.5, 2 * Lh + 1, 2 * Wh + 1); ctx.stroke(); }
+    ctx.fillStyle = fill; ctx.strokeStyle = col.stroke; ctx.lineWidth = Math.max(0.12, 1.2 * px);
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-Lh, -Wh, 2 * Lh, 2 * Wh, 0.45) : ctx.rect(-Lh, -Wh, 2 * Lh, 2 * Wh); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(Lh * 0.25, -Wh * 0.72, Lh * 0.38, Wh * 1.44); // windscreen at the front
+    ctx.restore();
+  }
+  for (const ag of F.agents) {
+    const [sx, sy] = W2S(ag.x, ag.y); if (sx < -60 || sx > w + 60 || sy < -60 || sy > h + 60) continue;
+    const isEv = evA.has(ag.key), isHl = hl.has(ag.key);
+    const fill = isEv ? col.event : col.agent;
+    if (ag.type === "pedestrian") { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(ag.x, ag.y, 0.5, 0, 7); ctx.fill(); }
+    else vehicle(ag.x, ag.y, ag.h, fill, isHl ? col.focus : null, false);
+    labels.push({ x: sx, y: sy, text: String(ag.id), em: isHl ? col.focus : isEv ? col.event : null });
+  }
+  // ego: halo + car
+  ctx.fillStyle = col.ego; ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.arc(F.ego.x, F.ego.y, 4.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  vehicle(F.ego.x, F.ego.y, F.ego.h, col.ego, null, true);
+  // ---- screen-space overlays: signal heads, labels
+  screen();
+  const cmd = F.light.cmd, hasLight = Array.isArray(F.seg.scene.traffic_light_command);
+  // the scene's signal: a fixed point on the road (see MAP.signalFor); d = metres still to go along our path
+  const sig = hasLight && onMap ? MAP.signalFor(F.seg, B) : null;
+  const nextStop = sig ? { x: sig.x, y: sig.y, id: sig.id, d: sig.s - sig.egoS[Math.min(F.f, sig.egoS.length - 1)] } : null;
+  if (nextStop) {
+    const [sx0, sy0] = W2S(nextStop.x, nextStop.y), sx = sx0 + 26, sy = sy0;
+    if (sx > -30 && sx < w + 30 && sy > -40 && sy < h + 40) {
+      const lit = { red: 0, yellow: 1, green: 2 }[cmd];
+      const bw = 12, bh = 32; ctx.fillStyle = "#1d2229"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - bw / 2, sy - bh / 2, bw, bh, 4) : ctx.rect(sx - bw / 2, sy - bh / 2, bw, bh); ctx.fill();
+      ["#ff4d4f", "#ffc53d", "#3ddc84"].forEach((cc, i) => {
+        ctx.beginPath(); ctx.arc(sx, sy - 10 + i * 10, 3.6, 0, 7);
+        ctx.fillStyle = i === lit ? cc : "#3a4048"; ctx.shadowColor = cc; ctx.shadowBlur = i === lit ? 10 : 0; ctx.fill(); ctx.shadowBlur = 0;
+      });
+      if (lit == null) { ctx.fillStyle = col.lab; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center"; ctx.fillText("?", sx, sy + 26); }
+    }
+  }
+  if (opt.labels !== false) {
+    ctx.font = "600 11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const lb of labels) {
+      const t = "A" + lb.text, tw = ctx.measureText(t).width + 8, lx = lb.x + 17, ly = lb.y - 12;
+      ctx.fillStyle = lb.em || col.lbg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - tw / 2, ly - 8, tw, 16, 8) : ctx.rect(lx - tw / 2, ly - 8, tw, 16); ctx.fill();
+      ctx.fillStyle = lb.em ? "#fff" : col.lab; ctx.fillText(t, lx, ly + 0.5);
+    }
+    const [ex, ey] = W2S(F.ego.x, F.ego.y);
+    ctx.font = "700 11px system-ui, sans-serif"; const tw = ctx.measureText("YOU").width + 10;
+    ctx.fillStyle = col.ego; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ex - tw / 2, ey + 26, tw, 17, 8) : ctx.rect(ex - tw / 2, ey + 26, tw, 17); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText("YOU", ex, ey + 35);
+    ctx.textBaseline = "alphabetic";
+  }
+  return { F, B, onMap, hasLight, nextStop, cmd };
+}
+
+// =========================================================================================
+// CTX: memory hand-off (xtalk prompt_context shape) and the answer prompt (integration/prompts)
+// =========================================================================================
+const CTX = (function () {
+  // integration/prompts/answer_system.md and answer_user.md, verbatim
+  const SYSTEM_T = "You are the voice of a self-driving car, answering a passenger's question about what the car did and why, while the ride goes on.\n\nFacts:\n- Use only the facts given below: X-CPS's evidence (from the car's planner, predictor, attribution and rule checks), the road users' positions, and the conversation. Never invent a cause, a distance or a safety claim.\n- If the evidence does not answer the question, say so plainly and give the closest fact you do have.\n- Place road users only with the \"Road users\" lines (ahead/behind, left/right, metres). Do not work out directions from any numbers in the evidence, and do not quote compass headings, coordinates, feature names or SHAP values; say in words what they mean (for example \"the car's own recent motion mattered most\").\n- Give times in seconds of the ride, as the passenger would (\"at 7 seconds\").\n\nConversation:\n- This is one turn of an ongoing conversation. Do not repeat what an earlier answer already said; add what is new.\n- If something changed since the last question and it matters to this answer, mention it first.\n\nStyle for this passenger: {style}\nThe style decides tone and length; it never changes the facts. No headings or bullet lists unless the style asks for the full structure.";
+  const USER_T = "Passenger's question (asked at {asked_s} s into the ride): {question}\nThe question is about the moment {about_s} s.\n\nThe car at {about_s} s: moving at {car}.\nRoad users, relative to the car at {about_s} s:\n{road_users}\n\nWhat changed since the last question: {update}\n\nEarlier in this conversation:\n{earlier}\n\nX-CPS's evidence for this question:\n{evidence}";
+  const fill = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] : m));
+  const AGENT_SRC = { explicit: "an id in the question", described: "a description, grounded by X-CPS", memory_pronoun: "a pronoun or 'that car': the focus road user", memory_other: "'the other one': the last other road user", none: "no road user (about our car)" };
+  const FRAME_SRC = { explicit: "a time in the question", clock_relative: "'N seconds ago'", clock: "the moment asked", memory: "the moment the conversation was about" };
+  function side(F, ag) { // xtalk snapshot._side
+    const fwd = ag.fwd, lat = ag.left; const al = fwd >= 0 ? "ahead" : "behind";
+    if (Math.abs(lat) < 2) return al; const ac = lat > 0 ? "left" : "right";
+    return Math.abs(lat) > Math.abs(fwd) ? ac : al + "-" + ac;
+  }
+  function planWord(F) {
+    if (!F.plan) return "unknown";
+    const v = Math.hypot(F.plan[4][0] - F.plan[3][0], F.plan[4][1] - F.plan[3][1]) / 0.1;
+    return v < F.ego.v - 0.5 ? "braking" : v > F.ego.v + 0.5 ? "speeding up" : "keeping speed";
+  }
+  function planSpeed(F) { return F.plan ? +(Math.hypot(F.plan[4][0] - F.plan[3][0], F.plan[4][1] - F.plan[3][1]) / 0.1).toFixed(2) : null; }
+  function lightWord(F) { return F.light.cmd === "red" || F.light.cmd === "green" ? F.light.cmd : F.light.p > 0.5 ? "red" : "unknown"; }
+  function snapshot(F, keep) { // xtalk snapshot.take: 8 nearest within 60 m + the ones the conversation mentioned
+    keep = keep || new Set();
+    const near = F.agents.filter((a) => a.dist <= 60).sort((a, b) => a.dist - b.dist).slice(0, 8);
+    const list = F.agents.filter((a) => near.includes(a) || keep.has(a.key)).sort((a, b) => a.dist - b.dist);
+    return { T: F.T, seconds: sceneSec(F), scene: F.seg.id, seg: F.seg.i, speed: +F.ego.v.toFixed(1), plan: planWord(F), light: lightWord(F), agents: list.map((a) => ({ key: a.key, id: a.id, side: side(F, a), dist: +a.dist.toFixed(1), speed: +a.v.toFixed(1) })) };
+  }
+  const summary = (sn) => ["t=" + sn.seconds.toFixed(1) + "s (" + sn.scene + ")", "ego " + sn.speed.toFixed(1) + " m/s, plan: " + sn.plan, "light: " + sn.light].concat(sn.agents.map((a) => "Agent " + a.id + " " + a.side + " at " + Math.round(a.dist) + " m")).join("; ");
+  function changes(A, B) {
+    const out = [];
+    if (A.seg !== B.seg) out.push("new road segment (scene " + (A.seg + 1) + " -> " + (B.seg + 1) + ", " + B.scene + ")");
+    if (A.light !== B.light) out.push("the traffic light is now " + B.light);
+    if (A.plan !== B.plan && A.plan !== "unknown" && B.plan !== "unknown") out.push("the car is now " + B.plan + " (it was " + A.plan + ")");
+    const dv = B.speed - A.speed; if (Math.abs(dv) >= 1) out.push("the car " + (dv > 0 ? "sped up" : "slowed") + " from " + A.speed.toFixed(1) + " to " + B.speed.toFixed(1) + " m/s");
+    if (A.seg === B.seg) {
+      const ka = new Map(A.agents.map((a) => [a.key, a])), kb = new Map(B.agents.map((a) => [a.key, a]));
+      B.agents.filter((a) => !ka.has(a.key)).slice(0, 3).forEach((a) => out.push("Agent " + a.id + " is now nearby, " + a.side + " at " + Math.round(a.dist) + " m"));
+      A.agents.filter((a) => !kb.has(a.key)).slice(0, 3).forEach((a) => out.push("Agent " + a.id + " is no longer nearby"));
+      A.agents.filter((a) => kb.has(a.key) && kb.get(a.key).side !== a.side).slice(0, 3).forEach((a) => out.push("Agent " + a.id + " moved from " + a.side + " to " + kb.get(a.key).side));
+    }
+    return out;
+  }
+  // what the turn was about: (agent, moment), with how memory decided it
+  function resolution(t) {
+    const r = FAKE.resolution(t), loc = X.locate(r.aboutT); // what memory would resolve; scripted in the mock
+    return { agent_id: r.agent_id, agent_source: r.agent_source, frame: loc.f, frame_source: r.frame_source, elliptical: false, scene: loc.seg.id, seconds: +(loc.f * 0.1).toFixed(1), drive_T: r.aboutT };
+  }
+  function build(t) {
+    const prev = X.turns.filter((x) => x.id !== t.id && x.T <= t.T + 1e-6);
+    const keep = new Set(X.entityList().map((e) => e.key));
+    const now = snapshot(t.F, keep);
+    const res = resolution(t);
+    const atQ = snapshot(X.facts(res.drive_T), keep);
+    const last = prev[prev.length - 1];
+    const ch = last && last.snap ? changes(last.snap, now) : [];
+    const update = ch.length ? "Update since " + X.fmtT(last.T) + ": " + ch.join("; ") + "." : null;
+    const focus = last && last.res ? { agent_id: last.res.agent_id, seconds: last.res.seconds, scene: last.res.scene, category: last.cat, subcategory: last.sub } : { agent_id: null, seconds: null, category: null, subcategory: null };
+    const ents = {}; for (const e of X.entityList()) ents[e.key] = { agent_id: e.id, scene: e.scene, labels: e.labels, mentioned_in_turns: e.mentions };
+    const lastT = last ? last.T : -1;
+    t.snap = now; t.res = res;
+    return {
+      question: { text: t.text, asked_at_s: +t.T.toFixed(1), scene: t.F.seg.id, scene_time_s: sceneSec(t.F) },
+      resolved: { agent_id: res.agent_id, agent_source: res.agent_source, frame: res.frame, frame_source: res.frame_source, elliptical: false, seconds: res.seconds },
+      focus,
+      recent_turns: prev.slice(-3).map((x) => ({ question: x.text, answer: x.phase === "full" ? X.rendered(x).shown : null, agent_id: x.res ? x.res.agent_id : null, seconds: x.res ? x.res.seconds : null, asked_at_s: +x.T.toFixed(1) })),
+      earlier_turns: prev.slice(0, -3).map((x) => "[" + x.T.toFixed(1) + "s] " + x.text + " -> about " + (x.res && x.res.agent_id != null ? "Agent " + x.res.agent_id : "the ego") + " at " + (x.res ? x.res.seconds : "?") + "s"),
+      entities: ents,
+      last_explained_action: X.memory.lastAction ? X.memory.lastAction.desc + " at " + X.fmtT(X.memory.lastAction.T) : null,
+      scene_now: summary(now),
+      scene_at_question: summary(atQ),
+      update,
+      events_since_last_turn: X.events.filter((ev) => ev.T0 > lastT && ev.T0 <= t.T).map((ev) => ({ drive_s: +ev.T0.toFixed(1), event: ev.title })),
+    };
+  }
+  function evidence(t) {
+    const F = X.facts(t.res.drive_T), tgt = t.res.agent_id != null ? F.agents.find((a) => a.id === t.res.agent_id) : null;
+    const ev = { category: t.cat, subcategory: t.sub, planner_decision: { speed_now_mps: +F.ego.v.toFixed(2), planned_speed_in_0_5s_mps: planSpeed(F), summary: planWord(F) } };
+    Object.assign(ev, FAKE.attribution(t, F, tgt)); // invented attribution values
+    if (tgt) ev.grounded_agent = { agent_id: tgt.id, type: tgt.type, camera: tgt.camera, distance_m: +tgt.dist.toFixed(1), speed_mps: +tgt.v.toFixed(1) };
+    if (F.light.cmd) ev.traffic_light = { command: F.light.cmd, detector_red_probability: +F.light.p.toFixed(3), planner_uses_light: false };
+    ev._mock = FAKE.notes.evidence;
+    return ev;
+  }
+  function roadUsers(t) { // integration.answer.road_users_in_car_frame
+    const F = X.facts(t.res.drive_T);
+    const ids = new Set(F.agents.slice().sort((a, b) => a.dist - b.dist).slice(0, 3).map((a) => a.id));
+    if (t.res.agent_id != null) ids.add(t.res.agent_id);
+    return F.agents.filter((a) => ids.has(a.id)).sort((a, b) => a.id - b.id).map((a) => {
+      const al = Math.round(Math.abs(a.fwd)) + " m " + (a.fwd >= 0 ? "ahead" : "behind");
+      const pl = Math.abs(a.left) < 2 ? al + ", same lane line" : al + ", " + Math.round(Math.abs(a.left)) + " m to the " + (a.left > 0 ? "left" : "right");
+      return "Agent " + a.id + ": " + pl + ", moving at " + a.v.toFixed(1) + " m/s";
+    }).join("\n") || "(none in the evidence)";
+  }
+  function messages(t) {
+    const prev = X.turns.filter((x) => x.id !== t.id && x.T <= t.T + 1e-6).slice(-3);
+    const o = {
+      style: t.emotion.directive || "Clear and direct, about 3 sentences.",
+      question: t.text, asked_s: t.T.toFixed(1), about_s: String(t.res.seconds) + " (scene " + t.res.scene + ")",
+      car: X.facts(t.res.drive_T).ego.v.toFixed(1) + " m/s",
+      road_users: roadUsers(t),
+      update: t.context.update || "(nothing new since the last question)",
+      earlier: prev.map((x) => "- at " + x.T.toFixed(1) + " s: '" + x.text + "' -> answered about " + (x.res && x.res.agent_id != null ? "Agent " + x.res.agent_id : "the car") + " at " + (x.res ? x.res.seconds : "?") + " s").join("\n") || "(this is the first question)",
+      evidence: JSON.stringify(t.evidence, null, 1),
+    };
+    return [{ role: "system", content: fill(SYSTEM_T, o) }, { role: "user", content: fill(USER_T, o) }];
+  }
+  function prepare(t) { t.context = build(t); t.evidence = evidence(t); t.messages = messages(t); }
+  function reply(t) { // integration.session.Session.ask's return value, filled from the mock
+    const R = X.rendered(t), tot = t.plan.reduce((a, p) => a + p[1], 0);
+    const toks = Math.round((t.messages[0].content.length + t.messages[1].content.length) / 4);
+    return {
+      text: t.text, asked_at_s: +t.T.toFixed(1), status: "ok", answer: R.shown + (R.withheld ? " " + R.withheld : ""),
+      evidence: t.evidence,
+      about: { agent: t.res.agent_id, seconds: t.res.seconds, scene: t.res.scene, category: t.cat, subcategory: t.sub },
+      resolution: t.context.resolved, update: t.stale && t.stale.changed ? t.stale.update : t.context.update,
+      emotion: { state: t.emotion.state, confidence: +t.emotion.confidence.toFixed(3), style: t.state, directive: t.emotion.directive, reason: t.emotion.reason },
+      system_message: t.messages[0].content, latency_s: +tot.toFixed(1),
+      prompt_tokens: toks, ...FAKE.replyMeta(t), source: "mock",
+    };
+  }
+  return { prepare, reply, AGENT_SRC, FRAME_SRC, messages, summary };
+})();
+
+// =========================================================================================
+// Speech out (browser TTS) and speech in (simulated or browser recognition)
+// =========================================================================================
+const TTS = {
+  muted: false, speaking: false, meta: null, ok: "speechSynthesis" in window,
+  voice() { if (!this.ok) return null; const vs = speechSynthesis.getVoices(); return vs.find((v) => /en[-_]US/i.test(v.lang) && /natural|aria|jenny|google/i.test(v.name)) || vs.find((v) => /^en/i.test(v.lang)) || null; },
+  speak(text, meta) {
+    if (this.muted || !this.ok || !text) return false;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.rate = 1.04; const v = this.voice(); if (v) u.voice = v;
+      const done = () => { if (this.meta === meta) { this.speaking = false; this.meta = null; } };
+      u.onend = u.onerror = done;
+      clearTimeout(this.guard); this.guard = setTimeout(done, 2500 + text.split(/\s+/).length * 600); // some browsers never fire onend
+      this.speaking = true; this.meta = meta; speechSynthesis.speak(u); return true;
+    } catch (e) { this.speaking = false; return false; }
+  },
+  stop() { if (this.ok) try { speechSynthesis.cancel(); } catch (e) {} this.speaking = false; this.meta = null; },
+};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC = { mode: "sim", rec: null, listening: null, channel: "text" };
+
+// =========================================================================================
+// BACKEND
+// =========================================================================================
+const BACKEND = { mode: "mock", url: "http://127.0.0.1:8765/api/ask" };
+X.hooks.estimate = (text, pinned) => EST.observe(text, pinned, MIC.channel);
+X.hooks.extraHold = () => {
+  if (MIC.listening) return "car held while you ask";
+  const inp = $("inp"); if (document.activeElement === inp && inp.value.trim()) return "car held while you type";
+  if (TTS.speaking && TTS.meta && TTS.meta.kind === "answer") return "car held while the answer is spoken";
+  return null;
+};
+function ask(text, opts) {
+  opts = opts || {};
+  MIC.channel = opts.spoken ? "speech" : "text";
+  if (BACKEND.mode === "live") { liveAsk(text, opts); MIC.channel = "text"; return; }
+  X.ask(text, opts.scriptId ? { scriptId: opts.scriptId } : undefined);
+  MIC.channel = "text";
+}
+async function liveAsk(text, opts) {
+  const t = X.ask(text); t.dueFull = Infinity; t.live = true;
+  try {
+    const r = await fetch(BACKEND.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, at_s: sceneSec(t.F), scene: t.F.seg.id, drive_time_s: +t.T.toFixed(2), channel: opts.spoken ? "speech" : "text" }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const rep = await r.json();
+    for (const s of EMOS) t.content[s] = rep.answer || "(" + (rep.status || "no answer") + ")";
+    t.reply = rep;
+    if (rep.emotion) { Object.assign(t.emotion, rep.emotion); if (rep.emotion.style) t.state = rep.emotion.style; }
+  } catch (err) {
+    const m = "The live backend did not answer (" + err.message + "). Its API server is not built yet; switch Backend to Mock in Settings.";
+    for (const s of EMOS) t.content[s] = m; t.reply = { status: "error", error: String(err) };
+  }
+  t.dueFull = S.E;
+}
+
+// =========================================================================================
+// UI
+// =========================================================================================
+const EMO_LABEL = { calm: "calm", curious: "curious", anxious: "anxious", confused: "confused" };
+const CTX_WORD = { active: "Event in progress · short answers", notable: "Heads-up · brief answers", cruising: "Cruising" };
+const ui = { view: "chat", sugg: true, xOpen: false, xTab: "Emotion", xSel: null, xFollow: true, nodes: {}, theme: "auto" };
+
+// ---------- header controls
+function setPlayLabel() { $("play").textContent = S.ended ? "Drive finished" : S.playing ? "❚❚ Pause" : S.T > 0 ? "▶ Resume" : "▶ Start drive"; }
+$("play").onclick = () => { if (S.ended) return; S.playing = !S.playing; setPlayLabel(); if (S.playing && TTS.ok && !TTS.muted) speechSynthesis.getVoices(); };
+document.querySelectorAll("[data-sp]").forEach((b) => (b.onclick = () => { document.querySelectorAll("[data-sp]").forEach((x) => x.classList.toggle("on", x === b)); S.speed = +b.dataset.sp; }));
+document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b)); S.mode = b.dataset.mode; }));
+document.querySelectorAll("[data-lat]").forEach((b) => (b.onclick = () => { document.querySelectorAll("[data-lat]").forEach((x) => x.classList.toggle("on", x === b)); S.latencyScale = +b.dataset.lat; }));
+$("suggBtn").onclick = () => { ui.sugg = !ui.sugg; $("suggBtn").classList.toggle("on", ui.sugg); $("suggBtn").setAttribute("aria-pressed", ui.sugg); suggKey = ""; renderSugg(); };
+function renderMute() { $("mute").innerHTML = (TTS.muted ? ICON_MUTE + "Muted" : ICON_SPK + "Voice on"); $("mute").setAttribute("aria-pressed", TTS.muted); $("mute").title = TTS.ok ? "Speak answers aloud (M)" : "This browser has no speech output"; }
+$("mute").onclick = () => { TTS.muted = !TTS.muted; if (TTS.muted) TTS.stop(); renderMute(); };
+function renderTheme() { const r = document.documentElement; if (ui.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", ui.theme); $("theme").textContent = "◐ " + { auto: "Auto", light: "Light", dark: "Dark" }[ui.theme]; }
+$("theme").onclick = () => { ui.theme = { auto: "light", light: "dark", dark: "auto" }[ui.theme]; renderTheme(); };
+$("setBtn").onclick = (e) => { e.stopPropagation(); const p = $("setPop"); p.classList.toggle("show"); $("setBtn").setAttribute("aria-expanded", p.classList.contains("show")); };
+document.addEventListener("click", (e) => { if (!$("setPop").contains(e.target) && e.target !== $("setBtn")) { $("setPop").classList.remove("show"); $("setBtn").setAttribute("aria-expanded", "false"); } });
+$("autoAsk").onchange = (e) => { S.autoDemo = e.target.checked; };
+document.querySelectorAll("input[name=mic]").forEach((r) => (r.onchange = () => { MIC.mode = r.value; }));
+if (!SR) { $("micBrowser").disabled = true; $("micNote").textContent = "(not available in this browser)"; } else $("micNote").textContent = "(Chrome/Edge; sends audio to the browser's speech service)";
+document.querySelectorAll("input[name=be]").forEach((r) => (r.onchange = () => { BACKEND.mode = r.value; }));
+$("liveUrl").onchange = (e) => { BACKEND.url = e.target.value.trim(); };
+$("reset").onclick = () => doReset();
+function setX(open) { ui.xOpen = open; $("app").classList.toggle("xopen", open); $("xBtn").classList.toggle("on", open); $("xBtn").setAttribute("aria-pressed", open); $("xBtn").textContent = open ? "Explain ‹" : "Explain ›"; if (open) renderX(); }
+$("xBtn").onclick = () => setX(!ui.xOpen);
+$("xClose").onclick = () => setX(false);
+$("zin").onclick = () => (zoom = clamp(zoom * 1.25, 0.4, 3));
+$("zout").onclick = () => (zoom = clamp(zoom / 1.25, 0.4, 3));
+document.addEventListener("keydown", (e) => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  else if (e.key === "e" || e.key === "E") setX(!ui.xOpen);
+  else if (e.key === "m" || e.key === "M") $("mute").click();
+  else if (e.key === "v" || e.key === "V") setView(ui.view === "chat" ? "voice" : "chat");
+  else if (e.key === "Escape") { $("snap").classList.remove("show"); }
+});
+
+// ---------- chat / voice switch
+function setView(v) {
+  ui.view = v;
+  $("vChat").classList.toggle("on", v === "chat"); $("vVoice").classList.toggle("on", v === "voice");
+  $("vChat").setAttribute("aria-selected", v === "chat"); $("vVoice").setAttribute("aria-selected", v === "voice");
+  $("chatView").classList.toggle("show", v === "chat"); $("voiceView").classList.toggle("show", v === "voice");
+  $("pttRow").style.display = v === "voice" ? "flex" : "none"; $("mic").style.display = v === "voice" ? "none" : "grid";
+  $("inp").placeholder = v === "voice" ? "or type what you'd say…" : "Ask about the drive…";
+  if (v === "chat") scrollChat();
+}
+$("vChat").onclick = () => setView("chat");
+$("vVoice").onclick = () => setView("voice");
+
+// ---------- timeline
+function buildTimeline() {
+  const tl = $("tl"); tl.querySelectorAll(".sb,.mk").forEach((n) => n.remove());
+  X.segs.forEach((s, i) => { const d = document.createElement("div"); d.className = "sb"; d.style.left = (s.t0 / X.TOTAL) * 100 + "%"; d.style.width = (X.SEG / X.TOTAL) * 100 + "%"; d.textContent = i + 1 + " " + s.id + (s.scene.synthetic ? " (synthetic)" : ""); d.title = s.label; tl.appendChild(d); });
+  for (const ev of X.events) { if (ev.kind === "passing") continue; marker("ev", ev.T0, ev.title + " @ " + X.fmtT(ev.T0)); }
+  for (const t of X.turns) marker("q", t.T, "You asked: " + t.text);
+}
+function marker(cls, T, title) { const b = document.createElement("button"); b.className = "mk " + cls; b.style.left = (T / X.TOTAL) * 100 + "%"; b.title = title; b.setAttribute("aria-label", title); b.onclick = (e) => { e.stopPropagation(); X.seek(T); }; $("tl").appendChild(b); }
+$("tl").onclick = (e) => { const r = $("tl").getBoundingClientRect(); X.seek(clamp((e.clientX - r.left) / r.width, 0, 1) * X.TOTAL); if (S.ended) { S.ended = false; } setPlayLabel(); };
+$("tl").onkeydown = (e) => { if (e.key === "ArrowRight") X.seek(S.T + 1); else if (e.key === "ArrowLeft") X.seek(S.T - 1); };
+
+// ---------- snapshot (grounding links)
+function snapshot(T, title) {
+  $("snap").classList.add("show"); $("snapT").textContent = title + " · " + X.fmtT(T);
+  requestAnimationFrame(() => {
+    const r = drawRoadView($("snapC"), T, { highlight: new Set(X.entityList().map((e) => e.key)), egoY: 0.68, zoom: 1.15 });
+    if (!r) return; const F = r.F, p = [X.r1(F.ego.v) + " m/s"];
+    if (F.lead) p.push("car ahead " + F.lead.fwd.toFixed(0) + " m");
+    if (F.light.cmd === "red" || F.light.cmd === "green") p.push("light " + F.light.cmd + " (detector red p " + F.light.p.toFixed(2) + ")");
+    p.push("scene " + (F.seg.i + 1) + " " + F.seg.id + ", " + (F.f / 10).toFixed(1) + " s");
+    $("snapF").textContent = p.join(" · ");
+  });
+}
+$("snapClose").onclick = () => $("snap").classList.remove("show");
+$("snap").onclick = (e) => { if (e.target === $("snap")) $("snap").classList.remove("show"); };
+$("roadInfoBtn").onclick = () => showRoadInfo();
+function showRoadInfo() {
+  const F = X.facts(S.T), B = MAP.bind(F.seg);
+  const lines = ["Scene '" + F.seg.id + "': " + (B.map ? "drawn on " + B.map.name + ", because " + B.how + "." : "plain straight road (illustrative), because " + B.why + ".")];
+  if (B.map) {
+    const M = B.map.raw;
+    lines.push("", "Map: " + B.map.name, "• Source: " + (M.source || "not given") + (M.license ? ". " + M.license : "") + ".");
+    if (M.axes) lines.push("• Axes: " + M.axes + ".");
+    B.map.notes.forEach((n) => lines.push("• " + n));
+    const on = X.segs.filter((s, i, a) => a.findIndex((q) => q.id === s.id) === i && MAP.bind(s).map === B.map).map((s) => s.id);
+    lines.push("• Scenes drawn on it: " + on.join(", ") + ".");
+  }
+  lines.push("", "Maps loaded: " + (MAP.maps.map((m) => m.id).join(", ") || "none") + ". To add one, see mock-d-data/README.md (\"Maps\").");
+  alert(lines.join("\n"));
+}
+// ---------- chat rendering
+const chat = $("chat");
+function scrollChat() { chat.scrollTop = chat.scrollHeight; }
+function hideEmpty() { const e = $("chatEmpty"); if (e) e.remove(); }
+function chipsEl(chips) {
+  const d = document.createElement("div"); d.className = "based";
+  if (!chips || !chips.length) return d;
+  d.innerHTML = '<span class="l">Based on:</span>';
+  for (const c of chips) { const b = document.createElement("button"); const s = document.createElement("span"); s.textContent = c.label + ": "; b.appendChild(s); b.appendChild(document.createTextNode(c.value + " ↗")); b.title = "Show this moment (" + X.fmtT(c.T) + ")"; b.onclick = () => snapshot(c.T, c.label); d.appendChild(b); }
+  return d;
+}
+function emoDot(state) { return '<span class="dot" style="background:var(--emo-' + state + ')"></span>'; }
+function userMsg(t) {
+  hideEmpty();
+  const w = document.createElement("div"); w.className = "msg user";
+  w.innerHTML = '<div class="bubble"></div><div class="meta"></div><div><button class="emo" type="button" aria-expanded="false"></button></div><div class="emo-pop"></div>';
+  w.querySelector(".bubble").textContent = t.text;
+  w.querySelector(".meta").textContent = (MIC.channel === "speech" ? "said" : "asked") + " at " + X.fmtT(t.T) + " · scene " + (t.F.seg.i + 1);
+  const pop = w.querySelector(".emo-pop"), btn = w.querySelector(".emo");
+  btn.onclick = () => { pop.classList.toggle("show"); btn.setAttribute("aria-expanded", pop.classList.contains("show")); };
+  const a = document.createElement("div"); a.className = "msg";
+  a.innerHTML = '<div class="card"><div class="phase"><span class="spin"></span><span class="ph"></span><span class="acts"></span></div><div class="body"></div></div>';
+  ui.nodes[t.id] = { user: w, ans: a };
+  chat.appendChild(w); chat.appendChild(a);
+  renderEmo(t); renderAnswer(t); scrollChat();
+}
+function renderEmo(t) {
+  const n = ui.nodes[t.id]; if (!n) return; const w = n.user, e = t.emotion;
+  w.querySelector(".emo").innerHTML = emoDot(t.state) + "<span>" + (e.override ? "You set: " + t.state : "Sounds " + e.state + " · " + pct(e.confidence) + (t.state !== e.state ? " · " + t.state + " style" : "")) + "</span>";
+  const pop = w.querySelector(".emo-pop");
+  pop.innerHTML = '<div><b>Estimate:</b> ' + esc(e.most_likely || e.state) + ' (' + pct(e.belief ? e.belief[e.most_likely || e.state] : e.confidence) + '). <span class="muted">' + esc(e.reason) + '.</span></div><div class="muted" style="margin-top:4px">Not right? Pick how you feel; the answer is re-styled with the same evidence.</div><div class="chips opts"></div><label style="display:flex;gap:6px;margin-top:6px;align-items:center"><input type="checkbox" class="pin"> keep this for my next questions</label><button class="linkbtn" style="margin-top:6px">Open in Explain ›</button>';
+  const pin = pop.querySelector(".pin"); pin.checked = S.pinnedState === t.state && !!e.override;
+  pin.onchange = () => { if (pin.checked) S.pinnedState = t.state; else X.clearPin(); };
+  for (const st of EMOS) { const b = document.createElement("button"); b.className = "opt" + (st === t.state ? " sel" : ""); b.innerHTML = emoDot(st) + " " + st; b.onclick = () => X.override(t.id, st, pin.checked); pop.querySelector(".opts").appendChild(b); }
+  pop.querySelector(".linkbtn").onclick = () => openX(t.id, "Emotion");
+}
+function answerActions(t) {
+  const acts = document.createElement("span"); acts.className = "acts";
+  const sp = document.createElement("button"); sp.className = "icon"; sp.innerHTML = ICON_SPK; sp.title = "Speak this answer"; sp.setAttribute("aria-label", "Speak this answer");
+  sp.onclick = () => { const wasMuted = TTS.muted; TTS.muted = false; TTS.speak(spokenText(t), { kind: "replay", id: t.id }); TTS.muted = wasMuted; };
+  const why = document.createElement("button"); why.className = "icon"; why.textContent = "Why this answer ›"; why.onclick = () => openX(t.id, "Prompt");
+  acts.appendChild(sp); acts.appendChild(why); return acts;
+}
+function spokenText(t) {
+  const R = X.rendered(t); let s = R.shown;
+  if (t.stale && t.stale.changed && t.stale.update) s = "Things changed since you asked. " + t.stale.update + " " + s;
+  return s;
+}
+function renderAnswer(t) {
+  const n = ui.nodes[t.id]; if (!n) return;
+  const card = n.ans.querySelector(".card"), ph = card.querySelector(".ph"), body = card.querySelector(".body"), spin = card.querySelector(".spin");
+  if (t.phase === "asked" || t.phase === "ack") { ph.textContent = "Got it, looking at " + X.fmtT(t.T) + "…"; return; }
+  if (t.phase === "provisional" || t.phase === "restyling") {
+    const eta = Math.max(0, t.dueFull - S.E);
+    ph.textContent = t.phase === "restyling" ? "Re-styling for '" + t.state + "'…" : t.live && !isFinite(t.dueFull) ? "Quick answer · waiting for the backend" : "Quick answer · full answer in ~" + Math.ceil(eta) + " s";
+    if (!body.querySelector(".prov") || t.phase === "restyling") { body.innerHTML = '<div class="prov"></div>'; body.querySelector(".prov").textContent = t.content.provisional; }
+    return;
+  }
+  spin.style.display = "none";
+  const R = X.rendered(t);
+  ph.textContent = "Answer about " + X.fmtT(t.res ? t.res.drive_T : t.T) + " · " + t.state + " style · " + (R.level === "active" ? "one sentence (event in progress)" : R.level === "notable" ? "brief" : "full detail");
+  const oldActs = card.querySelector(".phase .acts"); oldActs.replaceWith(answerActions(t));
+  body.innerHTML = '<div class="lead"></div>'; body.querySelector(".lead").textContent = R.shown;
+  if (R.withheld) { const m = document.createElement("button"); m.className = "more"; m.textContent = "More (held back during the event)"; m.onclick = () => { const r = document.createElement("div"); r.className = "rest"; r.textContent = R.withheld; body.insertBefore(r, m); m.remove(); }; body.appendChild(m); }
+  if (t.stale && t.stale.changed) { const s = document.createElement("div"); s.className = "stale"; s.innerHTML = "<b>Things changed since you asked</b> (" + X.fmtT(t.T) + " → " + X.fmtT(t.stale.atT) + "): <span></span><div style='margin-top:3px'></div>"; s.querySelector("span").textContent = t.stale.changes.join("; ") + "."; s.querySelector("div").textContent = "Now: " + t.stale.update; body.appendChild(s); }
+  body.appendChild(chipsEl(t.content.chips));
+}
+function proactiveMsg(p) {
+  hideEmpty();
+  const a = document.createElement("div"); a.className = "msg";
+  a.innerHTML = '<div class="card pro"><div class="phase">Offered at ' + X.fmtT(p.T) + ' · not asked</div><div class="lead"></div></div>';
+  a.querySelector(".lead").textContent = p.text; a.querySelector(".card").appendChild(chipsEl(p.chips));
+  chat.appendChild(a); scrollChat();
+  $("toastT").textContent = p.text; $("toastW").textContent = p.event.title; $("toast").classList.add("show");
+  clearTimeout(ui.toastT); ui.toastT = setTimeout(() => $("toast").classList.remove("show"), 6500);
+  marker("p", p.T, "Offered: " + p.text);
+}
+function renderMem() {
+  const ents = X.entityList(), la = X.memory.lastAction;
+  const parts = ents.slice(0, 3).map((e) => esc(e.labels[0]) + " (A" + e.id + ", scene " + (e.seg + 1) + ")");
+  if (la) parts.push("last action explained: " + esc(la.desc));
+  $("mem").innerHTML = "<b>Remembering:</b> " + (parts.length ? parts.join(" · ") : "nothing yet") + (X.turns.length ? " · " + X.turns.length + " question" + (X.turns.length > 1 ? "s" : "") : "");
+  $("mem").title = $("mem").textContent;
+}
+
+// ---------- suggestions
+let suggKey = "";
+function renderSugg() {
+  const av = ui.sugg ? X.availableScript(S.T) : [];
+  const key = ui.sugg + "|" + av.map((s) => s.id).join(",") + "|" + S.playing;
+  if (key === suggKey) return; suggKey = key;
+  const el = $("sugg"); el.innerHTML = ""; el.style.display = ui.sugg ? "flex" : "none";
+  if (!ui.sugg) return;
+  if (!av.length) { const s = document.createElement("span"); s.className = "none"; s.textContent = S.playing || S.T > 0 ? "Suggested questions appear when they fit the moment." : "Start the drive to see suggested questions."; el.appendChild(s); }
+  for (const sc of av) { const b = document.createElement("button"); b.textContent = sc.text; b.onclick = () => { if (ui.view === "voice") simulateListen(sc.text, sc.id); else ask(sc.text, { scriptId: sc.id }); }; el.appendChild(b); }
+}
+
+// ---------- composer + mic
+$("form").onsubmit = (e) => { e.preventDefault(); const v = $("inp").value.trim(); if (!v) return; $("inp").value = ""; $("inp").blur(); if (ui.view === "voice") simulateListen(v, null); else ask(v); };
+function simulateListen(text, scriptId) { MIC.listening = { text, scriptId, words: text.split(/\s+/), i: 0, t: 0, real: false }; $("capU").textContent = ""; $("capS").innerHTML = ""; $("vchanged").textContent = ""; $("vbased").innerHTML = ""; }
+function startMic() {
+  if (MIC.listening) { stopMic(); return; }
+  if (MIC.mode === "browser" && SR) {
+    const r = new SR(); r.lang = "en-US"; r.interimResults = true; r.maxAlternatives = 1;
+    MIC.rec = r; MIC.listening = { real: true, text: "" };
+    r.onresult = (ev) => { let s = ""; for (const res of ev.results) s += res[0].transcript; MIC.listening && (MIC.listening.text = s); $("capU").textContent = s; if (ui.view === "chat") $("inp").value = s; };
+    r.onerror = (ev) => { $("vstatus").textContent = "Microphone error: " + ev.error; MIC.listening = null; MIC.rec = null; renderMicBtns(); };
+    r.onend = () => { const l = MIC.listening; MIC.listening = null; MIC.rec = null; renderMicBtns(); if (l && l.text.trim()) { $("inp").value = ""; ask(l.text.trim(), { spoken: true }); } };
+    try { r.start(); } catch (e) { MIC.listening = null; }
+  } else {
+    const av = X.availableScript(S.T);
+    if (!av.length) { $("vstatus").textContent = "Nothing scripted fits this moment; type instead, or turn on the microphone in Settings."; flashChat("Simulated speech: nothing scripted fits this moment. Type instead, or turn on the microphone in Settings."); return; }
+    simulateListen(av[0].text, av[0].id);
+  }
+  renderMicBtns();
+}
+function stopMic() { if (MIC.rec) try { MIC.rec.stop(); } catch (e) {} else MIC.listening = null; renderMicBtns(); }
+function renderMicBtns() { const on = !!MIC.listening; $("ptt").classList.toggle("rec", on); $("pttL").textContent = on ? "Listening…" : "Talk"; $("mic").classList.toggle("rec", on); $("mic").classList.toggle("ghost", !on); }
+function flashChat(msg) { $("inp").placeholder = msg; setTimeout(() => setView(ui.view), 3500); }
+$("ptt").onclick = startMic; $("mic").onclick = startMic;
+
+// ---------- voice captions
+const V = { words: null, idx: 0, timer: 0, done: true, ttsOn: false };
+function caption(text, userLine, extra, chips) {
+  V.words = text.split(/\s+/); V.idx = 0; V.timer = 0; V.done = false; V.ttsOn = !TTS.muted && TTS.ok;
+  const c = $("capS"); c.innerHTML = ""; V.words.forEach((w) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w + " "; c.appendChild(s); });
+  if (userLine != null) $("capU").textContent = userLine;
+  $("vchanged").textContent = extra || "";
+  const b = $("vbased"); b.innerHTML = ""; if (chips && chips.length) b.appendChild(chipsEl(chips));
+}
+function addRecent(kind, text) {
+  const r = $("recent"); const d = document.createElement("div"); d.className = "it"; d.innerHTML = "<b></b><span></span>"; d.querySelector("b").textContent = kind; d.querySelector("span").textContent = text; r.prepend(d);
+  while (r.children.length > 4) r.lastChild.remove();
+}
+function renderHeard(t) {
+  const h = $("heard"); h.innerHTML = ""; const e = t.emotion;
+  const s = document.createElement("span"); s.textContent = (e.override ? "You set: " + t.state : "I hear: " + e.state + " (" + pct(e.confidence) + ")" + (t.state !== e.state ? ", answering " + t.state + " style" : "")) + " · ";
+  h.appendChild(s);
+  for (const st of EMOS) { const b = document.createElement("button"); b.className = "opt" + (st === t.state ? " sel" : ""); b.textContent = st; b.onclick = () => X.override(t.id, st, false); h.appendChild(b); }
+  document.documentElement.style.setProperty("--ringc", "var(--emo-" + t.state + ")");
+}
+
+// ---------- engine events
+X.on((type, p) => {
+  if (type === "turn") {
+    CTX.prepare(p);
+    userMsg(p); renderMem(); suggKey = ""; marker("q", p.T, "You asked: " + p.text);
+    renderHeard(p); $("capU").textContent = "“" + p.text + "”"; caption("Got it, looking at " + X.fmtT(p.T) + ".", null);
+    addRecent("You · " + X.fmtT(p.T), p.text);
+    if (ui.xFollow) ui.xSel = p.id; renderX();
+  } else if (type === "ack") { renderAnswer(p); }
+  else if (type === "provisional") {
+    renderAnswer(p);
+    const msg = p.content.provisional + (p.dueFull - S.E >= 8 && isFinite(p.dueFull) ? " Full answer in about " + Math.round(p.dueFull - S.E) + " seconds." : "");
+    caption(msg, null); TTS.speak(msg, { kind: "answer", id: p.id, phase: "provisional" });
+  } else if (type === "full" || type === "restyled") {
+    if (!p.live || !p.reply) { CTX.prepare(p); p.reply = CTX.reply(p); }
+    renderAnswer(p); renderEmo(p); renderMem(); renderHeard(p);
+    const R = X.rendered(p);
+    let extra = "";
+    if (p.stale && p.stale.changed) extra = "Things changed since you asked (" + X.fmtT(p.T) + " → " + X.fmtT(p.stale.atT) + "): " + p.stale.changes.join("; ") + ". Now: " + p.stale.update;
+    else if (S.mode === "pause" && type === "full") extra = "The car held while I answered (" + Math.max(0, p.arrivedE - p.E).toFixed(0) + " s); nothing changed.";
+    caption(R.shown, "“" + p.text + "” · answer about " + X.fmtT(p.res.drive_T) + " · " + p.state + " style", extra, p.content.chips);
+    TTS.speak(spokenText(p), { kind: "answer", id: p.id, phase: "full" });
+    addRecent("Answer · " + X.fmtT(S.T), R.shown);
+    renderX();
+  } else if (type === "override") {
+    EST.applyOverride(p.emotion, p.state); CTX.prepare(p);
+    renderEmo(p); renderAnswer(p); renderHeard(p); renderX();
+  } else if (type === "proactive") {
+    proactiveMsg(p); caption(p.text, "(offered without being asked)", "", p.chips); addRecent("Offered · " + X.fmtT(p.T), p.text);
+    if (!(TTS.speaking && TTS.meta && TTS.meta.kind === "answer")) TTS.speak(p.text, { kind: "proactive" });
+  } else if (type === "segment") {
+    const sc = $("scenecard"); sc.innerHTML = "<b>Scene " + (p.i + 1) + " of " + X.segs.length + "</b><br><span class='muted'>" + esc(p.label) + "</span>"; sc.classList.remove("show"); void sc.offsetWidth; sc.classList.add("show");
+  } else if (type === "end") { setPlayLabel(); }
+  else if (type === "seek") { setPlayLabel(); }
+});
+
+// ---------- reset
+function doReset() {
+  TTS.stop(); stopMic(); MIC.listening = null;
+  X.reset(); EST.reset(); S.playing = false; S.ended = false;
+  for (const k in ui.nodes) delete ui.nodes[k];
+  chat.innerHTML = '<div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does. Answers are spoken aloud unless muted.</div>';
+  ["capU", "vchanged", "heard"].forEach((id) => ($(id).textContent = "")); $("capS").innerHTML = ""; $("vbased").innerHTML = ""; $("recent").innerHTML = "";
+  document.documentElement.style.removeProperty("--ringc");
+  $("toast").classList.remove("show"); $("snap").classList.remove("show");
+  ui.xSel = null; ui.xFollow = true; suggKey = "";
+  buildTimeline(); renderMem(); renderSugg(); setPlayLabel(); renderX();
+}
+
+// =========================================================================================
+// Explain drawer
+// =========================================================================================
+const XTABS = ["Emotion", "Memory", "Prompt", "Evidence", "Pipeline"];
+function openX(id, tab) { ui.xSel = id; ui.xFollow = id === (X.turns[X.turns.length - 1] || {}).id; if (tab) ui.xTab = tab; setX(true); }
+$("xTurn").onchange = (e) => { ui.xSel = e.target.value; ui.xFollow = ui.xSel === (X.turns[X.turns.length - 1] || {}).id; renderX(); };
+function renderX() {
+  if (!ui.xOpen) return;
+  const tabs = $("xTabs"); tabs.innerHTML = "";
+  for (const n of XTABS) { const b = document.createElement("button"); b.textContent = n; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", n === ui.xTab); if (n === ui.xTab) b.className = "on"; b.onclick = () => { ui.xTab = n; renderX(); }; tabs.appendChild(b); }
+  const sel = $("xTurn"); sel.innerHTML = "";
+  X.turns.forEach((t, i) => { const o = document.createElement("option"); o.value = t.id; o.textContent = "Q" + (i + 1) + " · " + X.fmtT(t.T) + " · " + t.text.slice(0, 40) + (t.text.length > 40 ? "…" : ""); if (t.id === ui.xSel) o.selected = true; sel.appendChild(o); });
+  sel.style.display = X.turns.length ? "" : "none";
+  const t = X.turns.find((x) => x.id === ui.xSel) || X.turns[X.turns.length - 1];
+  const body = $("xBody");
+  if (!t) { body.innerHTML = '<p class="xempty">Ask a question to see how the system read it: the emotion estimate and the style it chose, what memory resolved, the exact prompt, the evidence and where the time went.</p>'; return; }
+  const scroll = body.scrollTop;
+  body.innerHTML = ({ Emotion: xEmotion, Memory: xMemory, Prompt: xPrompt, Evidence: xEvidence, Pipeline: xPipeline }[ui.xTab])(t);
+  wireX(t, body); body.scrollTop = scroll;
+}
+function wireX(t, body) {
+  body.querySelectorAll("[data-ov]").forEach((b) => (b.onclick = () => X.override(t.id, b.dataset.ov, body.querySelector("#xpin") && body.querySelector("#xpin").checked)));
+  const pin = body.querySelector("#xpin"); if (pin) pin.onchange = () => { if (pin.checked) S.pinnedState = t.state; else X.clearPin(); };
+  body.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => { const txt = body.querySelector("#" + b.dataset.copy).textContent; navigator.clipboard && navigator.clipboard.writeText(txt); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1200); }));
+  body.querySelectorAll("[data-snap]").forEach((b) => (b.onclick = () => snapshot(+b.dataset.snap, b.dataset.title)));
+  body.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { ui.xTab = b.dataset.tab; renderX(); }));
+  const tb = body.querySelector("#beliefTableBtn"); if (tb) tb.onclick = () => { ui.beliefTable = !ui.beliefTable; renderX(); };
+  const chart = body.querySelector(".chart"); if (chart) wireChart(chart);
+}
+
+// ---- Emotion tab
+function beliefChart(sel) {
+  const turns = X.turns.filter((t) => t.emotion && t.emotion.belief);
+  const n = turns.length, Wd = 360, H = 150, top = 8, bot = 34, left = 30, colW = Math.min(34, (Wd - left - 8) / Math.max(n, 1) - 6), gap = ((Wd - left - 8) - colW * n) / Math.max(n, 1);
+  let s = '<svg viewBox="0 0 ' + Wd + " " + (H + bot) + '" role="img" aria-label="Belief over the four emotions after each question">';
+  for (const v of [0, 0.5, 1]) { const y = top + (1 - v) * (H - top); s += '<line x1="' + left + '" x2="' + (Wd - 4) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/><text x="' + (left - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="var(--muted)">' + v * 100 + "%</text>"; }
+  turns.forEach((t, i) => {
+    const x = left + gap / 2 + i * (colW + gap); let y = H; const cid = "clip" + i;
+    s += '<clipPath id="' + cid + '"><rect x="' + x + '" y="' + top + '" width="' + colW + '" height="' + (H - top) + '" rx="4"/></clipPath><g clip-path="url(#' + cid + ')">';
+    for (const e of EMOS) { const hgt = t.emotion.belief[e] * (H - top); y -= hgt; s += '<rect x="' + x + '" y="' + y + '" width="' + colW + '" height="' + hgt + '" fill="var(--emo-' + e + ')" stroke="var(--panel)" stroke-width="2"/>'; }
+    s += "</g>";
+    if (t.id === sel) s += '<rect x="' + (x - 3) + '" y="' + (top - 3) + '" width="' + (colW + 6) + '" height="' + (H - top + 6) + '" rx="6" fill="none" stroke="var(--ink)" stroke-width="1.5"/>';
+    s += '<text x="' + (x + colW / 2) + '" y="' + (H + 14) + '" text-anchor="middle" font-size="10.5" fill="var(--ink)">Q' + (i + 1) + "</text>";
+    s += '<circle cx="' + (x + colW / 2) + '" cy="' + (H + 25) + '" r="4.5" fill="var(--emo-' + t.state + ')" stroke="var(--panel)" stroke-width="1.5"><title>style used: ' + t.state + "</title></circle>";
+    s += '<rect class="hit" data-i="' + i + '" x="' + (x - gap / 2) + '" y="0" width="' + (colW + gap) + '" height="' + (H + bot) + '" fill="transparent"/>';
+  });
+  s += "</svg>";
+  return s;
+}
+function wireChart(el) {
+  const tip = el.querySelector(".tip"), turns = X.turns.filter((t) => t.emotion && t.emotion.belief);
+  el.querySelectorAll(".hit").forEach((r) => {
+    r.addEventListener("mousemove", (ev) => {
+      const t = turns[+r.dataset.i], idx = X.turns.indexOf(t) + 1;
+      tip.innerHTML = "<b>Q" + idx + " · " + X.fmtT(t.T) + "</b><br>" + EMOS.slice().reverse().map((e) => emoDot(e) + " " + e + " " + pct(t.emotion.belief[e])).join("<br>") + "<br><span class='muted'>classifier: " + esc(t.emotion.channels.text.label) + " · style: " + t.state + "</span>";
+      const bb = el.getBoundingClientRect(); tip.style.display = "block"; tip.style.left = clamp(ev.clientX - bb.left + 12, 0, bb.width - 170) + "px"; tip.style.top = ev.clientY - bb.top - 10 + "px";
+    });
+    r.addEventListener("mouseleave", () => (tip.style.display = "none"));
+    r.addEventListener("click", () => { ui.xSel = turns[+r.dataset.i].id; ui.xFollow = false; renderX(); });
+  });
+}
+function xEmotion(t) {
+  const e = t.emotion, b = e.belief || {}, pr = e.prior || {}, lab = e.channels ? e.channels.text.label : null;
+  let h = '<div class="stylebox"><div class="s">' + emoDot(t.state) + " Answer style: " + t.state + (e.override ? ' <span class="muted" style="font-weight:400">(you set it)</span>' : t.state !== e.most_likely ? ' <span class="muted" style="font-weight:400">(cost rule; most likely ' + e.most_likely + ")</span>" : "") + "</div><q>" + esc(e.directive) + '</q><div class="muted" style="margin-top:6px">' + esc(e.reason) + ".</div></div>";
+  h += "<h3>Belief over the ride</h3>";
+  h += '<div class="legend">' + EMOS.map((x) => '<span><i class="sw" style="background:var(--emo-' + x + ')"></i>' + x + "</span>").join("") + '<button class="linkbtn" id="beliefTableBtn" style="margin-left:auto">' + (ui.beliefTable ? "Show chart" : "Show as table") + "</button></div>";
+  if (ui.beliefTable) {
+    h += '<table class="t"><tr><th>Q</th><th>asked</th>' + EMOS.map((x) => '<th class="n">' + x + "</th>").join("") + "<th>label</th><th>style</th></tr>" + X.turns.filter((x) => x.emotion.belief).map((x, i) => "<tr><td>Q" + (i + 1) + "</td><td>" + X.fmtT(x.T) + "</td>" + EMOS.map((k) => '<td class="n">' + pct(x.emotion.belief[k]) + "</td>").join("") + "<td>" + esc(x.emotion.channels.text.label) + "</td><td>" + x.state + "</td></tr>").join("") + "</table>";
+  } else h += '<div class="chart">' + beliefChart(t.id) + '<div class="tip"></div></div><div class="muted" style="font-size:12px">Columns: the HMM belief after each question (hover for values, click to inspect). Dots: the style each answer used.</div>';
+  h += "<h3>This question: prior → classifier → belief</h3>";
+  h += '<table class="t"><tr><th>emotion</th><th class="n">prior</th><th class="n">P(label | emotion)</th><th>belief now</th></tr>';
+  for (const x of EMOS) h += "<tr><td>" + emoDot(x) + " " + x + '</td><td class="n">' + pct(pr[x] || 0) + '</td><td class="n">' + (lab ? (EST.B[x][lab] * 100).toFixed(0) + "%" : "–") + '</td><td><div style="display:flex;gap:6px;align-items:center"><div class="hbar" style="flex:1"><i style="width:' + (b[x] || 0) * 100 + '%"></i></div><span style="min-width:34px;text-align:right">' + pct(b[x] || 0) + "</span></div></td></tr>";
+  h += '</table><div class="muted" style="font-size:12px;margin-top:4px">Prior: the last belief pushed through hmm_parameters.TRANSITIONS. P(label | emotion): the classifier\'s confusion matrix (' + EST.SENSOR.model + ", accuracy " + EST.SENSOR.accuracy * 100 + "%, +1 smoothing).</div>";
+  if (e.channels) {
+    const tc = e.channels.text, cues = tc.cues ? EMOS.filter((k) => tc.cues[k] && tc.cues[k].length).map((k) => k + ": " + tc.cues[k].join(", ")).join("; ") : "";
+    h += "<h3>Channels</h3><div class='kv'><div>words (" + esc(tc.sensor) + ")</div><div><b>" + esc(tc.label) + "</b> " + pct(tc.probabilities[tc.label]) + ' · <span class="muted">' + esc(tc.model) + (cues ? " · matched " + esc(cues) : " · no cue matched, so calm") + "</span></div><div>voice</div><div class='muted'>" + esc(e.channels.audio.note) + "</div></div>";
+  }
+  if (e.expected_costs) {
+    const mx = Math.max(...EMOS.map((x) => e.expected_costs[x]), 0.01);
+    h += "<h3>Expected cost of each style</h3><table class='t'>" + EMOS.map((x) => "<tr><td style='width:90px'>" + x + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i class='" + (x === t.state ? "hi" : "") + "' style='width:" + (e.expected_costs[x] / mx) * 100 + "%'></i></div><span style='min-width:74px;text-align:right'>" + e.expected_costs[x].toFixed(2) + (x === t.state ? " · used" : "") + "</span></div></td></tr>").join("") + "</table><div class='muted' style='font-size:12px;margin-top:4px'>Cost 5 for answering an anxious passenger in another style, 1 for any other mismatch (speech/style.py); the lowest expected cost wins unless you override.</div>";
+  }
+  h += "<h3>Override</h3><div class='chips'>" + EMOS.map((x) => '<button class="opt' + (x === t.state ? " sel" : "") + '" data-ov="' + x + '">' + emoDot(x) + " " + x + "</button>").join("") + "</div><label style='display:flex;gap:6px;margin-top:6px'><input type='checkbox' id='xpin' " + (S.pinnedState ? "checked" : "") + "> keep for the next questions</label><div class='muted' style='font-size:12px;margin-top:4px'>The answer is re-written with the same evidence; the override is logged as a label for evaluating the estimator.</div>";
+  return h;
+}
+// ---- Memory tab
+function xMemory(t) {
+  const c = t.context, r = c.resolved;
+  let h = "<h3>What this question was resolved to</h3><div class='kv'><div>road user</div><div><b>" + (r.agent_id != null ? "Agent " + r.agent_id : "our car") + "</b> <span class='srcpill'>" + r.agent_source + "</span><br><span class='muted'>" + esc(CTX.AGENT_SRC[r.agent_source]) + "</span></div><div>moment</div><div><b>" + r.seconds + " s</b> of " + esc(t.res.scene) + " (drive " + X.fmtT(t.res.drive_T) + ") <span class='srcpill'>" + r.frame_source + "</span><br><span class='muted'>" + esc(CTX.FRAME_SRC[r.frame_source]) + "</span></div></div>";
+  h += "<h3>Resolution trace</h3><pre>" + esc((t.resolution.trace || []).join("\n")) + "</pre>";
+  h += "<h3>Focus before this question</h3><div class='kv'><div>road user</div><div>" + (c.focus.agent_id != null ? "Agent " + c.focus.agent_id : "–") + "</div><div>moment</div><div>" + (c.focus.seconds != null ? c.focus.seconds + " s of " + esc(c.focus.scene) : "–") + "</div><div>question type</div><div>" + esc(c.focus.category ? c.focus.category + " · " + c.focus.subcategory : "–") + "</div></div>";
+  const ents = Object.entries(c.entities);
+  h += "<h3>Road users in memory (keyed scene:agent)</h3>" + (ents.length ? "<table class='t'><tr><th>key</th><th>called</th><th>turns</th></tr>" + ents.map(([k, v]) => "<tr><td><span class='srcpill'>" + k + "</span></td><td>" + esc(v.labels.join(" · ")) + "</td><td>" + esc(v.mentioned_in_turns.join(", ")) + "</td></tr>").join("") + "</table><div class='muted' style='font-size:12px;margin-top:4px'>Ids repeat across scenes (scene 1 and 2 both have an agent 2), so memory never keys by id alone.</div>" : "<p class='muted'>none yet</p>");
+  h += "<h3>Last explained ego action</h3><p>" + esc(c.last_explained_action || "none") + "</p>";
+  h += "<h3>What changed since the last question</h3><p>" + esc(c.update || "nothing (or this is the first question)") + "</p>";
+  if (c.events_since_last_turn.length) h += "<h3>Drive events since the last question</h3><ul style='margin:0;padding-left:18px'>" + c.events_since_last_turn.map((e) => "<li>" + X.fmtT(e.drive_s) + " " + esc(e.event) + "</li>").join("") + "</ul>";
+  h += "<h3>Scene at the moment asked about</h3><pre>" + esc(c.scene_at_question) + "</pre>";
+  h += "<h3>Recent turns handed to the prompt</h3>" + (c.recent_turns.length ? "<pre>" + esc(c.recent_turns.map((x) => "[" + x.asked_at_s + " s] " + x.question + "\n  -> " + (x.answer || "(answer pending)")).join("\n")) + "</pre>" : "<p class='muted'>none</p>");
+  h += "<details style='margin-top:12px'><summary>Full memory hand-off (prompt_context)</summary><pre>" + esc(JSON.stringify(c, null, 1)) + "</pre></details>";
+  return h;
+}
+// ---- Prompt tab
+function xPrompt(t) {
+  const m = t.messages;
+  let h = "<p class='muted' style='margin-top:0'>The exact messages the answer call would get: integration/prompts/answer_system.md and answer_user.md filled with this turn's style, memory and evidence. Mock: nothing is sent.</p>";
+  h += "<h3 style='display:flex;align-items:center'>System message <button class='linkbtn' style='margin-left:auto' data-copy='pSys'>Copy</button></h3><pre id='pSys'>" + esc(m[0].content) + "</pre>";
+  h += "<h3 style='display:flex;align-items:center'>User message <button class='linkbtn' style='margin-left:auto' data-copy='pUser'>Copy</button></h3><pre id='pUser'>" + esc(m[1].content) + "</pre>";
+  h += "<p class='muted' style='font-size:12px'>≈ " + Math.round((m[0].content.length + m[1].content.length) / 4) + " tokens. The style line comes from the <button class='linkbtn' data-tab='Emotion'>emotion estimate</button>; the earlier turns and update from <button class='linkbtn' data-tab='Memory'>memory</button>.</p>";
+  return h;
+}
+// ---- Evidence tab
+function xEvidence(t) {
+  let h = "<div class='kv'><div>X-CPS category</div><div><b>" + esc(t.cat) + "</b> · " + esc(t.sub) + "</div><div>answer status</div><div>" + esc(t.phase === "full" ? (t.reply && t.reply.status) || "ok" : "pending (" + t.phase + ")") + "</div></div>";
+  h += "<h3>Based on</h3>" + (t.content.chips && t.content.chips.length ? "<div class='chips'>" + t.content.chips.map((c) => "<button data-snap='" + c.T + "' data-title='" + esc(c.label) + "'>" + esc(c.label) + ": " + esc(c.value) + " ↗</button>").join("") + "</div>" : "<p class='muted'>none</p>");
+  h += "<h3>Evidence handed to the answer prompt</h3><pre>" + esc(JSON.stringify(t.evidence, null, 1)) + "</pre>";
+  if (t.reply) h += "<details style='margin-top:12px'><summary>Backend reply (integration.session.Session.ask shape)</summary><pre>" + esc(JSON.stringify(t.reply, null, 1)) + "</pre></details>";
+  return h;
+}
+// ---- Pipeline tab
+function xPipeline(t) {
+  const tot = t.plan.reduce((a, p) => a + p[1], 0), mx = Math.max(...t.plan.map((p) => p[1]), 0.01);
+  let h = "<h3>Where the wait went (simulated, latency × " + S.latencyScale + ")</h3><table class='t'>" + t.plan.map((p) => "<tr><td style='width:46%'>" + esc(p[0]) + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i style='width:" + (p[1] / mx) * 100 + "%'></i></div><span style='min-width:46px;text-align:right'>" + p[1].toFixed(1) + " s</span></div></td></tr>").join("") + "<tr><td><b>total</b></td><td style='text-align:right'><b>" + tot.toFixed(1) + " s</b></td></tr></table>";
+  h += "<h3>On the drive clock</h3><div class='kv'><div>asked</div><div>" + X.fmtT(t.T) + "</div><div>full answer</div><div>" + (t.arrivedT != null ? X.fmtT(t.arrivedT) : "pending") + "</div><div>drive went on for</div><div>" + (t.arrivedT != null ? (t.arrivedT - t.T).toFixed(1) + " s" + (S.mode === "pause" ? " (car held)" : "") : "…") + "</div><div>driving context</div><div>" + t.F.ctx.level + " · " + esc(X.LEVEL_RULE[t.F.ctx.level]) + "</div><div>staleness check</div><div>" + (t.stale ? (t.stale.changed ? esc(t.stale.changes.join("; ")) : "no material change") : "on arrival") + "</div></div>";
+  h += "<h3>Measured on the real pipeline</h3><p class='muted' style='margin-top:0'>integration/README.md (red_light, a moment not seen before): reading the question 5.6 s (two calls, sent together), X-CPS evidence 23.8 s (almost all attribution; precompute.py moves it before the demo), our answer 3.2 s; about $0.003 per answer.</p>";
+  return h;
+}
+
+// =========================================================================================
+// main loop
+// =========================================================================================
+let lastT = performance.now(), lastSeg = -1;
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  X.tick(dt);
+  // simulated listening: reveal the words, then ask
+  if (MIC.listening && !MIC.listening.real) {
+    const l = MIC.listening; l.t += dt;
+    if (l.t > 0.2) { l.t = 0; l.i++; $("capU").textContent = l.words.slice(0, l.i).join(" "); }
+    if (l.i >= l.words.length) { MIC.listening = null; renderMicBtns(); ask(l.text, { scriptId: l.scriptId || undefined, spoken: true }); }
+  }
+  // captions follow speech (about 3 words a second when spoken aloud)
+  if (V.words && !V.done) {
+    V.timer += dt; const per = V.ttsOn ? 0.3 : 0.12, ws = $("capS").querySelectorAll(".w");
+    while (V.timer > per && V.idx < ws.length) { ws[V.idx].classList.add("on"); V.idx++; V.timer -= per; }
+    if (V.idx >= ws.length || (V.ttsOn && !TTS.speaking && V.timer > 1.5)) { ws.forEach((w) => w.classList.add("on")); V.done = true; }
+  }
+  const hl = new Set(X.entityList().slice(0, 2).map((e) => e.key));
+  const r = drawRoadView($("bev"), S.T, { highlight: hl, egoY: 0.7, zoom });
+  if (r) {
+    const F = r.F;
+    $("spd").textContent = X.mph(F.ego.v); $("spd2").textContent = X.r1(F.ego.v) + " m/s" + (Math.abs(F.ego.accel) > 0.6 ? " · " + (F.ego.accel > 0 ? "+" : "") + F.ego.accel.toFixed(1) + " m/s²" : "");
+    const c = $("ctx"); c.textContent = CTX_WORD[F.ctx.level] + (F.ctx.events.length ? ": " + F.ctx.events[0].title : ""); c.className = "ctx" + (F.ctx.level === "active" ? " active" : "");
+    $("seglabel").textContent = "Scene " + (F.seg.i + 1) + "/" + X.segs.length + ": " + F.seg.label + " · " + (F.f / 10).toFixed(1) + " s";
+    $("segcap").textContent = "scene " + (F.seg.i + 1) + " · " + F.seg.id;
+    // traffic light HUD: only when the scene commands a state
+    const lt = $("light"), cmd = r.cmd;
+    if (r.hasLight && (cmd === "red" || cmd === "green" || cmd === "yellow")) {
+      lt.classList.add("show");
+      lt.querySelectorAll(".lamp i").forEach((i) => i.classList.toggle("on", i.classList.contains(cmd[0])));
+      $("lightT").textContent = cmd[0].toUpperCase() + cmd.slice(1) + " light" + (r.nextStop ? " · " + (r.nextStop.d > 2.4 ? Math.round(r.nextStop.d - 2.4) + " m ahead" : "passed") : "");
+      $("lightS").textContent = "commanded · detector red p " + F.light.p.toFixed(2);
+    } else lt.classList.remove("show");
+    if (F.seg.i !== lastSeg) { lastSeg = F.seg.i; $("maptag").firstChild.textContent = r.onMap ? "Map: " + r.B.map.name + " · " : "No map for this scene: straight road (illustrative) · "; }
+  }
+  $("hold").textContent = S.holdReason ? "Car held: " + S.holdReason.replace(/^car held /, "") : "";
+  $("hold").classList.toggle("show", !!S.holdReason && S.playing);
+  $("clock").textContent = X.fmtT(S.T) + " / " + X.fmtT(X.TOTAL);
+  $("prog").style.width = (S.T / X.TOTAL) * 100 + "%";
+  for (const t of X.turns) if (t.phase === "provisional" || t.phase === "restyling") renderAnswer(t);
+  // voice orb
+  const pend = X.turns.filter((t) => t.phase !== "full");
+  let st = "idle"; if (MIC.listening) st = "listening"; else if ((TTS.speaking) || (V.words && !V.done)) st = "speaking"; else if (pend.length) st = "thinking";
+  $("orb").className = "orb " + st;
+  const etas = pend.filter((t) => isFinite(t.dueFull)).map((t) => t.dueFull - S.E);
+  $("vstatus").textContent = st === "listening" ? "Listening…" : st === "speaking" ? "Speaking" + (TTS.muted ? " (muted, captions only)" : "") : st === "thinking" ? "Thinking" + (etas.length ? " · full answer in ~" + Math.ceil(Math.max(0, Math.min(...etas))) + " s" : "") + (S.mode === "pause" ? " (car held)" : " (still driving)") : S.ended ? "Drive finished" : S.playing ? "Idle, watching the road" : "Paused";
+  if (S.ended !== ui.ended || S.playing !== ui.playing) { ui.ended = S.ended; ui.playing = S.playing; setPlayLabel(); }
+  renderSugg();
+  requestAnimationFrame(frame);
+}
+renderMute(); renderTheme(); setView("chat"); buildTimeline(); renderMem(); renderSugg(); setPlayLabel();
+if (TTS.ok) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
+window.MOCKD = { EST, MAP, CTX, BACKEND, TTS, ask, drawRoadView, DATA: window.MOCKD_DATA }; // for the console and for wiring real components
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
