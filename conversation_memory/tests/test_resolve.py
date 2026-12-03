@@ -32,6 +32,10 @@ def test_a_fuzzy_reference_that_only_points_back_uses_memory():
     sol = KeyInfo(None, True, None, None, None, "its")
     r = resolve("What is its predicted position now?", sol, "AGENT_PREDICTED", memory_about(2, 70), 95, 124)
     assert (r.agent_id, r.agent_source, r.frame) == (2, "memory_pronoun", 95)
+    other = KeyInfo(None, True, None, 80, None, "the other one")
+    r = resolve("Did the other one affect the ego's decision at 8 seconds?", other, "AGENT_INFLUENCE",
+                memory_about(11, 70, others=(2,)), 95, 124)
+    assert (r.agent_id, r.agent_source) == (2, "memory_other")
     described = KeyInfo(None, True, "BEHIND", None, None, "vehicle behind")
     r = resolve("How did the vehicle behind influence it?", described, "AGENT_INFLUENCE",
                 memory_about(2, 70), 95, 124)

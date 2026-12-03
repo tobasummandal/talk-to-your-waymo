@@ -118,7 +118,8 @@ def _points_back(reference: str | None) -> bool:
     """True when X-CPS's fuzzy reference only points back ("its", "that car"), as newer models
     report it; a real description ("vehicle behind") is left to X-CPS's grounding."""
     ref = (reference or "").strip(" .?!").strip()
-    return bool(ref) and bool(_PRONOUN.fullmatch(ref) or _DEMONSTRATIVE.fullmatch(ref))
+    return bool(ref) and bool(_PRONOUN.fullmatch(ref) or _DEMONSTRATIVE.fullmatch(ref)
+                              or _OTHER.fullmatch(ref) or _OTHER.fullmatch("the " + ref))
 
 
 def _mentions_ego_as_subject(text: str) -> bool:
