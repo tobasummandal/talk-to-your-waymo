@@ -1,0 +1,129 @@
+You are helping build a test set for a system that answers a passenger's questions about what a
+self-driving car is doing, during the ride. Write realistic conversations: what a real passenger
+would say out loud, turn after turn, while the drive goes on.
+
+## The drive
+
+# nu_02: 120.0 s, one line every 2 s
+
+Positions are from the car's point of view; distances in metres, speeds in m/s.
+Only road users within 60 m are listed (nearest 8).
+
+-   0.0 s | car 12.1 m/s | light unknown | agent 2: right 4 m, 15.8 m/s; agent 117: left 15 m, 12.0 m/s; agent 112: behind-right 24 m, 1.7 m/s; agent 115: behind-right 24 m, 1.2 m/s; agent 108: behind-right 26 m, 1.2 m/s; agent 129: behind-right 34 m, 1.2 m/s; agent 200: left 36 m, 10.6 m/s; agent 179: behind-right 46 m, 1.5 m/s
+-   2.0 s | car 11.6 m/s | light unknown | agent 2: ahead-right 8 m, 16.2 m/s; agent 117: left 22 m, 9.4 m/s; agent 58: ahead-right 22 m, 1.1 m/s; agent 74: ahead-right 23 m, 1.2 m/s; agent 24: ahead-right 24 m, 1.3 m/s; agent 38: ahead-right 34 m, 0.0 m/s; agent 98: ahead-right 35 m, 0.9 m/s; agent 97: ahead-right 36 m, 1.0 m/s
+-   4.0 s | car 11.2 m/s | light unknown | agent 24: right 8 m, 1.1 m/s; agent 58: right 11 m, 1.1 m/s; agent 74: right 11 m, 1.1 m/s; agent 38: ahead-right 13 m, 0.1 m/s; agent 76: ahead-right 15 m, 1.4 m/s; agent 60: ahead-right 15 m, 1.1 m/s; agent 68: ahead-right 16 m, 0.8 m/s; agent 83: ahead-right 16 m, 2.4 m/s
+-   6.0 s | car 10.8 m/s | light unknown | agent 66: right 10 m, 1.1 m/s; agent 61: right 11 m, 1.2 m/s; agent 87: right 11 m, 1.1 m/s; agent 72: right 11 m, 1.1 m/s; agent 96: right 12 m, 1.0 m/s; agent 91: right 12 m, 1.1 m/s; agent 79: right 12 m, 1.2 m/s; agent 95: right 13 m, 1.2 m/s
+-   8.0 s | car 9.5 m/s | light unknown | agent 5: right 9 m, 1.6 m/s; agent 104: right 12 m, 0.0 m/s; agent 90: right 12 m, 1.1 m/s; agent 94: right 13 m, 1.1 m/s; agent 109: right 13 m, 0.1 m/s; agent 49: ahead-left 14 m, 0.1 m/s; agent 116: right 14 m, 0.1 m/s; agent 111: right 14 m, 0.6 m/s
+-  10.0 s | car 6.7 m/s | light unknown | agent 5: behind-right 7 m, 4.0 m/s; agent 44: right 8 m, 1.2 m/s; agent 22: right 9 m, 1.6 m/s; agent 53: right 9 m, 1.1 m/s; agent 29: right 10 m, 1.5 m/s; agent 49: left 10 m, 0.1 m/s; agent 59: right 10 m, 1.4 m/s; agent 56: right 10 m, 1.1 m/s
+-  12.0 s | car 3.0 m/s | light unknown | agent 5: behind-right 6 m, 6.8 m/s; agent 22: right 8 m, 1.5 m/s; agent 59: right 10 m, 1.3 m/s; agent 64: left 10 m, 0.5 m/s; agent 56: right 10 m, 1.2 m/s; agent 29: right 11 m, 1.7 m/s; agent 67: right 11 m, 1.0 m/s; agent 89: right 11 m, 0.3 m/s
+-  14.0 s | car 0.1 m/s | light unknown | agent 22: right 8 m, 1.6 m/s; agent 5: ahead-right 8 m, 8.3 m/s; agent 2: ahead 9 m, 0.1 m/s; agent 29: right 10 m, 1.9 m/s; agent 56: right 10 m, 1.3 m/s; agent 59: right 10 m, 1.4 m/s; agent 64: left 11 m, 0.7 m/s; agent 67: right 11 m, 1.2 m/s
+-  16.0 s | car 0.0 m/s | light unknown | agent 22: right 8 m, 1.5 m/s; agent 29: right 8 m, 1.6 m/s; agent 56: right 9 m, 1.2 m/s; agent 2: ahead 9 m, 0.2 m/s; agent 59: right 10 m, 1.3 m/s; agent 19: right 10 m, 1.3 m/s; agent 64: left 10 m, 2.7 m/s; agent 67: right 10 m, 1.2 m/s
+-  18.0 s | car 0.5 m/s | light unknown | agent 12: left 6 m, 9.7 m/s; agent 19: right 8 m, 1.5 m/s; agent 29: right 8 m, 1.6 m/s; agent 56: right 9 m, 0.9 m/s; agent 22: right 9 m, 1.7 m/s; agent 23: right 10 m, 1.2 m/s; agent 67: right 10 m, 1.0 m/s; agent 35: right 10 m, 1.3 m/s
+-  20.0 s | car 1.7 m/s | light unknown | agent 1: left 4 m, 9.8 m/s; agent 19: right 7 m, 1.3 m/s; agent 23: right 8 m, 1.4 m/s; agent 35: right 8 m, 1.3 m/s; agent 20: right 8 m, 1.1 m/s; agent 40: right 9 m, 1.3 m/s; agent 13: behind-left 9 m, 10.9 m/s; agent 29: right 9 m, 1.6 m/s
+-  22.0 s | car 3.9 m/s | light unknown | agent 20: right 8 m, 1.2 m/s; agent 43: right 8 m, 1.3 m/s; agent 33: right 9 m, 1.0 m/s; agent 51: right 9 m, 1.2 m/s; agent 54: right 9 m, 1.3 m/s; agent 40: right 10 m, 1.3 m/s; agent 29: right 10 m, 1.5 m/s; agent 46: right 10 m, 1.2 m/s
+-  24.0 s | car 6.0 m/s | light unknown | agent 4: behind-left 7 m, 12.7 m/s; agent 32: right 10 m, 1.1 m/s; agent 47: right 11 m, 1.0 m/s; agent 22: right 11 m, 1.8 m/s; agent 71: left 13 m, 8.9 m/s; agent 29: right 13 m, 1.8 m/s; agent 15: ahead-right 14 m, 1.0 m/s; agent 51: behind-right 14 m, 1.0 m/s
+-  26.0 s | car 6.1 m/s | light unknown | agent 4: ahead-left 6 m, 10.1 m/s; agent 15: right 7 m, 1.4 m/s; agent 21: right 8 m, 1.3 m/s; agent 26: right 8 m, 1.3 m/s; agent 31: right 8 m, 1.3 m/s; agent 39: right 8 m, 1.5 m/s; agent 37: right 9 m, 1.4 m/s; agent 18: right 9 m, 0.9 m/s
+-  28.0 s | car 7.2 m/s | light unknown | agent 81: right 10 m, 0.8 m/s; agent 71: left 12 m, 10.3 m/s; agent 4: ahead-left 12 m, 9.5 m/s; agent 62: right 12 m, 0.1 m/s; agent 70: right 12 m, 0.0 m/s; agent 18: behind-right 12 m, 1.0 m/s; agent 85: right 13 m, 0.2 m/s; agent 65: right 13 m, 0.0 m/s
+-  30.0 s | car 8.7 m/s | light unknown | agent 71: left 14 m, 10.2 m/s; agent 4: ahead-left 15 m, 9.1 m/s; agent 131: left 16 m, 9.1 m/s; agent 105: behind-right 18 m, 1.4 m/s; agent 106: behind-right 19 m, 1.2 m/s; agent 2: ahead 20 m, 8.5 m/s; agent 14: behind-left 22 m, 13.4 m/s; agent 158: behind-right 22 m, 1.4 m/s
+-  32.0 s | car 8.4 m/s | light unknown | agent 14: behind-left 14 m, 12.4 m/s; agent 4: ahead-left 15 m, 8.0 m/s; agent 71: ahead-left 16 m, 9.2 m/s; agent 131: left 16 m, 6.1 m/s; agent 2: ahead 20 m, 9.1 m/s; agent 75: behind-left 20 m, 11.8 m/s; agent 110: ahead-left 22 m, 0.3 m/s; agent 49: ahead-left 32 m, 9.1 m/s
+-  34.0 s | car 8.2 m/s | light unknown | agent 14: left 8 m, 12.3 m/s; agent 110: left 13 m, 0.2 m/s; agent 4: ahead-left 14 m, 7.7 m/s; agent 75: behind-left 15 m, 11.3 m/s; agent 71: ahead-left 18 m, 8.8 m/s; agent 131: left 18 m, 4.3 m/s; agent 141: right 20 m, 0.2 m/s; agent 2: ahead 21 m, 8.3 m/s
+-  36.0 s | car 8.0 m/s | light unknown | agent 14: left 8 m, 12.0 m/s; agent 75: left 11 m, 10.5 m/s; agent 4: ahead-left 13 m, 7.6 m/s; agent 133: right 18 m, 0.3 m/s; agent 141: right 18 m, 0.1 m/s; agent 71: ahead-left 18 m, 8.2 m/s; agent 2: ahead 20 m, 7.3 m/s; agent 110: behind-left 20 m, 0.1 m/s
+-  38.0 s | car 7.3 m/s | light unknown | agent 75: left 10 m, 9.3 m/s; agent 63: right 11 m, 0.1 m/s; agent 4: ahead-left 12 m, 6.8 m/s; agent 120: right 14 m, 0.2 m/s; agent 14: ahead-left 16 m, 11.8 m/s; agent 133: right 17 m, 0.0 m/s; agent 142: right 19 m, 1.4 m/s; agent 149: right 19 m, 1.2 m/s
+-  40.0 s | car 6.9 m/s | light unknown | agent 4: ahead-left 11 m, 7.2 m/s; agent 75: left 11 m, 8.8 m/s; agent 63: right 13 m, 0.2 m/s; agent 142: right 20 m, 1.3 m/s; agent 146: right 20 m, 1.3 m/s; agent 120: right 20 m, 0.2 m/s; agent 71: ahead-left 21 m, 9.0 m/s; agent 149: right 22 m, 1.3 m/s
+-  42.0 s | car 7.3 m/s | light unknown | agent 75: left 12 m, 8.8 m/s; agent 4: ahead-left 13 m, 9.1 m/s; agent 78: behind-left 21 m, 9.8 m/s; agent 71: ahead-left 23 m, 8.6 m/s; agent 11: behind 23 m, 7.7 m/s; agent 63: behind-right 25 m, 0.2 m/s; agent 147: behind-right 26 m, 1.4 m/s; agent 14: ahead-left 27 m, 6.0 m/s
+-  44.0 s | car 7.3 m/s | light unknown | agent 75: left 14 m, 7.9 m/s; agent 25: ahead-right 14 m, 1.2 m/s; agent 4: ahead 16 m, 7.9 m/s; agent 78: behind-left 18 m, 8.6 m/s; agent 11: behind 23 m, 7.2 m/s; agent 71: ahead-left 24 m, 8.2 m/s; agent 14: ahead-left 27 m, 6.6 m/s; agent 2: ahead 29 m, 6.9 m/s
+-  46.0 s | car 6.2 m/s | light unknown | agent 4: ahead 15 m, 5.2 m/s; agent 75: left 15 m, 7.7 m/s; agent 78: behind-left 16 m, 7.9 m/s; agent 3: ahead-right 19 m, 0.0 m/s; agent 17: ahead-right 19 m, 0.2 m/s; agent 11: behind 23 m, 6.8 m/s; agent 52: ahead-right 23 m, 0.1 m/s; agent 50: ahead-right 24 m, 0.1 m/s
+-  48.0 s | car 3.7 m/s | light unknown | agent 3: ahead-right 10 m, 0.0 m/s; agent 17: ahead-right 10 m, 0.4 m/s; agent 78: left 12 m, 7.8 m/s; agent 4: ahead 12 m, 3.3 m/s; agent 52: ahead-right 14 m, 0.0 m/s; agent 102: ahead-right 14 m, 0.0 m/s; agent 50: ahead-right 15 m, 0.0 m/s; agent 75: ahead-left 19 m, 7.9 m/s
+-  50.0 s | car 3.3 m/s | light unknown | agent 3: right 4 m, 0.0 m/s; agent 17: right 7 m, 0.4 m/s; agent 52: right 10 m, 0.2 m/s; agent 50: right 10 m, 0.1 m/s; agent 78: left 10 m, 7.5 m/s; agent 4: ahead 13 m, 3.3 m/s; agent 11: behind 16 m, 4.2 m/s; agent 139: ahead 25 m, 1.5 m/s
+-  52.0 s | car 1.8 m/s | light unknown | agent 3: behind-right 5 m, 0.1 m/s; agent 50: right 9 m, 0.2 m/s; agent 52: right 9 m, 0.1 m/s; agent 17: right 10 m, 0.2 m/s; agent 4: ahead 12 m, 1.4 m/s; agent 78: left 14 m, 5.2 m/s; agent 11: behind 14 m, 4.2 m/s; agent 139: ahead 21 m, 0.7 m/s
+-  54.0 s | car 0.3 m/s | light unknown | agent 3: behind-right 6 m, 0.1 m/s; agent 6: behind-left 8 m, 8.9 m/s; agent 50: right 9 m, 0.1 m/s; agent 52: right 9 m, 0.0 m/s; agent 11: behind 11 m, 2.0 m/s; agent 17: right 11 m, 0.3 m/s; agent 4: ahead 12 m, 0.2 m/s; agent 78: ahead-left 20 m, 3.6 m/s
+-  56.0 s | car 0.0 m/s | light unknown | agent 3: behind-right 6 m, 0.1 m/s; agent 8: behind-left 8 m, 8.9 m/s; agent 11: behind 8 m, 0.7 m/s; agent 50: right 9 m, 0.2 m/s; agent 52: right 9 m, 0.0 m/s; agent 6: ahead-left 10 m, 8.8 m/s; agent 17: right 11 m, 0.3 m/s; agent 4: ahead 12 m, 0.1 m/s
+-  58.0 s | car 0.0 m/s | light unknown | agent 3: behind-right 6 m, 0.1 m/s; agent 11: behind 8 m, 0.3 m/s; agent 50: right 9 m, 0.1 m/s; agent 52: right 9 m, 0.0 m/s; agent 17: right 10 m, 0.5 m/s; agent 8: ahead-left 11 m, 9.0 m/s; agent 4: ahead 12 m, 0.1 m/s; agent 139: ahead 20 m, 0.4 m/s
+-  60.0 s | car 0.0 m/s | light unknown | agent 3: behind-right 6 m, 0.1 m/s; agent 11: behind 8 m, 0.1 m/s; agent 50: right 9 m, 0.0 m/s; agent 52: right 9 m, 0.0 m/s; agent 17: right 10 m, 0.4 m/s; agent 4: ahead 12 m, 0.2 m/s; agent 7: behind-left 14 m, 9.9 m/s; agent 86: behind-left 16 m, 10.1 m/s
+-  62.0 s | car 0.7 m/s | light unknown | agent 7: ahead-left 6 m, 9.2 m/s; agent 3: behind-right 7 m, 0.2 m/s; agent 11: behind 8 m, 0.2 m/s; agent 50: right 9 m, 0.1 m/s; agent 17: right 10 m, 0.1 m/s; agent 52: right 10 m, 0.2 m/s; agent 86: left 12 m, 8.2 m/s; agent 10: behind-left 13 m, 9.6 m/s
+-  64.0 s | car 1.9 m/s | light unknown | agent 10: left 6 m, 8.6 m/s; agent 11: behind 10 m, 1.4 m/s; agent 3: behind-right 10 m, 0.1 m/s; agent 9: behind-left 10 m, 8.8 m/s; agent 50: right 11 m, 0.2 m/s; agent 52: right 11 m, 0.1 m/s; agent 17: behind-right 12 m, 0.1 m/s; agent 73: left 14 m, 10.3 m/s
+-  66.0 s | car 2.0 m/s | light unknown | agent 9: left 5 m, 7.8 m/s; agent 11: behind 10 m, 1.7 m/s; agent 73: left 12 m, 8.1 m/s; agent 28: ahead-right 13 m, 0.1 m/s; agent 50: behind-right 13 m, 0.0 m/s; agent 3: behind-right 14 m, 0.0 m/s; agent 52: behind-right 14 m, 0.0 m/s; agent 34: ahead-right 14 m, 0.0 m/s
+-  68.0 s | car 2.1 m/s | light unknown | agent 28: right 10 m, 0.1 m/s; agent 27: left 10 m, 11.8 m/s; agent 11: behind 11 m, 2.0 m/s; agent 34: right 11 m, 0.1 m/s; agent 9: ahead-left 16 m, 8.0 m/s; agent 4: ahead 16 m, 2.7 m/s; agent 50: behind-right 16 m, 0.1 m/s; agent 42: ahead-right 17 m, 0.1 m/s
+-  70.0 s | car 2.7 m/s | light unknown | agent 28: right 8 m, 0.1 m/s; agent 34: right 8 m, 0.0 m/s; agent 11: behind 11 m, 2.4 m/s; agent 42: ahead-right 13 m, 0.0 m/s; agent 41: ahead-right 14 m, 0.1 m/s; agent 30: ahead-right 14 m, 0.0 m/s; agent 27: ahead-left 15 m, 13.9 m/s; agent 4: ahead 17 m, 3.6 m/s
+-  72.0 s | car 3.0 m/s | light unknown | agent 34: right 8 m, 0.1 m/s; agent 28: right 9 m, 0.0 m/s; agent 42: right 9 m, 0.0 m/s; agent 41: right 10 m, 0.0 m/s; agent 30: right 10 m, 0.0 m/s; agent 11: behind 12 m, 2.2 m/s; agent 4: ahead 18 m, 3.3 m/s; agent 50: behind-right 26 m, 0.0 m/s
+-  74.0 s | car 3.2 m/s | light unknown | agent 30: right 8 m, 0.0 m/s; agent 41: right 8 m, 0.1 m/s; agent 42: right 8 m, 0.1 m/s; agent 34: behind-right 12 m, 0.0 m/s; agent 11: behind 13 m, 3.1 m/s; agent 28: behind-right 13 m, 0.1 m/s; agent 4: ahead 19 m, 4.0 m/s; agent 194: left 27 m, 0.2 m/s
+-  76.0 s | car 3.3 m/s | light unknown | agent 30: right 10 m, 0.1 m/s; agent 41: right 11 m, 0.1 m/s; agent 42: behind-right 12 m, 0.0 m/s; agent 11: behind 13 m, 3.8 m/s; agent 34: behind-right 17 m, 0.0 m/s; agent 28: behind-right 18 m, 0.0 m/s; agent 4: ahead 21 m, 3.7 m/s; agent 199: left 28 m, 0.2 m/s
+-  78.0 s | car 3.4 m/s | light unknown | agent 11: behind 14 m, 3.3 m/s; agent 30: behind-right 15 m, 0.1 m/s; agent 41: behind-right 16 m, 0.1 m/s; agent 42: behind-right 17 m, 0.1 m/s; agent 4: ahead 21 m, 2.6 m/s; agent 34: behind-right 23 m, 0.1 m/s; agent 28: behind-right 24 m, 0.0 m/s; agent 199: left 28 m, 0.1 m/s
+-  80.0 s | car 3.3 m/s | light unknown | agent 11: behind 14 m, 3.6 m/s; agent 4: ahead 18 m, 2.4 m/s; agent 30: behind-right 22 m, 0.1 m/s; agent 41: behind-right 22 m, 0.2 m/s; agent 42: behind-right 23 m, 0.1 m/s; agent 199: left 30 m, 0.6 m/s; agent 34: behind-right 30 m, 0.1 m/s; agent 28: behind-right 31 m, 0.0 m/s
+-  82.0 s | car 3.0 m/s | light unknown | agent 11: behind 14 m, 3.3 m/s; agent 4: ahead 18 m, 3.3 m/s; agent 30: behind-right 27 m, 0.2 m/s; agent 139: ahead 33 m, 4.0 m/s; agent 243: left 35 m, 14.2 m/s; agent 199: left 36 m, 4.7 m/s; agent 34: behind-right 36 m, 0.1 m/s; agent 28: behind-right 37 m, 0.1 m/s
+-  84.0 s | car 3.4 m/s | light unknown | agent 11: behind 14 m, 2.8 m/s; agent 4: ahead 19 m, 3.5 m/s; agent 139: ahead 34 m, 3.6 m/s; agent 243: left 42 m, 14.4 m/s; agent 3: behind 46 m, 4.3 m/s; agent 326: left 46 m, 12.5 m/s; agent 299: left 48 m, 10.9 m/s; agent 199: behind-left 50 m, 9.4 m/s
+-  86.0 s | car 3.4 m/s | light unknown | agent 11: behind 15 m, 2.7 m/s; agent 4: ahead 19 m, 3.6 m/s; agent 218: left 32 m, 12.5 m/s; agent 139: ahead 34 m, 2.5 m/s; agent 278: left 38 m, 17.2 m/s; agent 299: left 40 m, 11.8 m/s; agent 3: behind 44 m, 4.0 m/s; agent 307: ahead-left 57 m, 12.6 m/s
+-  88.0 s | car 3.2 m/s | light unknown | agent 11: behind 16 m, 3.2 m/s; agent 4: ahead 18 m, 2.3 m/s; agent 139: ahead 31 m, 1.0 m/s; agent 218: left 36 m, 13.5 m/s; agent 241: left 38 m, 15.0 m/s; agent 3: behind 42 m, 3.7 m/s; agent 307: left 42 m, 10.5 m/s; agent 229: left 51 m, 2.6 m/s
+-  90.0 s | car 2.3 m/s | light unknown | agent 11: behind 15 m, 2.9 m/s; agent 4: ahead 16 m, 1.2 m/s; agent 139: ahead 26 m, 0.2 m/s; agent 241: left 39 m, 15.5 m/s; agent 3: behind 39 m, 4.1 m/s; agent 229: left 40 m, 6.5 m/s; agent 307: left 44 m, 11.9 m/s; agent 235: ahead-left 48 m, 0.1 m/s
+-  92.0 s | car 1.3 m/s | light unknown | agent 11: behind 13 m, 2.2 m/s; agent 4: ahead 13 m, 0.2 m/s; agent 139: ahead 23 m, 1.4 m/s; agent 229: left 31 m, 11.6 m/s; agent 3: behind 35 m, 4.1 m/s; agent 219: ahead-left 43 m, 16.7 m/s; agent 298: left 44 m, 11.3 m/s; agent 235: ahead-left 44 m, 0.1 m/s
+-  94.0 s | car 0.2 m/s | light unknown | agent 11: behind 10 m, 1.5 m/s; agent 4: ahead 12 m, 0.5 m/s; agent 139: ahead 25 m, 0.8 m/s; agent 3: behind 30 m, 3.2 m/s; agent 219: left 30 m, 13.2 m/s; agent 16: behind-left 40 m, 16.0 m/s; agent 298: left 41 m, 10.1 m/s; agent 235: ahead-left 43 m, 0.1 m/s
+-  96.0 s | car 0.9 m/s | light unknown | agent 11: behind 8 m, 0.9 m/s; agent 16: behind-left 12 m, 14.9 m/s; agent 4: ahead 13 m, 1.6 m/s; agent 3: behind 24 m, 2.6 m/s; agent 139: ahead 25 m, 0.5 m/s; agent 55: behind-left 39 m, 14.4 m/s; agent 219: left 40 m, 12.6 m/s; agent 301: left 40 m, 9.5 m/s
+-  98.0 s | car 1.4 m/s | light unknown | agent 11: behind 8 m, 1.3 m/s; agent 4: ahead 14 m, 0.7 m/s; agent 55: behind-left 16 m, 13.4 m/s; agent 16: ahead-left 17 m, 13.6 m/s; agent 3: behind 22 m, 1.5 m/s; agent 139: ahead 24 m, 1.0 m/s; agent 235: ahead-left 40 m, 0.3 m/s; agent 301: left 45 m, 8.5 m/s
+- 100.0 s | car 1.0 m/s | light unknown | agent 11: behind 8 m, 1.4 m/s; agent 4: ahead 12 m, 0.2 m/s; agent 55: ahead-left 13 m, 12.3 m/s; agent 3: behind 22 m, 1.7 m/s; agent 139: ahead 24 m, 0.9 m/s; agent 113: behind-left 25 m, 14.6 m/s; agent 235: ahead-left 38 m, 0.2 m/s; agent 16: ahead-left 40 m, 11.6 m/s
+- 102.0 s | car 0.5 m/s | light unknown | agent 11: behind 8 m, 0.5 m/s; agent 4: ahead 12 m, 0.7 m/s; agent 113: left 14 m, 13.3 m/s; agent 3: behind 20 m, 1.4 m/s; agent 139: ahead 24 m, 0.6 m/s; agent 55: ahead-left 34 m, 10.9 m/s; agent 235: ahead-left 36 m, 0.0 m/s; agent 305: ahead-left 43 m, 0.2 m/s
+- 104.0 s | car 1.2 m/s | light unknown | agent 11: behind 8 m, 0.7 m/s; agent 4: ahead 12 m, 1.0 m/s; agent 3: behind 20 m, 0.6 m/s; agent 139: ahead 23 m, 0.4 m/s; agent 191: left 29 m, 16.5 m/s; agent 113: ahead-left 32 m, 12.7 m/s; agent 235: ahead-left 35 m, 0.1 m/s; agent 305: ahead-left 42 m, 0.1 m/s
+- 106.0 s | car 1.1 m/s | light unknown | agent 11: behind 8 m, 1.4 m/s; agent 4: ahead 11 m, 0.5 m/s; agent 139: ahead 21 m, 0.6 m/s; agent 3: behind 22 m, 0.2 m/s; agent 235: ahead-left 33 m, 1.0 m/s; agent 191: left 38 m, 15.6 m/s; agent 272: ahead 38 m, 0.2 m/s; agent 305: ahead-left 41 m, 1.2 m/s
+- 108.0 s | car 0.1 m/s | light unknown | agent 11: behind 7 m, 0.8 m/s; agent 4: ahead 10 m, 0.5 m/s; agent 82: behind-left 18 m, 12.3 m/s; agent 139: ahead 20 m, 0.5 m/s; agent 3: behind 23 m, 0.7 m/s; agent 235: ahead-left 34 m, 1.5 m/s; agent 272: ahead 37 m, 0.3 m/s; agent 305: ahead-left 42 m, 1.4 m/s
+- 110.0 s | car 0.0 m/s | light unknown | agent 11: behind 7 m, 0.0 m/s; agent 82: left 12 m, 6.8 m/s; agent 4: ahead 12 m, 0.7 m/s; agent 139: ahead 21 m, 0.2 m/s; agent 3: behind 21 m, 1.2 m/s; agent 213: left 31 m, 14.7 m/s; agent 145: behind 33 m, 0.9 m/s; agent 77: behind-left 33 m, 13.4 m/s
+- 112.0 s | car 0.9 m/s | light unknown | agent 11: behind 7 m, 0.7 m/s; agent 4: ahead 11 m, 0.0 m/s; agent 77: left 13 m, 10.6 m/s; agent 3: behind 20 m, 1.1 m/s; agent 139: ahead 20 m, 0.1 m/s; agent 82: ahead-left 20 m, 4.7 m/s; agent 145: behind 31 m, 0.9 m/s; agent 217: left 33 m, 12.5 m/s
+- 114.0 s | car 0.1 m/s | light unknown | agent 11: behind 7 m, 0.7 m/s; agent 4: ahead 11 m, 0.0 m/s; agent 77: left 12 m, 5.8 m/s; agent 3: behind 18 m, 1.3 m/s; agent 139: ahead 19 m, 0.1 m/s; agent 82: ahead-left 24 m, 1.7 m/s; agent 145: behind 29 m, 1.3 m/s; agent 217: left 32 m, 12.4 m/s
+- 116.0 s | car 0.0 m/s | light unknown | agent 11: behind 6 m, 0.1 m/s; agent 4: ahead 11 m, 0.1 m/s; agent 3: behind 16 m, 0.5 m/s; agent 77: ahead-left 17 m, 1.8 m/s; agent 139: ahead 19 m, 0.1 m/s; agent 82: ahead-left 26 m, 0.5 m/s; agent 145: behind 28 m, 0.1 m/s; agent 206: ahead-right 32 m, 1.0 m/s
+- 118.0 s | car 0.0 m/s | light unknown | agent 11: behind 6 m, 0.0 m/s; agent 4: ahead 11 m, 0.1 m/s; agent 3: behind 16 m, 0.1 m/s; agent 77: ahead-left 18 m, 0.1 m/s; agent 139: ahead 19 m, 0.1 m/s; agent 145: behind 26 m, 2.5 m/s; agent 82: ahead-left 26 m, 0.2 m/s; agent 206: ahead-right 31 m, 0.9 m/s
+
+## What the system can answer (stay strictly inside this)
+
+- A, fact: the car's speed or heading; a road user's *predicted* position or direction; the
+  traffic light's colour or how likely it is red. NOT a road user's current speed.
+- B, behaviour: what a road user, or the car, was doing at some moment.
+- C, why: why the car did something; how a road user influenced the car.
+- D, why not: why the car did not slow down, stop or react.
+- E, what if: the front camera failed; a road user stopped being seen from some moment on; the
+  light turned red. NOT "what if that car sped up".
+
+## Real questions from a user study on this drive (each one fully spelled out)
+
+none (this drive was not in the study; start every conversation fresh)
+
+## How real people talk (copy the voice, not the content)
+
+[PASTE 15-30 REAL LINES HERE, one per line. If you have none, delete this whole section, heading included.]
+
+## What to write
+
+1 conversations of 3-6 turns. For each:
+
+- Start some conversations from a study question above, reworded the way a passenger would say it
+  out loud. Start the others fresh.
+- Then follow up the way people do in conversation. They rarely repeat themselves: "it", "that
+  one", "the other car", "the one behind", "then", "back then", "just now", "a few seconds ago",
+  "why?", "and now?", "wait, what about...". Some turns move on to a new road user or a new
+  moment. Some turns go back to something from two or three turns earlier.
+- Mix moods across conversations: nervous ("is that car going to hit us??"), confused, curious,
+  calm. Spoken, so short, sometimes run-on or a bit messy. No technical words like "agent",
+  "ego", "SHAP" or "frame" unless the passenger would plausibly use them; "agent 11" is fine only
+  when the passenger reads it off a screen, and only for the first mention.
+- Only ask about road users and moments that appear in the facts above, at that moment.
+  For `crossing_vehicle` and `multi_vehicle`, refer to a road user the first time by its number
+  ("the car marked 11"), not by left or right.
+- `asked_at` (seconds into the drive) must increase and stay inside the drive. Questions about the
+  past refer to moments before `asked_at`; "now" means `asked_at`.
+
+## Output: JSON only, this layout
+
+```json
+{"conversations": [
+  {"id": "nu_02_h1", "scene": "nu_02", "mood": "nervous",
+   "turns": [
+     {"text": "what the passenger says", "asked_at": 7.5,
+      "gold": {"agent": 2, "time_s": 6.0, "category": "B"},
+      "why": "one line: which road user and which moment the passenger means, and why"}
+   ]}
+]}
+```
+
+- `gold.agent`: the road user the question is really about, as a number; `null` for the car
+  itself or the traffic light.
+- `gold.time_s`: the moment the question is really about (not when it is asked), to 0.5 s.
+- `gold.category`: A, B, C, D or E as above.
+- `why`: for the person checking your labels; be explicit ("'it' = agent 2 from turn 2; 'then' =
+  7 s from turn 1").

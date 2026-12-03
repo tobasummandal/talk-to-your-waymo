@@ -1,0 +1,101 @@
+You are helping build a test set for a system that answers a passenger's questions about what a
+self-driving car is doing, during the ride. Write realistic conversations: what a real passenger
+would say out loud, turn after turn, while the drive goes on.
+
+## The drive
+
+# red_light: 12.4 s, one line every 0.5 s
+
+Positions are from the car's point of view; distances in metres, speeds in m/s.
+Every road user in view is listed.
+
+-   0.0 s | car 5.8 m/s | light unknown | nobody nearby
+-   0.5 s | car 9.7 m/s | light unknown | agent 2: behind-left 48 m, 11.0 m/s
+-   1.0 s | car 9.8 m/s | light unknown | agent 2: behind-left 47 m, 10.9 m/s
+-   1.5 s | car 9.9 m/s | light unknown | agent 2: behind-left 47 m, 11.0 m/s
+-   2.0 s | car 9.9 m/s | light unknown | agent 2: behind-left 46 m, 11.2 m/s
+-   2.5 s | car 10.0 m/s | light unknown | agent 2: behind-left 46 m, 11.5 m/s
+-   3.0 s | car 10.1 m/s | light red | agent 2: behind-left 45 m, 12.0 m/s
+-   3.5 s | car 10.1 m/s | light red | agent 2: behind-left 43 m, 12.0 m/s
+-   4.0 s | car 10.1 m/s | light red | agent 2: behind-left 41 m, 12.0 m/s
+-   4.5 s | car 10.1 m/s | light red | agent 2: behind-left 39 m, 12.0 m/s
+-   5.0 s | car 10.0 m/s | light red | agent 2: behind-left 38 m, 12.0 m/s
+-   5.5 s | car 9.9 m/s | light red | agent 2: behind-left 36 m, 12.0 m/s
+-   6.0 s | car 9.9 m/s | light red | agent 2: behind-left 34 m, 12.0 m/s
+-   6.5 s | car 9.9 m/s | light red | agent 2: behind-left 32 m, 12.0 m/s
+-   7.0 s | car 9.9 m/s | light red | agent 2: behind-left 30 m, 12.0 m/s
+-   7.5 s | car 10.0 m/s | light red | agent 2: behind-left 28 m, 12.0 m/s
+-   8.0 s | car 10.1 m/s | light red | agent 2: behind-left 27 m, 12.0 m/s
+-   8.5 s | car 10.0 m/s | light red | agent 2: behind-left 25 m, 12.0 m/s
+-   9.0 s | car 9.9 m/s | light red | agent 2: behind-left 23 m, 12.0 m/s
+-   9.5 s | car 9.7 m/s | light red | agent 2: behind-left 22 m, 12.0 m/s
+-  10.0 s | car 9.6 m/s | light red | agent 2: behind-left 20 m, 12.0 m/s
+-  10.5 s | car 9.6 m/s | light red | agent 2: behind-left 18 m, 12.0 m/s
+-  11.0 s | car 9.7 m/s | light red | agent 2: behind-left 16 m, 12.0 m/s
+-  11.5 s | car 9.7 m/s | light red | agent 2: behind-left 16 m, 12.0 m/s
+-  12.0 s | car 9.7 m/s | light red | agent 2: left 19 m, 12.0 m/s
+
+## What the system can answer (stay strictly inside this)
+
+- A, fact: the car's speed or heading; a road user's *predicted* position or direction; the
+  traffic light's colour or how likely it is red. NOT a road user's current speed.
+- B, behaviour: what a road user, or the car, was doing at some moment.
+- C, why: why the car did something; how a road user influenced the car.
+- D, why not: why the car did not slow down, stop or react.
+- E, what if: the front camera failed; a road user stopped being seen from some moment on; the
+  light turned red. NOT "what if that car sped up".
+
+## Real questions from a user study on this drive (each one fully spelled out)
+
+- How did Agent on the rear influence the Ego car's decision at 7 seconds?
+- How did the vehicle behind influence the Ego car's decision at the 9th second?
+- How would the Ego car adjust if the traffic light turned red at the 7th second?
+- What color is the traffic light at 10 seconds?
+- What is the system's probability estimation that the traffic light is red at the 9th second?
+- What is the velocity of the Ego car at the 9th second?
+- What would the Ego car do if the forward-facing camera failed at the 7th second?
+- Why did the Ego car choose to maintain speed at the 7th second?
+
+## How real people talk (copy the voice, not the content)
+
+[PASTE 15-30 REAL LINES HERE, one per line. If you have none, delete this whole section, heading included.]
+
+## What to write
+
+2 conversations of 3-6 turns. For each:
+
+- Start some conversations from a study question above, reworded the way a passenger would say it
+  out loud. Start the others fresh.
+- Then follow up the way people do in conversation. They rarely repeat themselves: "it", "that
+  one", "the other car", "the one behind", "then", "back then", "just now", "a few seconds ago",
+  "why?", "and now?", "wait, what about...". Some turns move on to a new road user or a new
+  moment. Some turns go back to something from two or three turns earlier.
+- Mix moods across conversations: nervous ("is that car going to hit us??"), confused, curious,
+  calm. Spoken, so short, sometimes run-on or a bit messy. No technical words like "agent",
+  "ego", "SHAP" or "frame" unless the passenger would plausibly use them; "agent 11" is fine only
+  when the passenger reads it off a screen, and only for the first mention.
+- Only ask about road users and moments that appear in the facts above, at that moment.
+  For `crossing_vehicle` and `multi_vehicle`, refer to a road user the first time by its number
+  ("the car marked 11"), not by left or right.
+- `asked_at` (seconds into the drive) must increase and stay inside the drive. Questions about the
+  past refer to moments before `asked_at`; "now" means `asked_at`.
+
+## Output: JSON only, this layout
+
+```json
+{"conversations": [
+  {"id": "red_light_h1", "scene": "red_light", "mood": "nervous",
+   "turns": [
+     {"text": "what the passenger says", "asked_at": 7.5,
+      "gold": {"agent": 2, "time_s": 6.0, "category": "B"},
+      "why": "one line: which road user and which moment the passenger means, and why"}
+   ]}
+]}
+```
+
+- `gold.agent`: the road user the question is really about, as a number; `null` for the car
+  itself or the traffic light.
+- `gold.time_s`: the moment the question is really about (not when it is asked), to 0.5 s.
+- `gold.category`: A, B, C, D or E as above.
+- `why`: for the person checking your labels; be explicit ("'it' = agent 2 from turn 2; 'then' =
+  7 s from turn 1").
