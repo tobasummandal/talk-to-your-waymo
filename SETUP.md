@@ -12,7 +12,7 @@ The setup script downloads everything else.
 | What | Size | From | Where it goes |
 |---|---|---|---|
 | The code | ~200 MB | `git clone --recursive https://github.com/tobasummandal/talk-to-your-waymo` | anywhere; you get a folder `talk-to-your-waymo` |
-| `ttyw-data.zip` | ~520 MB | Box: `<BOX LINK: ttyw-data.zip>` | inside that `talk-to-your-waymo` folder, **still zipped**. Leaving it in Downloads also works. |
+| `ttyw-data.zip` | ~520 MB | the team's Box folder: https://vanderbilt.box.com/s/f4xx3hg5xt6ab4rghu6wb8w5ki2k3qhj (Vanderbilt sign-in may be needed) | inside that `talk-to-your-waymo` folder, **still zipped**. Leaving it in Downloads also works. |
 
 About the code:
 - `--recursive` also fetches X-CPS (`external/xcps-shared`, from
@@ -46,7 +46,8 @@ git clone --recursive https://github.com/tobasummandal/talk-to-your-waymo
 cd talk-to-your-waymo
 ```
 
-Then download `ttyw-data.zip` from Box into this folder. Don't unzip it.
+Then open the [Box folder](https://vanderbilt.box.com/s/f4xx3hg5xt6ab4rghu6wb8w5ki2k3qhj) and
+download `ttyw-data.zip` into this folder. Don't unzip it.
 
 ### 2. Make an environment for the project
 
@@ -136,11 +137,12 @@ from the nuPlan logs and HD map.
 python -m integration.make_bundles      # writes bundles/ttyw-data.zip (git ignores bundles/)
 ```
 
-1. Upload it to the Box folder.
-2. Put its shared link in the table above.
-3. Optionally, set `DATA_URL` in `install.py` to its **direct link** (Box → Share → link settings →
-   Direct link, ending in `.zip`). Then `install.py` downloads it by itself when it is not on the
-   computer. This only works if the link is open to "people with the link".
+1. Upload it to the [Box folder](https://vanderbilt.box.com/s/f4xx3hg5xt6ab4rghu6wb8w5ki2k3qhj),
+   replacing the old `ttyw-data.zip`. Box keeps the folder link, so nothing else changes.
+2. Optionally, `install.py` can download the zip by itself when it is not on the computer. Set
+   `DATA_URL` in `install.py` to the **file's** direct link (the zip's own Share → link settings →
+   Direct link, ending in `.zip`). This needs a link open to "people with the link"; a folder link
+   cannot be downloaded by a script. Until then, `install.py` points people to the folder.
 
 Make it again only when a drive, its traffic lights, the map or the GPT-2 weights change. Code
 changes go through git.

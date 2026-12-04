@@ -39,8 +39,11 @@ ROOT = Path(__file__).resolve().parent
 PYTHON_FILE = ROOT / ".ttyw-python"
 DATA_ZIP = "ttyw-data.zip"
 MANIFEST = "ttyw-data-manifest.json"
-# The data bundle's direct-download link (Box: the shared link's "Direct Link", which ends in .zip).
-# Left as the placeholder, install.py only looks for the zip on this computer.
+# The team's Box folder with ttyw-data.zip (downloaded in the browser; SETUP.md)
+BOX_FOLDER = "https://vanderbilt.box.com/s/f4xx3hg5xt6ab4rghu6wb8w5ki2k3qhj"
+# Optional: the zip file's own direct-download link (its Share -> link settings -> Direct link, ending
+# in .zip, open to people with the link), for install.py to download it itself. A folder link cannot
+# be downloaded by a script; left as the placeholder, install.py looks for the zip on this computer.
 DATA_URL = "<BOX DIRECT LINK TO ttyw-data.zip>"
 DRIVES = ("nu_01", "nu_02", "nu_03", "nu_04")
 # What the data bundle holds, at these paths under this folder (integration/make_bundles.py writes it)
@@ -145,7 +148,7 @@ def download(url: str, to: Path) -> None:
     if not zipfile.is_zipfile(part):
         part.unlink(missing_ok=True)
         sys.exit("The link did not give a zip file (Box may need you to sign in). Download ttyw-data.zip "
-                 f"in the browser, put it in {ROOT} and run install.py again.")
+                 f"in the browser from {BOX_FOLDER}, put it in {ROOT} and run install.py again.")
     part.replace(to)
 
 
@@ -158,8 +161,8 @@ def place_data(given: str | None) -> None:
             say("Data: all in place (no ttyw-data.zip needed)")
             return
         if url.startswith("<"):
-            sys.exit(f"Download ttyw-data.zip from Box (SETUP.md), put it in {ROOT} (do not unzip it) and run "
-                     "install.py again (add --skip-packages to skip the packages).")
+            sys.exit(f"Download ttyw-data.zip from the team's Box folder,\n  {BOX_FOLDER}\nput it in {ROOT} "
+                     "(do not unzip it) and run install.py again (add --skip-packages to skip the packages).")
         zpath = ROOT / DATA_ZIP
         download(url, zpath)
     say(f"Data: {zpath}")

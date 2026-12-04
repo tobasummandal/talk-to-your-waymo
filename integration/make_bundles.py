@@ -50,8 +50,9 @@ def main(argv=None) -> int:
     to = Path(args.out)
     to.mkdir(parents=True, exist_ok=True)
     data_zip(to)
-    print("Upload it to the Box folder and put its link in SETUP.md (and its direct link in install.py's "
-          "DATA_URL, optional).")
+    import install
+
+    print(f"Upload it to the team's Box folder ({install.BOX_FOLDER}), replacing the old one.")
     return 0
 
 
