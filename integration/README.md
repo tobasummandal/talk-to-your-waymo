@@ -43,7 +43,7 @@ environment, and Kate's GPT-2 weights (`emotion_classifier/README.md`, "GPT-2 we
 and they are pinned").
 
 ```
-python -m integration.emotion_server --open        # then http://127.0.0.1:8765/
+python -m integration.emotion_server               # then open http://127.0.0.1:8765/
 python -m integration.emotion_server --asr-device cpu --no-speech --text-model transformer_encoder_asr
 ```
 
@@ -61,6 +61,10 @@ python -m integration.emotion_server --asr-device cpu --no-speech --text-model t
 - **Models.** GPT-2 by default; if it cannot load (weights missing or not the pinned file), the server
   falls back to `transformer_encoder_asr` and the page's header says which model is reading. The
   models load and are warmed up at start-up (speech in the background, about 10 s).
+- **Overrides** stay in the page. With `--override-log labels.jsonl` the server appends, as labels,
+  each question counted while the passenger has pinned a state ("keep this for my next questions"); a
+  spoken question that needs confirmation is logged once, when confirmed. One-off corrections ("Not
+  right? Pick how you feel" without the pin) never reach the server and are not logged.
 - **Offline.** Opened from `file://` or with the server down, mock D falls back to its old lexical
   stand-in, labelled "offline stand-in, not the model" in the header, the emotion pill and the
   Emotion tab.

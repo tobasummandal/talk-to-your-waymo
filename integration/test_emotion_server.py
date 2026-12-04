@@ -217,6 +217,28 @@ def test_untrusted_words_need_confirmation_then_count_once(fakes, transcript):
     assert len(direct.turns) == 2  # one update for the confirmed question, on both channels
 
 
+def test_override_log_has_one_label_per_counted_question_under_a_pin(fakes, tmp_path, monkeypatch):
+    url, asr, arousal = fakes
+    log = tmp_path / "labels.jsonl"
+    monkeypatch.setattr(es.EmotionHandler.estimator, "override_log", log)
+    lines = lambda: [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+
+    asr.next, arousal.values = [said("")], [0.60]
+    r = call(url + "/api/emotion/speech", {"audio_b64": wav_b64(), "pinned": "anxious"})[1]
+    assert r["needs_confirmation"] is True and lines() == []  # not counted, so not a label
+
+    asr.next, arousal.values = [said("")], [0.60]
+    r = call(url + "/api/emotion/speech", {"audio_b64": wav_b64(), "pinned": "anxious"})[1]
+    c = call(url + "/api/emotion/confirm", {"turn": r["turn"], "text": "Is it going to hit us?", "pinned": "anxious"})[1]
+    assert c["confirmed"] is True
+    assert [(e["override"], e["transcript"], e["observations"]) for e in lines()] == \
+        [("anxious", "Is it going to hit us?", {"speech_text": "anxious", "audio": "high"})]
+
+    call(url + "/api/emotion/text", {"text": "What is the car doing?", "pinned": "calm"})
+    call(url + "/api/emotion/text", {"text": "What is the car doing?"})
+    assert [e["override"] for e in lines()] == ["anxious", "calm"]
+
+
 def test_confirm_rejects_a_tampered_turn(url):
     assert call(url + "/api/emotion/confirm", {"turn": {"arousal_bin": "loud"}, "text": "q"})[0] == 400
     assert call(url + "/api/emotion/confirm", {"turn": {"evil": 1}, "text": "q"})[0] == 400

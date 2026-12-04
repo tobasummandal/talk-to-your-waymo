@@ -45,7 +45,6 @@ import mimetypes
 import sys
 import threading
 import time
-import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -110,15 +109,15 @@ def matrix_file(path):
             "status": data.get("status"), "measured_on": data.get("measured_on")}
 
 
-def load_text_model(preferred=TEXT_MODEL, fallback=FALLBACK_TEXT_MODEL):
+def load_text_model(preferred=TEXT_MODEL):
     """(model key, predictor, why the preferred model is not in use or None)."""
     try:
         return preferred, emotion_predictor.load_predictor(SAVED_MODELS / preferred), None
     except emotion_predictor.ModelNotAvailableError as e:
-        if not fallback or fallback == preferred:
+        if preferred == FALLBACK_TEXT_MODEL:
             raise
-        print(f"  {preferred} unavailable, using {fallback}: {e}", flush=True)
-        return fallback, emotion_predictor.load_predictor(SAVED_MODELS / fallback), str(e)
+        print(f"  {preferred} unavailable, using {FALLBACK_TEXT_MODEL}: {e}", flush=True)
+        return FALLBACK_TEXT_MODEL, emotion_predictor.load_predictor(SAVED_MODELS / FALLBACK_TEXT_MODEL), str(e)
 
 
 def warm_clip(seconds=2.0):
@@ -388,20 +387,26 @@ class EmotionHandler(BaseHTTPRequestHandler):
 
     def _step(self, history, pinned, observe):
         """Replay the ride, then observe this turn, under the model lock. The override is set without
-        set_override's own log line, so with --override-log each turn under a pin is logged once."""
+        set_override's own log line, and with --override-log a turn under a pin is logged only once it
+        counts (a spoken question that needs confirmation is logged by /confirm, not here)."""
         est = self.estimator
         est.reset()
         try:
             est.restore(history)
         except ValueError as e:
             raise BadRequest(str(e)) from e
+        log, est.override_log = est.override_log, None
         est.override = pinned
         try:
             t = time.perf_counter()
             r = observe(est)
             r["timings_ms"] = {"estimator": round((time.perf_counter() - t) * 1000, 2)}
         finally:
-            est.override = None
+            est.override, est.override_log = None, log
+        if log is not None and pinned is not None and not r["needs_confirmation"]:
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(json.dumps(est.override_events[-1]) + "\n")
         r["obs"] = {"observations": r["observations"], "weights": r["weights"]}
         r["text_model"] = est.text_model_name
         return r
@@ -502,11 +507,10 @@ class EmotionHandler(BaseHTTPRequestHandler):
         return 200, r
 
 
-def build(text_model=TEXT_MODEL, fallback_model=FALLBACK_TEXT_MODEL, speech=None, override_log=None,
-          baseline=None, arousal_backend=None):
+def build(text_model=TEXT_MODEL, speech=None, override_log=None, baseline=None, arousal_backend=None):
     """Load the text model and the estimator, warm them, and set up the handler."""
     t = time.perf_counter()
-    key, predictor, why = load_text_model(text_model, fallback_model)
+    key, predictor, why = load_text_model(text_model)
     load_ms = (time.perf_counter() - t) * 1000
     sensor = default_audio_sensor(baseline=baseline, backend=arousal_backend)
     est = EmotionEstimator(SAVED_MODELS / key, predictor=predictor, audio_sensor=sensor, override_log=override_log)
@@ -525,10 +529,9 @@ def build(text_model=TEXT_MODEL, fallback_model=FALLBACK_TEXT_MODEL, speech=None
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Emotion server for mock D (serves the page too).")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
-    ap.add_argument("--open", action="store_true", help="open mock D in the browser")
-    ap.add_argument("--text-model", default=TEXT_MODEL, help="classifier folder under emotion_classifier/saved_models")
-    ap.add_argument("--fallback-model", default=FALLBACK_TEXT_MODEL,
-                    help="used when --text-model cannot be loaded (e.g. GPT-2's weights are missing)")
+    ap.add_argument("--text-model", default=TEXT_MODEL,
+                    help=f"classifier folder under emotion_classifier/saved_models ({FALLBACK_TEXT_MODEL} "
+                         "if it cannot be loaded)")
     ap.add_argument("--no-speech", action="store_true", help="typed and browser-recognised questions only")
     ap.add_argument("--asr-model", default="small.en", help="faster-whisper size")
     ap.add_argument("--asr-device", default="mps", help="ctranslate2 device for the recogniser: mps (Apple GPU), "
@@ -540,13 +543,14 @@ def main(argv=None):
                       help="voice channel in raw mode (fixed cutoffs, no rider baseline)")
     mode.add_argument("--baseline", dest="baseline", action="store_true", default=None,
                       help="voice channel in baseline mode (the default)")
-    ap.add_argument("--override-log", type=Path, help="append passenger overrides here (JSONL) as labels")
+    ap.add_argument("--override-log", type=Path,
+                    help="append, as labels (JSONL), each question counted while the passenger has pinned a "
+                         "state ('keep this for my next questions'); one-off corrections stay in the page")
     args = ap.parse_args(argv)
 
     speech = None if args.no_speech else SpeechService(args.asr_model, args.asr_device, args.arousal_backend,
                                                        args.baseline)
-    handler = build(args.text_model, args.fallback_model, speech, args.override_log, args.baseline,
-                    args.arousal_backend)
+    handler = build(args.text_model, speech, args.override_log, args.baseline, args.arousal_backend)
     if speech:
         threading.Thread(target=speech.load, args=(handler.model_lock,), daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
@@ -555,8 +559,6 @@ def main(argv=None):
     print(f"Text model: {handler.estimator.text_model_name}"
           + (f" (fallback: {info['fallback_reason']})" if info["fallback_reason"] else ""), flush=True)
     print(f"Mock D with real emotion: {url}  (Ctrl+C to stop)", flush=True)
-    if args.open:
-        webbrowser.open(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

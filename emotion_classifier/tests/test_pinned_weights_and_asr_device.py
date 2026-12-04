@@ -26,9 +26,10 @@ def gpt2_folder(tmp_path, weights=b"stand-in weights", pin=None):
     return d
 
 
-def test_committed_pin_is_kates_file():
-    line = (GPT2 / ep.WEIGHTS_PIN_FILE).read_text().split()
-    assert line == ["ebd52931a8e644f0ab23f2866d1699bfb717180e9122f156571f38f60a5424c8", "model.safetensors"]
+def test_committed_pin_matches_the_weights_on_disk():
+    if not (GPT2 / "model.safetensors").exists():
+        pytest.skip("GPT-2's weights are not in this checkout")
+    assert set(ep.verify_pinned_weights(GPT2)) == {"model.safetensors"}
 
 
 def test_matching_weights_pass(tmp_path):
