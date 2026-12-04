@@ -27,9 +27,52 @@ question: typed text, or Justin's SpeechTurn (asked at t_onset, when the passeng
 | `precompute.py` | scores every moment of a scene before a demo, so answers skip attribution |
 | `demo.py` | terminal demo: `python -m integration.demo --scene red_light --model sol` |
 | `test_integration.py` | offline tests of the whole chain (`python -m pytest integration`) |
+| `emotion_server.py` | serves UI D (`mocks/mock-d-dashboard.html`) with the real emotion estimate: classifier, HMM, voice tension, style (below) |
+| `test_emotion_server.py` | its tests, with fake models (`python -m pytest integration/test_emotion_server.py`) |
 
 Run from the repository root with the environment that has X-CPS (`../xcps-shared/.venv/bin/python`).
 `--model offline` needs no API key.
+
+## The emotion server: UI D with the real emotion estimate
+
+`emotion_server.py` serves mock D and computes every emotion it shows with the team's components,
+run unchanged: Kate's GPT-2 classifier and HMM, Justin's voice tension (audeering arousal, rider-
+baseline mode) and cost-based style, all through `speech/estimator.py`'s `EmotionEstimator`. X-CPS's
+answers stay scripted in the mock. It needs `emotion_classifier/requirements-speech.txt`, not X-CPS's
+environment, and Kate's GPT-2 weights (`emotion_classifier/README.md`, "GPT-2 weights are not in git,
+and they are pinned").
+
+```
+python -m integration.emotion_server               # then open http://127.0.0.1:8765/
+python -m integration.emotion_server --asr-device cpu --no-speech --text-model transformer_encoder_asr
+```
+
+- **Typed questions** go to `POST /api/emotion/text` before their turn starts; the reply is the belief,
+  state, style, directive and reason. The page keeps the ride's observations and sends them back each
+  time, so the server keeps no state and Reset is the page's alone.
+- **Spoken questions.** Settings > "Microphone, local recogniser + voice tension" records in the
+  browser and sends 16 kHz audio to `POST /api/emotion/speech`: faster-whisper `small.en` on the Apple
+  GPU (`--asr-device mps`, the default; it falls back to the CPU on its own and says so) and the
+  arousal model side by side. Both channels update the HMM once (words with the transcript's own
+  sensor model, `confusion_matrix_asr.json`; the voice at half weight until the rider has a baseline).
+  Audio stays on this computer. When the recogniser heard nothing or is unsure, the page asks
+  "I heard: ... is that right?" and nothing is counted until the passenger confirms, edits or types
+  it (`POST /api/emotion/confirm`). The browser's own recogniser still works as before (words only).
+- **Models.** GPT-2 by default; if it cannot load (weights missing or not the pinned file), the server
+  falls back to `transformer_encoder_asr` and the page's header says which model is reading. The
+  models load and are warmed up at start-up (speech in the background, about 10 s).
+- **Overrides** stay in the page. With `--override-log labels.jsonl` the server appends, as labels,
+  each question counted while the passenger has pinned a state ("keep this for my next questions"); a
+  spoken question that needs confirmation is logged once, when confirmed. One-off corrections ("Not
+  right? Pick how you feel" without the pin) never reach the server and are not logged.
+- **Offline.** Opened from `file://` or with the server down, mock D falls back to its old lexical
+  stand-in, labelled "offline stand-in, not the model" in the header, the emotion pill and the
+  Emotion tab.
+- **Measured** (MacBook, Apple silicon, server warm, 3 Dec 2026; `small.en` on mps): typed question
+  35 ms median / 37 ms p90 round trip (200 test questions; 24 / 36 ms from the page); spoken question
+  540 ms median / 590-610 ms p90 (48 TTS questions, 6 voices; recogniser 500 ms, voice 190 ms in
+  parallel, classifier + HMM 36 ms); server memory 2.1-2.4 GB at peak. The Pipeline tab shows each
+  question's measured emotion timings.
 
 ## What a run shows (red_light, GPT-6.1 Sol, 2 Dec 2026)
 
@@ -89,16 +132,22 @@ Found by running the parts together. Owners are suggestions.
    wins), while the first sentence alone is *anxious*. With certain labels the HMM follows each one
    almost completely (confused 0.79 -> curious 0.88 in one turn), so it smooths little. Options:
    calibrate (temperature scaling on held-out data), classify the passenger's words per sentence and
-   keep the most anxious, or try the GPT-2 model (its weights are not in the repo).
-2. Most X-CPS questions start with "why"; check how often plain "why" questions read as *confused*.
+   keep the most anxious, or try the GPT-2 model. GPT-2 is now the emotion server's model, with Kate's
+   weights pinned by hash; it is just as certain (mock D's "Wait, is that car going to hit us?!" reads
+   *confused* at 98%), so calibration is still open. `Session` still uses `transformer_encoder_asr`.
+2. Most X-CPS questions start with "why"; check how often plain "why" questions read as *confused*
+   (with GPT-2, all three of mock D's "why" questions do).
 
 **Speech (Justin)**
 3. **One environment.** The speech path's packages (`faster-whisper`, `librosa`, `soundfile`,
    `transformers`, `nltk`) are not in X-CPS's environment, so 5 of the 107 emotion tests fail there,
-   and spoken input has not been run end to end. Either install `requirements-speech.txt` into the
-   X-CPS environment or run speech as a separate process that sends `SpeechTurn`s.
-4. **Wire the button.** `Session.ask_spoken(turn)` is ready and uses `turn.t_onset` as the question's
-   time; nothing calls it yet (mock C's live mode, or the dashboard's `/api/speech/step`).
+   and spoken input has not been run end to end through `Session`. Either install
+   `requirements-speech.txt` into the X-CPS environment or run speech as a separate process that sends
+   `SpeechTurn`s. Done for UI D's emotion: `emotion_server.py` is that separate process.
+4. **Wire the button.** Done in UI D for the emotion estimate (the emotion server above). Answers are
+   still scripted there: `Session.ask_spoken(turn)` is ready and uses `turn.t_onset` as the question's
+   time, but nothing calls it yet; the emotion server's speech reply carries the `SpeechTurn` fields
+   (`turn`) for when answers come from `Session`.
 5. Optional: the referring word's time (`SpeechTurn.words`) instead of the onset, as INTEGRATION 2a
    suggests. The memory takes one time per question today.
 

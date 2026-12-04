@@ -188,6 +188,12 @@ button{cursor:pointer}
 .ptt.rec{border-color:var(--danger);color:var(--danger);animation:pulse2 1.1s infinite}
 .ptt:disabled{opacity:.4;cursor:default}
 .vrow{display:flex;align-items:center;gap:14px;justify-content:center;width:100%}
+.confirm{background:var(--warn-soft);border-radius:16px 16px 16px 4px;padding:10px 13px;text-align:left;font-size:14px}
+.confirm .q{font-weight:600}
+.confirm .why{font-size:12px;margin-top:2px}
+.emosrc{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap;color:var(--ok);background:var(--ok-soft)}
+.emosrc.off{color:var(--warn);background:var(--warn-soft)}
+.standin{color:var(--warn);font-weight:600}
 
 /* ---------- explain panel */
 .explain{display:none}
@@ -247,6 +253,7 @@ table.t td.n{text-align:right}
 <header class="top">
   <span class="brand">Ride assistant</span>
   <span class="badge" title="The X-CPS study scenes are 12.4 s long; a longer drive is simulated by playing 6 scenes back to back. Scene 4 is synthetic.">Simulated drive · 6 scenes · 1 synthetic</span>
+  <span class="emosrc" id="emoSrc" title="Where the emotion estimate comes from">Emotion: connecting…</span>
   <span class="clock" id="clock">0:00.0</span>
   <button class="btn primary" id="play" title="Start or pause the drive (Space)">▶ Start drive</button>
   <div class="seg" role="group" aria-label="Playback speed"><span class="lbl">Speed</span><button data-sp="0.25">¼×</button><button data-sp="0.5">½×</button><button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button></div>
@@ -264,6 +271,7 @@ table.t td.n{text-align:right}
       <div class="seg" role="group" aria-label="Latency"><button data-lat="1" class="on">X-CPS today (~20 s)</button><button data-lat="0.25">target (~5 s)</button><button data-lat="0.02">instant</button></div>
       <h4>Speech input</h4>
       <label><input type="radio" name="mic" value="sim" checked> <span>Simulated (talk button "hears" the next suggested question)</span></label>
+      <label><input type="radio" name="mic" value="local" id="micLocal"> <span>Microphone, local recogniser + voice tension <span class="note" id="micLocalNote"></span></span></label>
       <label><input type="radio" name="mic" value="browser" id="micBrowser"> <span>Microphone, browser speech recognition <span class="note" id="micNote"></span></span></label>
       <h4>Backend</h4>
       <label><input type="radio" name="be" value="mock" checked> <span>Mock (offline, scripted answers)</span></label>
@@ -322,6 +330,7 @@ table.t td.n{text-align:right}
         <div class="vstatus" id="vstatus">Idle, watching the road</div>
         <div class="heard" id="heard"></div>
         <div class="capU" id="capU"></div>
+        <div id="vconfirm"></div>
         <div class="capS" id="capS" aria-live="polite"></div>
         <div class="vchanged" id="vchanged"></div>
         <div class="based" id="vbased" style="justify-content:center"></div>
@@ -350,7 +359,7 @@ table.t td.n{text-align:right}
 <script src="mock-d-data/fake-backend.js"></script>
 <script>
 /* talk-to-your-waymo mock engine (copied from mocks A-C; mock D's changes are marked [mock-d]).
- * Offline only: no network, no LLM. Mock D reads the drive from mock-d-data/drive.js and every
+ * No network, no LLM (mock D's page passes in the emotion, from its emotion server; see EST). Mock D reads the drive from mock-d-data/drive.js and every
  * scripted or invented value from mock-d-data/fake-backend.js; numbers inside the answers are
  * computed from the drive's tracks at the moment a question is asked. */
 (function () {
@@ -449,7 +458,7 @@ table.t td.n{text-align:right}
   }
 
   // ------------------------------------------------------------------ emotion estimator (lexical v0; mock D uses EST instead)
-  const CUES = FAKE.emotionCues; // [mock-d]
+  const CUES = FAKE.offlineEmotionCues; // [mock-d]
   function estimateEmotion(text) {
     const hits = {};
     for (const st in CUES) hits[st] = CUES[st].filter(([re]) => re.test(text)).map(([, why]) => why);
@@ -484,7 +493,7 @@ table.t td.n{text-align:right}
   // ------------------------------------------------------------------ state machine
   const S = { T: 0, E: 0, playing: false, speed: 1, mode: "keep", latencyScale: 1, autoDemo: false, ended: false, pinnedState: null, holdReason: null };
   const turns = [], listeners = [], firedEvents = new Set(), proactiveLog = [];
-  const hooks = { estimate: null, extraHold: null }; // [mock-d] replaceable emotion estimate; extra reasons to hold the car in pause mode
+  const hooks = { estimate: null, extraHold: null, autoAsk: null }; // [mock-d] replaceable emotion estimate; extra reasons to hold the car in pause mode; who asks the auto-asked questions
   let lastProactiveE = -1e9, turnSeq = 0;
   function emit(type, payload) { for (const fn of listeners) { try { fn(type, payload); } catch (e) { console.error(e); } } }
   function on(fn) { listeners.push(fn); }
@@ -549,7 +558,7 @@ table.t td.n{text-align:right}
   function ask(text, opts) {
     opts = opts || {};
     const T = S.T, sc = opts.scriptId ? SCRIPT.find((s) => s.id === opts.scriptId) : scriptFor(text, T);
-    const emo = hooks.estimate ? hooks.estimate(text, S.pinnedState) : estimateEmotion(text); // [mock-d]
+    const emo = opts.emotion || (hooks.estimate ? hooks.estimate(text, S.pinnedState) : estimateEmotion(text)); // [mock-d] opts.emotion: estimated before the turn (EST)
     const state = S.pinnedState || emo.style || emo.state; // [mock-d] answer in the chosen style (cost rule), not just the most likely state
     const F = facts(T);
     const turn = { id: "q" + (++turnSeq), scriptId: sc ? sc.id : null, text, T, E: S.E, F, emotion: emo, state, override: !!S.pinnedState, cat: sc ? sc.cat : "?", sub: sc ? sc.sub : "unscripted", latency: sc ? sc.latency : 6, phase: "asked", stale: null, restyles: 0 };
@@ -602,7 +611,7 @@ table.t td.n{text-align:right}
       const prevSeg = locate(prevT).seg.i, nowSeg = locate(S.T).seg.i;
       if (nowSeg !== prevSeg) emit("segment", segs[nowSeg]);
       checkEvents(prevT, S.T);
-      if (S.autoDemo) for (const sc of SCRIPT) if (prevT < sc.at && S.T >= sc.at && !turns.some((t) => t.scriptId === sc.id)) ask(sc.text, { scriptId: sc.id });
+      if (S.autoDemo) for (const sc of SCRIPT) if (prevT < sc.at && S.T >= sc.at && !turns.some((t) => t.scriptId === sc.id)) (hooks.autoAsk || ask)(sc.text, { scriptId: sc.id }); // [mock-d] the page gets the emotion first
       if (S.T >= TOTAL - 1e-6 && !pending.length) { S.ended = true; S.playing = false; emit("end", null); }
     }
     for (const t of turns) {
@@ -697,17 +706,18 @@ table.t td.n{text-align:right}
 /* ==========================================================================================
  * Mock D: combined ride dashboard (road view + chat/voice + explainability drawer).
  *
- * Offline, like mocks A-C. Data lives next to the page: mock-d-data/drive.js (the scene tracks)
- * and mock-d-data/fake-backend.js (every scripted or invented value). The engine above is the
- * mocks' shared engine (changes marked [mock-d]). Everything below is this page's UI plus four
- * modules written to be swapped for the real components:
+ * Answers are scripted, like mocks A-C. Data lives next to the page: mock-d-data/drive.js (the scene
+ * tracks) and mock-d-data/fake-backend.js (every scripted or invented value). The engine above is the
+ * mocks' shared engine (changes marked [mock-d]). Everything below is this page's UI plus these
+ * modules:
  *
- *   EST      emotion estimate. Same maths as emotion_classifier/speech/estimator.py: HMM with the
- *            transitions/initial of hmm_parameters.py, the sensor model of
- *            saved_models/transformer_encoder_asr/confusion_matrix.json (+1 smoothing), style by
- *            expected cost (5x for missing an anxious passenger, speech/style.py) and the real style
- *            directives. Only the classifier is a stand-in (lexical cues), marked as such.
- *            Real: POST /api/hmm/step or /api/speech/step on emotion_classifier/dashboard/dashboard.py.
+ *   EST      emotion estimate, REAL when the page is served by integration/emotion_server.py
+ *            (python -m integration.emotion_server, then http://127.0.0.1:8765/): the team's
+ *            classifier (GPT-2 by default), HMM, voice tension and cost-based style, run by
+ *            speech/estimator.py's EmotionEstimator. Each question is estimated before its turn
+ *            starts. "Microphone, local recogniser + voice tension" sends the recording there too.
+ *            Opened from file:// (or with the server down) it falls back to an offline stand-in in
+ *            the page (lexical cues + the same HMM maths), labelled "offline stand-in, not the model".
  *   MAP      road maps (mock-d-data/maps/*.js, listed in maps/index.js; made from OpenDRIVE or
  *            GeoPackage files by mock-d-data/tools). A scene is drawn on the map it names in
  *            `map` ({id, offset | transform}), else on a map that lists its id or coordinate_frame,
@@ -736,31 +746,98 @@ const ICON_SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICON_MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
 
 // =========================================================================================
-// EST: emotion estimate (HMM + cost-based style), mirroring speech/estimator.py
+// EST: emotion estimate. A client of the emotion server (integration/emotion_server.py), which runs the
+// real models: the text classifier, the HMM and the voice channel through speech/estimator.py's
+// EmotionEstimator. The server is stateless: EST keeps the ride (each counted turn's observations and
+// weights, and the rider's voice baseline) and sends it with every request.
+// Offline (page opened from file://, or the server not running): an OFFLINE STAND-IN in the page, the
+// same HMM maths on a lexical-cue classifier (fake-backend.js offlineEmotionCues), labelled as such.
 // =========================================================================================
 const EST = (function () {
-  // emotion_classifier/hmm_parameters.py
-  const TRANS = {
+  const API = "/api/emotion/";
+  const STANDIN = "offline stand-in, not the model";
+  // emotion_classifier/hmm_parameters.py (replaced by the server's copy when it answers)
+  let TRANS = {
     anxious: { anxious: 0.5, calm: 0.2, curious: 0.1, confused: 0.2 },
     calm: { anxious: 0.1, calm: 0.5, curious: 0.25, confused: 0.15 },
     curious: { anxious: 0.1, calm: 0.3, curious: 0.5, confused: 0.1 },
     confused: { anxious: 0.1, calm: 0.2, curious: 0.3, confused: 0.4 },
   };
-  const INITIAL = { anxious: 0.25, calm: 0.25, curious: 0.25, confused: 0.25 };
-  // saved_models/transformer_encoder_asr/confusion_matrix.json (rows true, columns predicted), +1 smoothing
-  const SENSOR = { model: "transformer_encoder_asr", accuracy: 0.82, counts: [[88, 11, 4, 5], [9, 72, 9, 13], [4, 8, 76, 6], [1, 2, 0, 92]] };
+  let INITIAL = { anxious: 0.25, calm: 0.25, curious: 0.25, confused: 0.25 };
+  // offline stand-in's sensor model: saved_models/transformer_encoder_asr/confusion_matrix.json (rows true, columns predicted), +1 smoothing
+  const STANDIN_SENSOR = { model: "transformer_encoder_asr", accuracy: 0.82, counts: [[88, 11, 4, 5], [9, 72, 9, 13], [4, 8, 76, 6], [1, 2, 0, 92]] };
   const B = {};
-  EMOS.forEach((t, i) => { const row = SENSOR.counts[i]; const tot = row.reduce((a, b) => a + b, 0) + 4; B[t] = {}; EMOS.forEach((o, j) => (B[t][o] = (row[j] + 1) / tot)); });
-  // speech/style.py STYLE_DIRECTIVES and asymmetric_cost()
-  const DIRECTIVES = {
+  EMOS.forEach((t, i) => { const row = STANDIN_SENSOR.counts[i]; const tot = row.reduce((a, b) => a + b, 0) + 4; B[t] = {}; EMOS.forEach((o, j) => (B[t][o] = (row[j] + 1) / tot)); });
+  // speech/style.py STYLE_DIRECTIVES and asymmetric_cost() (replaced by the server's copy)
+  let DIRECTIVES = {
     anxious: "At most 2 short sentences. Lead with the current safety fact (gap, speed, closing rate). No jargon, no speculation, and never claim safety the evidence does not support.",
     curious: "Full X-CPS structure: planner decision, predictor forecast, sensor evidence, top features and scores.",
     confused: "Plain words and one analogy. No numbers beyond one key distance or speed; define any term used.",
     calm: "X-CPS default, trimmed to about 3 sentences.",
   };
+  const VOICE_CUE = " Note: the passenger's voice sounds tense; lead with the current safety fact.";
   const cost = (style, truth) => (style === truth ? 0 : truth === "anxious" ? 5 : 1);
-  // Stand-in for the trained text classifier: lexical cues (fake-backend.js) turned into probabilities.
-  const CUES = FAKE.emotionCues;
+
+  // ---- connection: same origin as the page, so mock D must be opened from the server
+  const conn = { state: "checking", info: null, error: null, listeners: [] };
+  const changed = () => conn.listeners.slice().forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+  async function fetchJSON(path, body, ms) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms || 15000);
+    try {
+      const r = await fetch(API + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal } : { signal: ctl.signal, cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { const e = new Error(j.error || "HTTP " + r.status); e.status = r.status; throw e; }
+      return j;
+    } finally { clearTimeout(timer); }
+  }
+  async function connect() {
+    if (location.protocol === "file:") { conn.state = "offline"; conn.error = "page opened from a file"; changed(); return; }
+    try {
+      const info = await fetchJSON("info", null, 4000);
+      conn.info = info; conn.state = "online"; conn.error = null;
+      TRANS = info.transitions; INITIAL = info.initial; DIRECTIVES = info.style_directives;
+      if (info.speech && info.speech.state === "loading") setTimeout(connect, 2000); // until speech is ready
+    } catch (e) { conn.state = "offline"; conn.error = e.message; }
+    changed();
+  }
+  const online = () => conn.state === "online";
+  const speechReady = () => online() && conn.info.speech && conn.info.speech.state === "ready";
+  function modelLabel() {
+    if (conn.state === "checking") return "connecting to the emotion server…";
+    if (!online()) return STANDIN;
+    const tm = conn.info.text_model;
+    return tm.key + (tm.fallback_reason ? " (fallback: " + tm.requested + " unavailable)" : "");
+  }
+  // P(label | emotion) of a channel, as the HMM uses it (server: smoothed sensor model; offline: B)
+  // (source: the turn's, so a stand-in turn shows the stand-in's matrix even after the server comes back)
+  function sensor(channel, source) {
+    if (source !== "stand-in" && conn.info && conn.info.sensor_models[channel]) return conn.info.sensor_models[channel];
+    return B;
+  }
+  function sensorText(channel, source) {
+    if (source === "stand-in" || !conn.info) return STANDIN_SENSOR.model + " typed matrix, accuracy " + STANDIN_SENSOR.accuracy * 100 + "%, +1 smoothing; the stand-in borrows it";
+    const ts = conn.info.text_sensor, tm = conn.info.text_model;
+    const m = channel === "speech_text" && tm.speech_text_sensor === "asr" ? ts.asr : ts.typed;
+    return tm.key + " " + (m === ts.asr ? "transcript" : "typed-text") + " matrix (" + m.file.split("/").pop() + "), accuracy " + (m.accuracy * 100).toFixed(1) + "%, +1 smoothing";
+  }
+
+  // ---- the ride, as the server needs it
+  let belief = null, history = [], baseline = null, queue = Promise.resolve(), epoch = 0; // epoch: bumped by reset()
+  const serial = (fn) => { const p = queue.then(fn, fn); queue = p.catch(() => {}); return p; }; // one request at a time, in order
+  function commit(r, newBaseline, ep) {
+    if (ep !== undefined && ep !== epoch) return; // the ride was reset while this was in flight
+    if (r.obs) history.push(r.obs);
+    if (newBaseline !== undefined && newBaseline) baseline = newBaseline;
+    belief = r.belief;
+  }
+  function decorate(r, t0) {
+    r.source = "model"; r.model = r.text_model; r.reason_base = r.reason;
+    r.timings_ms = Object.assign({}, r.timings_ms, { round_trip: Math.round((performance.now() - t0) * 10) / 10 });
+    return r;
+  }
+
+  // ---- offline stand-in: lexical cues -> label, then the real HMM maths and cost rule
+  const CUES = FAKE.offlineEmotionCues;
   function classify(text) {
     const hits = {}, logit = { calm: 1.0 };
     for (const st in CUES) { hits[st] = CUES[st].filter(([re]) => re.test(text)).map(([, w]) => w); logit[st] = 1.7 * hits[st].length; }
@@ -770,47 +847,95 @@ const EST = (function () {
     const label = EMOS.reduce((a, b) => (p[b] > p[a] ? b : a));
     return { label, probabilities: p, cues: hits };
   }
-  let belief = null; const history = [];
   function prior() {
     if (!belief) return { ...INITIAL };
     const out = {}; for (const to of EMOS) out[to] = EMOS.reduce((a, fr) => a + belief[fr] * TRANS[fr][to], 0); return out;
   }
-  function observe(text, pinned, channel) {
-    const cls = classify(text), pr = prior(), post = {};
+  function standIn(text, pinned, spoken, why) {
+    const t0 = performance.now(), cls = classify(text), pr = prior(), post = {};
     let z = 0; for (const e of EMOS) { post[e] = pr[e] * B[e][cls.label]; z += post[e]; }
     for (const e of EMOS) post[e] /= z;
-    belief = post;
     const most = EMOS.reduce((a, b) => (post[b] > post[a] ? b : a));
     const costs = {}; for (const s of EMOS) costs[s] = EMOS.reduce((a, t) => a + post[t] * cost(s, t), 0);
     const chosen = EMOS.reduce((a, b) => (costs[b] < costs[a] ? b : a));
-    const state = pinned || most, style = pinned || chosen;
-    const spoken = channel === "speech";
+    const state = pinned || most, style = pinned || chosen, ch = spoken ? "speech_text" : "text";
     const r = {
+      source: "stand-in", model: STANDIN, offline_reason: why,
       state, confidence: post[state], belief: post, prior: pr, most_likely: most, style, expected_costs: costs,
       directive: DIRECTIVES[style], override: pinned || null, needs_confirmation: false, transcript: text, incongruent: false,
       channels: {
-        text: { label: cls.label, probabilities: cls.probabilities, used: true, sensor: spoken ? "asr" : "typed", model: SENSOR.model + " (stand-in: lexical cues)", cues: cls.cues },
-        audio: { bin: null, used: false, note: spoken ? "simulated or browser speech: no audio sent for arousal scoring" : "typed question: no voice" },
+        text: { label: cls.label, probabilities: cls.probabilities, used: true, sensor: "typed", model: STANDIN + " (lexical cues)", cues: cls.cues },
+        audio: { bin: null, used: false, note: spoken ? "offline: no audio scored" : "typed question: no voice" },
       },
-      observations: { [spoken ? "speech_text" : "text"]: cls.label },
+      observations: { [ch]: cls.label }, weights: {}, obs: { observations: { [ch]: cls.label }, weights: {} },
+      timings_ms: { stand_in: Math.round((performance.now() - t0) * 100) / 100 },
     };
-    r.reason = reason(r, cls, chosen);
-    history.push(r);
+    r.reason = r.reason_base = "words sound " + cls.label + " (" + pct(cls.probabilities[cls.label]) + ", " + STANDIN + ") -> most likely " + most + " (" + pct(post[most]) + ")" + styleNote(r, chosen);
     return r;
   }
-  function reason(r, cls, chosen) {
-    let line = "words sound " + cls.label + " (" + pct(cls.probabilities[cls.label]) + ") -> most likely " + r.most_likely + " (" + pct(r.belief[r.most_likely]) + ")";
-    if (r.override) line += "; you set " + r.override + ", so I'll answer that way";
-    else if (chosen !== r.most_likely && chosen === "anxious") line += "; answering in the anxious style because a " + pct(r.belief.anxious) + " chance of anxiety makes it the safer choice";
-    else if (chosen !== r.most_likely) line += "; answering in the " + chosen + " style, which has the lowest expected cost";
-    return line;
+  function styleNote(r, chosen) {
+    if (r.override) return "; you set " + r.override + ", so I'll answer that way";
+    if (chosen !== r.most_likely && chosen === "anxious") return "; answering in the anxious style because a " + pct(r.belief.anxious) + " chance of anxiety makes it the safer choice";
+    if (chosen !== r.most_likely) return "; answering in the " + chosen + " style, which has the lowest expected cost";
+    return "";
   }
+
+  // ---- what the page calls
+  // A typed question, or the words of simulated / browser-recognised speech (channel "speech"): the
+  // server uses the transcript sensor model and the voice channel abstains (no audio reached it).
+  function observe(text, pinned, channel) {
+    const spoken = channel === "speech", ep = epoch;
+    return serial(async () => {
+      if (conn.state === "checking") await new Promise((res) => conn.listeners.push(function once() { conn.listeners.splice(conn.listeners.indexOf(once), 1); res(); }));
+      let r, why = conn.error;
+      if (online()) {
+        const t0 = performance.now();
+        try { r = decorate(await fetchJSON("text", { text, channel: spoken ? "speech_text" : "text", history, pinned: pinned || null }), t0); }
+        catch (e) {
+          why = "the emotion server answered: " + e.message;
+          if (!e.status || e.status >= 500) { conn.state = "offline"; conn.error = e.message; changed(); } // gone: stand-in from now on
+        }
+      }
+      if (!r) r = standIn(text, pinned, spoken, why);
+      commit(r, undefined, ep);
+      return r;
+    });
+  }
+  // A recorded question: transcript + voice tension. Not counted yet: the page commits it (or confirms it first).
+  function observeSpeech(wavB64, pinned, tStart) {
+    const ep = epoch;
+    return serial(async () => {
+      const t0 = performance.now();
+      const r = decorate(await fetchJSON("speech", { audio_b64: wavB64, history, baseline, pinned: pinned || null, t_start: tStart, passenger: "passenger" }, 60000), t0);
+      if (!r.needs_confirmation) commit(r, r.baseline, ep);
+      return r;
+    });
+  }
+  // The passenger confirmed or corrected what was heard: one update on both channels.
+  function confirm(heard, text, pinned) {
+    const ep = epoch;
+    return serial(async () => {
+      const t0 = performance.now();
+      const r = decorate(await fetchJSON("confirm", { turn: heard.turn, text, history, pinned: pinned || null }), t0);
+      Object.assign(r, { heard: heard.transcript, asr_logprob: heard.asr_logprob, no_speech_prob: heard.no_speech_prob, cues: heard.cues, speech_timings_ms: heard.timings_ms });
+      commit(r, heard.baseline, ep);
+      return r;
+    });
+  }
+  // The passenger picked a different state for a past turn: re-style it here, with the server's directives.
   function applyOverride(r, state) {
-    r.override = state; r.state = state; r.style = state; r.directive = DIRECTIVES[state]; r.confidence = r.belief[state];
-    r.reason = reason(r, { label: r.channels.text.label, probabilities: r.channels.text.probabilities }, state);
+    r.override = state; r.state = state; r.style = state; r.confidence = r.belief[state];
+    r.directive = DIRECTIVES[state] + (r.channels && r.channels.audio && r.channels.audio.bin === "high" ? VOICE_CUE : "");
+    const m = (r.reason_base || r.reason).match(/^(.*?-> most likely \w+ \(\d+%\))/);
+    r.reason = (m ? m[1] : r.reason_base || r.reason) + "; you set " + state + ", so I'll answer that way";
   }
-  function reset() { belief = null; history.length = 0; }
-  return { observe, reset, applyOverride, TRANS, INITIAL, SENSOR, B, DIRECTIVES, history, classify };
+  function reset() { belief = null; history = []; baseline = null; epoch++; }
+  connect();
+  return {
+    observe, observeSpeech, confirm, applyOverride, reset, connect, sensor, sensorText, modelLabel, online, speechReady, classify,
+    STANDIN, conn, onChange: (fn) => conn.listeners.push(fn),
+    get history() { return history; }, get epoch() { return epoch; }, get baseline() { return baseline; }, get TRANS() { return TRANS; }, get DIRECTIVES() { return DIRECTIVES; },
+  };
 })();
 
 // =========================================================================================
@@ -1166,29 +1291,44 @@ const TTS = {
   stop() { if (this.ok) try { speechSynthesis.cancel(); } catch (e) {} this.speaking = false; this.meta = null; },
 };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const MIC = { mode: "sim", rec: null, listening: null, channel: "text" };
+const MIC = { mode: "sim", rec: null, listening: null, channel: "text", processing: null, confirming: null };
+const EMO = { pending: 0 }; // emotion requests in flight (the turn is asked when the estimate arrives)
 
 // =========================================================================================
 // BACKEND
 // =========================================================================================
 const BACKEND = { mode: "mock", url: "http://127.0.0.1:8765/api/ask" };
-X.hooks.estimate = (text, pinned) => EST.observe(text, pinned, MIC.channel);
+X.hooks.autoAsk = (text, o) => ask(text, { scriptId: o.scriptId, auto: true });
 X.hooks.extraHold = () => {
   if (MIC.listening) return "car held while you ask";
+  if (MIC.processing || EMO.pending) return "car held while I listen";
+  if (MIC.confirming) return "car held while you confirm";
   const inp = $("inp"); if (document.activeElement === inp && inp.value.trim()) return "car held while you type";
   if (TTS.speaking && TTS.meta && TTS.meta.kind === "answer") return "car held while the answer is spoken";
   return null;
 };
-function ask(text, opts) {
+// Emotion first (EST: the emotion server, or the offline stand-in), then the turn, styled by it.
+// opts.emotion: already estimated (a recorded question the server transcribed, or a confirmed one).
+async function ask(text, opts) {
   opts = opts || {};
+  let emo = opts.emotion;
+  if (!emo) {
+    const ep = EST.epoch;
+    EMO.pending++;
+    try { emo = await EST.observe(text, S.pinnedState, opts.spoken ? "speech" : "text"); }
+    finally { EMO.pending--; }
+    if (ep !== EST.epoch) return; // Reset while the estimate was on its way
+  }
   MIC.channel = opts.spoken ? "speech" : "text";
-  MIC.origin = opts.origin || (opts.spoken ? "spoken" : "typed"); // for the transcript; questions the engine auto-asks have none
-  if (BACKEND.mode === "live") { liveAsk(text, opts); MIC.channel = "text"; MIC.origin = null; return; }
-  X.ask(text, opts.scriptId ? { scriptId: opts.scriptId } : undefined);
+  MIC.origin = opts.auto ? null : opts.origin || (opts.spoken ? "spoken" : "typed"); // for the transcript; auto-asked questions have none
+  const o = { emotion: emo };
+  if (opts.scriptId) o.scriptId = opts.scriptId;
+  if (BACKEND.mode === "live") liveAsk(text, opts, o);
+  else X.ask(text, o);
   MIC.channel = "text"; MIC.origin = null;
 }
-async function liveAsk(text, opts) {
-  const t = X.ask(text); t.dueFull = Infinity; t.live = true;
+async function liveAsk(text, opts, o) {
+  const t = X.ask(text, { emotion: o.emotion }); t.dueFull = Infinity; t.live = true;
   try {
     const r = await fetch(BACKEND.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, at_s: sceneSec(t.F), scene: t.F.seg.id, drive_time_s: +t.T.toFixed(2), channel: opts.spoken ? "speech" : "text" }) });
     if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1225,7 +1365,26 @@ $("setBtn").onclick = (e) => { e.stopPropagation(); const p = $("setPop"); p.cla
 document.addEventListener("click", (e) => { if (!$("setPop").contains(e.target) && e.target !== $("setBtn")) { $("setPop").classList.remove("show"); $("setBtn").setAttribute("aria-expanded", "false"); } });
 $("autoAsk").onchange = (e) => { S.autoDemo = e.target.checked; };
 document.querySelectorAll("input[name=mic]").forEach((r) => (r.onchange = () => { MIC.mode = r.value; }));
-if (!SR) { $("micBrowser").disabled = true; $("micNote").textContent = "(not available in this browser)"; } else $("micNote").textContent = "(Chrome/Edge; sends audio to the browser's speech service)";
+if (!SR) { $("micBrowser").disabled = true; $("micNote").textContent = "(not available in this browser)"; } else $("micNote").textContent = "(Chrome/Edge; sends audio to the browser's speech service; words only, no voice tension)";
+// where the emotion comes from: header badge and the local-microphone setting
+function renderEmoSrc() {
+  const b = $("emoSrc"), c = EST.conn, sp = c.info && c.info.speech;
+  b.classList.toggle("off", c.state !== "online");
+  if (c.state === "checking") { b.textContent = "Emotion: connecting…"; return; }
+  if (c.state !== "online") {
+    b.textContent = "Emotion: " + EST.STANDIN;
+    b.title = "No emotion server (" + (c.error || "unreachable") + "). Emotion comes from lexical cues in the page. For the real models run: python -m integration.emotion_server, then open http://127.0.0.1:8765/";
+  } else {
+    const tm = c.info.text_model;
+    b.textContent = "Emotion: " + EST.modelLabel() + (sp && sp.state === "ready" ? " · voice: " + sp.arousal_backend : "");
+    b.title = "Emotion server: words " + tm.key + (tm.fallback_reason ? " (fallback; " + tm.requested + " unavailable: " + tm.fallback_reason + ")" : "") + "; HMM + cost-based style; " +
+      (sp ? "speech " + sp.state + (sp.state === "ready" ? ": " + sp.asr_model + " on " + sp.asr_device + (sp.asr_device_note ? " (" + sp.asr_device_note + ")" : "") + ", voice tension " + sp.arousal_backend + " (" + sp.mode + " mode)" : sp.error ? " (" + sp.error + ")" : "") : "speech off");
+  }
+  const ok = EST.speechReady(), radio = $("micLocal");
+  radio.disabled = !ok && MIC.mode !== "local";
+  $("micLocalNote").textContent = ok ? "(" + sp.asr_model + " on " + sp.asr_device + " + " + sp.arousal_backend + "; audio stays on this computer)" : c.state !== "online" ? "(needs the emotion server: python -m integration.emotion_server)" : sp && sp.state === "loading" ? "(speech models loading…)" : "(speech unavailable on the server" + (sp && sp.error ? ": " + sp.error : "") + ")";
+}
+EST.onChange(renderEmoSrc); renderEmoSrc();
 document.querySelectorAll("input[name=be]").forEach((r) => (r.onchange = () => { BACKEND.mode = r.value; }));
 $("liveUrl").onchange = (e) => { BACKEND.url = e.target.value.trim(); };
 $("reset").onclick = () => doReset();
@@ -1326,9 +1485,10 @@ function userMsg(t) {
 }
 function renderEmo(t) {
   const n = ui.nodes[t.id]; if (!n) return; const w = n.user, e = t.emotion;
-  w.querySelector(".emo").innerHTML = emoDot(t.state) + "<span>" + (e.override ? "You set: " + t.state : "Sounds " + e.state + " · " + pct(e.confidence) + (t.state !== e.state ? " · " + t.state + " style" : "")) + "</span>";
+  w.querySelector(".emo").innerHTML = emoDot(t.state) + "<span>" + (e.override ? "You set: " + t.state : "Sounds " + e.state + " · " + pct(e.confidence) + (t.state !== e.state ? " · " + t.state + " style" : "")) + (e.source === "stand-in" ? ' · <span class="standin">' + EST.STANDIN + "</span>" : "") + "</span>";
+  w.querySelector(".emo").title = e.source === "stand-in" ? "Estimated in the page from lexical cues: the emotion server was not reachable" : "Estimated by " + (e.model || "the model") + " and the HMM" + (e.channels && e.channels.audio && e.channels.audio.used ? ", with your voice's tension" : "");
   const pop = w.querySelector(".emo-pop");
-  pop.innerHTML = '<div><b>Estimate:</b> ' + esc(e.most_likely || e.state) + ' (' + pct(e.belief ? e.belief[e.most_likely || e.state] : e.confidence) + '). <span class="muted">' + esc(e.reason) + '.</span></div><div class="muted" style="margin-top:4px">Not right? Pick how you feel; the answer is re-styled with the same evidence.</div><div class="chips opts"></div><label style="display:flex;gap:6px;margin-top:6px;align-items:center"><input type="checkbox" class="pin"> keep this for my next questions</label><button class="linkbtn" style="margin-top:6px">Open in Explain ›</button>';
+  pop.innerHTML = '<div><b>Estimate:</b> ' + esc(e.most_likely || e.state) + ' (' + pct(e.belief ? e.belief[e.most_likely || e.state] : e.confidence) + ')' + (e.source === "stand-in" ? ' <span class="standin">(' + EST.STANDIN + ')</span>' : "") + '. <span class="muted">' + esc(e.reason) + '.</span></div><div class="muted" style="margin-top:4px">Not right? Pick how you feel; the answer is re-styled with the same evidence.</div><div class="chips opts"></div><label style="display:flex;gap:6px;margin-top:6px;align-items:center"><input type="checkbox" class="pin"> keep this for my next questions</label><button class="linkbtn" style="margin-top:6px">Open in Explain ›</button>';
   const pin = pop.querySelector(".pin"); pin.checked = S.pinnedState === t.state && !!e.override;
   pin.onchange = () => { if (pin.checked) S.pinnedState = t.state; else X.clearPin(); };
   for (const st of EMOS) { const b = document.createElement("button"); b.className = "opt" + (st === t.state ? " sel" : ""); b.innerHTML = emoDot(st) + " " + st; b.onclick = () => X.override(t.id, st, pin.checked); pop.querySelector(".opts").appendChild(b); }
@@ -1400,6 +1560,8 @@ $("form").onsubmit = (e) => { e.preventDefault(); const v = $("inp").value.trim(
 function simulateListen(text, scriptId, origin) { MIC.listening = { text, scriptId, origin, words: text.split(/\s+/), i: 0, t: 0, real: false }; $("capU").textContent = ""; $("capS").innerHTML = ""; $("vchanged").textContent = ""; $("vbased").innerHTML = ""; }
 function startMic() {
   if (MIC.listening) { stopMic(); return; }
+  if (MIC.processing) return; // still transcribing the last recording
+  if (MIC.mode === "local") { startLocal(); return; }
   if (MIC.mode === "browser" && SR) {
     const r = new SR(); r.lang = "en-US"; r.interimResults = true; r.maxAlternatives = 1;
     MIC.rec = r; MIC.listening = { real: true, text: "" };
@@ -1415,7 +1577,106 @@ function startMic() {
   renderMicBtns();
 }
 function stopMic() { if (MIC.rec) try { MIC.rec.stop(); } catch (e) {} else MIC.listening = null; renderMicBtns(); }
-function renderMicBtns() { const on = !!MIC.listening; $("ptt").classList.toggle("rec", on); $("pttL").textContent = on ? "Listening…" : "Talk"; $("mic").classList.toggle("rec", on); $("mic").classList.toggle("ghost", !on); }
+
+// ---------- local microphone: the emotion server transcribes the recording and scores voice tension
+async function startLocal() {
+  if (!EST.speechReady()) {
+    const st = EST.online() ? (EST.conn.info.speech || {}).state : "offline";
+    const msg = st === "loading" ? "The speech models are still loading; try again in a moment." : st === "off" ? "The emotion server runs without speech (--no-speech); type instead." : st === "offline" ? "The local microphone needs the emotion server (python -m integration.emotion_server); type instead." : "Speech input is unavailable: " + ((EST.conn.info.speech || {}).error || st) + ".";
+    $("vstatus").textContent = msg; flashChat(msg); return;
+  }
+  if (MIC.confirming) clearConfirm("asked again");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { $("vstatus").textContent = "Microphone unavailable: " + e.message; flashChat("Microphone unavailable: " + e.message); return; }
+  const mr = new MediaRecorder(stream), chunks = [], tStart = S.T;
+  const rec = { discard: false, stop() { if (mr.state !== "inactive") mr.stop(); } };
+  mr.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+  mr.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop()); clearTimeout(rec.limit);
+    MIC.listening = null; MIC.rec = null; renderMicBtns();
+    if (!rec.discard) processLocal(new Blob(chunks, { type: mr.mimeType }), tStart);
+  };
+  rec.limit = setTimeout(() => rec.stop(), 15000); // one question; the server takes up to 25 MB anyway
+  MIC.rec = rec; MIC.listening = { real: true, local: true, text: "" };
+  mr.start(); $("capU").textContent = "Listening… press Talk again when you are done"; renderMicBtns();
+}
+// The browser's recording (WebM/Opus or MP4) -> 16 kHz mono 16-bit WAV, the format the recogniser wants
+async function toWav16k(blob) {
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  const decoded = await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
+  const n = Math.max(1, Math.ceil(decoded.duration * 16000)), off = new OfflineAudioContext(1, n, 16000);
+  const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, clamp(pcm[i], -1, 1) * 0x7fff, true);
+  let bin = ""; const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function processLocal(blob, tStart) {
+  MIC.processing = { since: performance.now() }; $("capU").textContent = "Got it, working out what you said…";
+  const ep = EST.epoch;
+  let heard;
+  try { heard = await EST.observeSpeech(await toWav16k(blob), S.pinnedState, +tStart.toFixed(2)); }
+  catch (e) { MIC.processing = null; $("capU").textContent = ""; $("vstatus").textContent = "Could not process the recording: " + e.message; flashChat("Could not process the recording: " + e.message); LOG.event("recording not processed", { error: e.message }); return; }
+  if (ep !== EST.epoch) return; // Reset while transcribing
+  MIC.processing = null;
+  if (heard.needs_confirmation) { showConfirm(heard); return; }
+  ask(heard.transcript, { spoken: true, emotion: heard, origin: "microphone, local recogniser + voice tension" });
+}
+
+// ---------- "I heard: ... is that right?": a doubtful transcript is not asked or counted until confirmed
+function showConfirm(heard) {
+  clearConfirm(null);
+  const empty = !heard.transcript.trim();
+  MIC.confirming = { heard };
+  LOG.event("spoken question needs confirmation", { heard: heard.transcript, why: heard.channels.text.note });
+  const build = () => {
+    const d = document.createElement("div"); d.className = "confirm";
+    d.innerHTML = '<div class="q"></div><div class="why muted"></div><div class="chips"></div>';
+    d.querySelector(".q").textContent = empty ? "I didn't catch that." : "I heard: “" + heard.transcript + "”. Is that what you asked?";
+    d.querySelector(".why").textContent = (empty ? "No words recognised" : "The recogniser was unsure") + "; nothing is asked or counted until you confirm.";
+    const btns = d.querySelector(".chips");
+    const add = (label, fn) => { const b = document.createElement("button"); b.className = "opt"; b.textContent = label; b.onclick = fn; btns.appendChild(b); };
+    if (!empty) add("Yes", () => confirmHeard(heard.transcript, "confirmed"));
+    add(empty ? "Type it" : "Edit", () => editHeard(d));
+    add("Try again", () => { clearConfirm("tried again"); startMic(); });
+    return d;
+  };
+  hideEmpty();
+  const m = document.createElement("div"); m.className = "msg"; m.id = "confirmMsg"; m.appendChild(build()); chat.appendChild(m); scrollChat();
+  const v = $("vconfirm"); v.innerHTML = ""; v.appendChild(build());
+  $("capU").textContent = empty ? "I didn't catch that." : "I heard: “" + heard.transcript + "”?";
+}
+function editHeard(box) {
+  const heard = MIC.confirming && MIC.confirming.heard; if (!heard) return;
+  const f = document.createElement("form"); f.className = "inrow"; f.style.marginTop = "6px";
+  f.innerHTML = '<input aria-label="What you asked"><button class="round" type="submit" aria-label="Ask this">✓</button>';
+  const inp = f.querySelector("input"); inp.value = heard.transcript;
+  f.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) confirmHeard(v, v === heard.transcript ? "confirmed" : "corrected"); };
+  box.querySelector(".chips").replaceWith(f); inp.focus();
+}
+async function confirmHeard(text, how) {
+  const c = MIC.confirming; if (!c) return;
+  MIC.confirming = null; MIC.processing = { since: performance.now() }; clearConfirm(null);
+  LOG.event("spoken question " + how, { heard: c.heard.transcript, asked: text });
+  let emo; const ep = EST.epoch;
+  try { emo = await EST.confirm(c.heard, text, S.pinnedState); }
+  catch (e) { MIC.processing = null; flashChat("Could not confirm: " + e.message); return; }
+  if (ep !== EST.epoch) return;
+  MIC.processing = null;
+  ask(text, { spoken: true, emotion: emo, origin: "microphone, local recogniser + voice tension (" + how + " by the passenger)" });
+}
+function clearConfirm(reason) {
+  if (reason && MIC.confirming) LOG.event("spoken question discarded", { heard: MIC.confirming.heard.transcript, why: reason });
+  MIC.confirming = null;
+  const m = $("confirmMsg"); if (m) m.remove();
+  $("vconfirm").innerHTML = "";
+}
+function renderMicBtns() { const on = !!MIC.listening; $("ptt").classList.toggle("rec", on); $("pttL").textContent = on ? (MIC.listening.local ? "Stop" : "Listening…") : MIC.processing ? "Working…" : "Talk"; $("mic").classList.toggle("rec", on); $("mic").classList.toggle("ghost", !on); }
 function flashChat(msg) { $("inp").placeholder = msg; setTimeout(() => setView(ui.view), 3500); }
 $("ptt").onclick = startMic; $("mic").onclick = startMic;
 
@@ -1434,7 +1695,7 @@ function addRecent(kind, text) {
 }
 function renderHeard(t) {
   const h = $("heard"); h.innerHTML = ""; const e = t.emotion;
-  const s = document.createElement("span"); s.textContent = (e.override ? "You set: " + t.state : "I hear: " + e.state + " (" + pct(e.confidence) + ")" + (t.state !== e.state ? ", answering " + t.state + " style" : "")) + " · ";
+  const s = document.createElement("span"); s.textContent = (e.override ? "You set: " + t.state : "I hear: " + e.state + " (" + pct(e.confidence) + ")" + (t.state !== e.state ? ", answering " + t.state + " style" : "")) + (e.source === "stand-in" ? " (" + EST.STANDIN + ")" : e.channels && e.channels.audio && e.channels.audio.used ? " · voice " + e.channels.audio.bin : "") + " · ";
   h.appendChild(s);
   for (const st of EMOS) { const b = document.createElement("button"); b.className = "opt" + (st === t.state ? " sel" : ""); b.textContent = st; b.onclick = () => X.override(t.id, st, false); h.appendChild(b); }
   document.documentElement.style.setProperty("--ringc", "var(--emo-" + t.state + ")");
@@ -1501,6 +1762,7 @@ const LOG = (function () {
       voice_out: TTS.ok ? (TTS.muted ? "muted" : "on") : "unavailable", theme: ui.theme, suggestions: ui.sugg, auto_ask_scripted: S.autoDemo,
       speech_input: MIC.mode, backend: BACKEND.mode === "live" ? "live " + BACKEND.url : "mock", explain_drawer: ui.xOpen ? "open: " + ui.xTab : "closed",
       style_kept_for_next_questions: S.pinnedState || null,
+      emotion_from: EST.modelLabel(),
     };
   }
   const watchState = () => Object.assign({ playing: S.playing, car_held: S.playing ? S.holdReason || null : null }, settings());
@@ -1567,7 +1829,13 @@ const LOG = (function () {
         car_ahead: F.lead ? { agent: F.lead.id, gap_m: r(F.lead.fwd, 1), speed_mps: r(F.lead.v, 1) } : null,
         nearby: F.agents.slice().sort((a, b) => a.dist - b.dist).slice(0, 5).map((a) => ({ agent: a.id, type: a.type, where: X.sideWord(a), distance_m: r(a.dist, 1), speed_mps: r(a.v, 1) })),
       },
-      emotion: { estimated: e.most_likely || e.state || null, belief, style_used: t.state, set_by_passenger: !!e.override, directive: e.directive || null, reason: e.reason || null, corrections: m.overrides || [] },
+      emotion: {
+        estimated: e.most_likely || e.state || null, belief, style_used: t.state, set_by_passenger: !!e.override, directive: e.directive || null, reason: e.reason || null, corrections: m.overrides || [],
+        source: e.source === "stand-in" ? EST.STANDIN : "emotion server", model: e.model || null,
+        words: e.channels ? { label: e.channels.text.label, sensor: e.channels.text.sensor } : null,
+        voice: e.channels && e.channels.audio && e.channels.audio.used ? { tension: e.channels.audio.bin, arousal: r(e.channels.audio.arousal, 3), arousal_z: r(e.channels.audio.arousal_z, 3), weight: e.channels.audio.weight } : null,
+        heard: e.heard != null ? e.heard : undefined, timings_ms: e.timings_ms || null,
+      },
       about: t.res ? { agent: t.res.agent_id, agent_from: t.res.agent_source, moment_drive_s: r(t.res.drive_T, 1), scene: t.res.scene, scene_time_s: t.res.seconds, moment_from: t.res.frame_source } : null,
       question_type: { xcps_category: t.cat, subcategory: t.sub, scripted_answer: t.scriptId || null },
       answer: {
@@ -1675,7 +1943,7 @@ const LOG = (function () {
 // ---------- reset
 function doReset() {
   LOG.end("Reset button");
-  TTS.stop(); stopMic(); MIC.listening = null;
+  TTS.stop(); if (MIC.rec) MIC.rec.discard = true; stopMic(); MIC.listening = null; MIC.processing = null; clearConfirm(null);
   X.reset(); EST.reset(); S.playing = false; S.ended = false;
   for (const k in ui.nodes) delete ui.nodes[k];
   chat.innerHTML = '<div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does. Answers are spoken aloud unless muted.</div>';
@@ -1741,7 +2009,8 @@ function wireChart(el) {
   el.querySelectorAll(".hit").forEach((r) => {
     r.addEventListener("mousemove", (ev) => {
       const t = turns[+r.dataset.i], idx = X.turns.indexOf(t) + 1;
-      tip.innerHTML = "<b>Q" + idx + " · " + X.fmtT(t.T) + "</b><br>" + EMOS.slice().reverse().map((e) => emoDot(e) + " " + e + " " + pct(t.emotion.belief[e])).join("<br>") + "<br><span class='muted'>classifier: " + esc(t.emotion.channels.text.label) + " · style: " + t.state + "</span>";
+      const au = t.emotion.channels.audio;
+      tip.innerHTML = "<b>Q" + idx + " · " + X.fmtT(t.T) + "</b><br>" + EMOS.slice().reverse().map((e) => emoDot(e) + " " + e + " " + pct(t.emotion.belief[e])).join("<br>") + "<br><span class='muted'>words: " + esc(t.emotion.channels.text.label || "not used") + (au && au.used ? " · voice: " + au.bin : "") + " · style: " + t.state + (t.emotion.source === "stand-in" ? " · " + EST.STANDIN : "") + "</span>";
       const bb = el.getBoundingClientRect(); tip.style.display = "block"; tip.style.left = clamp(ev.clientX - bb.left + 12, 0, bb.width - 170) + "px"; tip.style.top = ev.clientY - bb.top - 10 + "px";
     });
     r.addEventListener("mouseleave", () => (tip.style.display = "none"));
@@ -1754,15 +2023,24 @@ function xEmotion(t) {
   h += "<h3>Belief over the ride</h3>";
   h += '<div class="legend">' + EMOS.map((x) => '<span><i class="sw" style="background:var(--emo-' + x + ')"></i>' + x + "</span>").join("") + '<button class="linkbtn" id="beliefTableBtn" style="margin-left:auto">' + (ui.beliefTable ? "Show chart" : "Show as table") + "</button></div>";
   if (ui.beliefTable) {
-    h += '<table class="t"><tr><th>Q</th><th>asked</th>' + EMOS.map((x) => '<th class="n">' + x + "</th>").join("") + "<th>label</th><th>style</th></tr>" + X.turns.filter((x) => x.emotion.belief).map((x, i) => "<tr><td>Q" + (i + 1) + "</td><td>" + X.fmtT(x.T) + "</td>" + EMOS.map((k) => '<td class="n">' + pct(x.emotion.belief[k]) + "</td>").join("") + "<td>" + esc(x.emotion.channels.text.label) + "</td><td>" + x.state + "</td></tr>").join("") + "</table>";
+    h += '<table class="t"><tr><th>Q</th><th>asked</th>' + EMOS.map((x) => '<th class="n">' + x + "</th>").join("") + "<th>observed</th><th>style</th></tr>" + X.turns.filter((x) => x.emotion.belief).map((x, i) => "<tr><td>Q" + (i + 1) + "</td><td>" + X.fmtT(x.T) + "</td>" + EMOS.map((k) => '<td class="n">' + pct(x.emotion.belief[k]) + "</td>").join("") + "<td>" + esc(x.emotion.channels.text.label || "–") + (x.emotion.channels.audio && x.emotion.channels.audio.used ? " · voice " + x.emotion.channels.audio.bin : "") + (x.emotion.source === "stand-in" ? " (stand-in)" : "") + "</td><td>" + x.state + "</td></tr>").join("") + "</table>";
   } else h += '<div class="chart">' + beliefChart(t.id) + '<div class="tip"></div></div><div class="muted" style="font-size:12px">Columns: the HMM belief after each question (hover for values, click to inspect). Dots: the style each answer used.</div>';
-  h += "<h3>This question: prior → classifier → belief</h3>";
-  h += '<table class="t"><tr><th>emotion</th><th class="n">prior</th><th class="n">P(label | emotion)</th><th>belief now</th></tr>';
-  for (const x of EMOS) h += "<tr><td>" + emoDot(x) + " " + x + '</td><td class="n">' + pct(pr[x] || 0) + '</td><td class="n">' + (lab ? (EST.B[x][lab] * 100).toFixed(0) + "%" : "–") + '</td><td><div style="display:flex;gap:6px;align-items:center"><div class="hbar" style="flex:1"><i style="width:' + (b[x] || 0) * 100 + '%"></i></div><span style="min-width:34px;text-align:right">' + pct(b[x] || 0) + "</span></div></td></tr>";
-  h += '</table><div class="muted" style="font-size:12px;margin-top:4px">Prior: the last belief pushed through hmm_parameters.TRANSITIONS. P(label | emotion): the classifier\'s confusion matrix (' + EST.SENSOR.model + ", accuracy " + EST.SENSOR.accuracy * 100 + "%, +1 smoothing).</div>";
+  const obsCh = e.observations && "speech_text" in e.observations ? "speech_text" : "text", S1 = EST.sensor(obsCh, e.source);
+  const au = e.channels ? e.channels.audio : null, SA = au && au.used ? EST.sensor("audio", e.source) : null;
+  if (e.source === "stand-in") h += '<p class="standin" style="margin:10px 0 0">Offline stand-in, not the model: the emotion server was not reachable' + (e.offline_reason ? " (" + esc(e.offline_reason) + ")" : "") + ", so lexical cues in the page stood in for the classifier. Start it with <code>python -m integration.emotion_server</code> and open http://127.0.0.1:8765/.</p>";
+  h += "<h3>This question: prior → " + (SA ? "words × voice" : "classifier") + " → belief</h3>";
+  h += '<table class="t"><tr><th>emotion</th><th class="n">prior</th><th class="n">P(' + (lab ? "“" + esc(lab) + "”" : "words") + ' | emotion)</th>' + (SA ? '<th class="n">P(voice ' + esc(au.bin) + ' | emotion)<sup>w=' + au.weight + "</sup></th>" : "") + '<th>belief now</th></tr>';
+  for (const x of EMOS) h += "<tr><td>" + emoDot(x) + " " + x + '</td><td class="n">' + pct(pr[x] || 0) + '</td><td class="n">' + (lab ? (S1[x][lab] * 100).toFixed(0) + "%" : "–") + "</td>" + (SA ? '<td class="n">' + (SA[x][au.bin] * 100).toFixed(0) + "%</td>" : "") + '<td><div style="display:flex;gap:6px;align-items:center"><div class="hbar" style="flex:1"><i style="width:' + (b[x] || 0) * 100 + '%"></i></div><span style="min-width:34px;text-align:right">' + pct(b[x] || 0) + "</span></div></td></tr>";
+  h += '</table><div class="muted" style="font-size:12px;margin-top:4px">Prior: the last belief pushed through hmm_parameters.TRANSITIONS. P(label | emotion): ' + esc(EST.sensorText(obsCh, e.source)) + (SA ? ". Voice: " + esc((EST.conn.info.audio_sensor.file || "").split("/").pop()) + " (" + esc(EST.conn.info.audio_sensor.status) + "), raised to the channel weight" : "") + ".</div>";
   if (e.channels) {
     const tc = e.channels.text, cues = tc.cues ? EMOS.filter((k) => tc.cues[k] && tc.cues[k].length).map((k) => k + ": " + tc.cues[k].join(", ")).join("; ") : "";
-    h += "<h3>Channels</h3><div class='kv'><div>words (" + esc(tc.sensor) + ")</div><div><b>" + esc(tc.label) + "</b> " + pct(tc.probabilities[tc.label]) + ' · <span class="muted">' + esc(tc.model) + (cues ? " · matched " + esc(cues) : " · no cue matched, so calm") + "</span></div><div>voice</div><div class='muted'>" + esc(e.channels.audio.note) + "</div></div>";
+    const probs = tc.probabilities ? EMOS.map((k) => k + " " + pct(tc.probabilities[k])).join(" · ") : "";
+    h += "<h3>Channels</h3><div class='kv'><div>words (" + esc(tc.sensor) + ")</div><div>" + (tc.label ? "<b>" + esc(tc.label) + "</b> " + pct(tc.probabilities[tc.label]) : "<b>not used</b>") + ' · <span class="' + (e.source === "stand-in" ? "standin" : "muted") + '">' + esc(tc.model) + "</span>" + (probs ? '<br><span class="muted">' + probs + "</span>" : "") + (cues ? '<br><span class="muted">matched ' + esc(cues) + "</span>" : e.source === "stand-in" ? '<br><span class="muted">no cue matched, so calm</span>' : "") + (tc.note ? '<br><span class="muted">' + esc(tc.note) + "</span>" : "") + "</div>";
+    if (e.heard != null) h += "<div>heard</div><div>" + (e.heard ? "“" + esc(e.heard) + "” <span class='muted'>(" + (e.heard === e.transcript ? "confirmed" : "corrected to “" + esc(e.transcript) + "”") + " by the passenger)</span>" : "<span class='muted'>no words; the passenger typed what they said</span>") + "</div>";
+    h += "<div>voice</div><div>";
+    if (au && au.used) h += "<b>" + esc(au.bin) + "</b> tension · arousal " + au.arousal.toFixed(2) + (au.arousal_z != null ? ", z " + (au.arousal_z >= 0 ? "+" : "") + au.arousal_z.toFixed(2) + " vs " + (au.weight < 1 ? "a typical voice (no baseline for you yet)" : "your own first questions") : "") + " · weight " + au.weight + '<br><span class="muted">' + esc((au.cues || []).join("; ")) + " · sensor " + esc(au.sensor_status || "") + "</span>";
+    else h += '<span class="muted">' + esc((au && au.note) || "not used") + "</span>";
+    h += "</div></div>";
   }
   if (e.expected_costs) {
     const mx = Math.max(...EMOS.map((x) => e.expected_costs[x]), 0.01);
@@ -1805,9 +2083,28 @@ function xEvidence(t) {
   return h;
 }
 // ---- Pipeline tab
+// The emotion estimate's own time, measured: by the page (round trip) and by the emotion server (its stages)
+function xEmotionTimings(t) {
+  const e = t.emotion, tm = e.timings_ms || {}, sp = e.speech_timings_ms || {};
+  if (e.source === "stand-in") return "<h3>Emotion estimate</h3><p class='standin' style='margin-top:0'>" + EST.STANDIN + ": lexical cues in the page, " + (tm.stand_in != null ? tm.stand_in + " ms" : "no wait") + ". No model ran.</p>";
+  const rows = [], ms = (v) => (v == null ? null : v >= 1000 ? (v / 1000).toFixed(2) + " s" : (+v).toFixed(v < 10 ? 1 : 0) + " ms");
+  const add = (label, v) => { if (v != null) rows.push([label, v]); };
+  if (e.channel === "speech" && !e.confirmed) {
+    add("decode the recording", tm.decode); add("speech recogniser (" + ((EST.conn.info.speech || {}).asr_model || "") + " on " + (e.asr_device || "?") + ")", tm.asr);
+    add("voice tension, in parallel (" + ((EST.conn.info.speech || {}).arousal_backend || "") + " + pitch/loudness)", tm.arousal_and_cues);
+    add("both, wall clock", tm.asr_parallel_with_arousal); add("second recogniser pass (no VAD)", tm.asr_without_vad);
+  }
+  if (e.confirmed) { add("recogniser + voice, earlier (before you confirmed)", sp.asr_parallel_with_arousal); }
+  add("classifier (" + (e.model || "") + ") + HMM + style", tm.estimator);
+  add("emotion server, total", tm.server_total);
+  add("page → server → page (round trip)", tm.round_trip);
+  const mx = Math.max(...rows.map((r) => r[1]), 0.01);
+  return "<h3>Emotion estimate (measured on this computer)</h3><table class='t'>" + rows.map((r) => "<tr><td style='width:46%'>" + esc(r[0]) + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i style='width:" + (r[1] / mx) * 100 + "%'></i></div><span style='min-width:58px;text-align:right'>" + ms(r[1]) + "</span></div></td></tr>").join("") + "</table><div class='muted' style='font-size:12px;margin-top:4px'>The answer waits for this before it starts; it is not part of the simulated stages below.</div>";
+}
 function xPipeline(t) {
   const tot = t.plan.reduce((a, p) => a + p[1], 0), mx = Math.max(...t.plan.map((p) => p[1]), 0.01);
-  let h = "<h3>Where the wait went (simulated, latency × " + S.latencyScale + ")</h3><table class='t'>" + t.plan.map((p) => "<tr><td style='width:46%'>" + esc(p[0]) + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i style='width:" + (p[1] / mx) * 100 + "%'></i></div><span style='min-width:46px;text-align:right'>" + p[1].toFixed(1) + " s</span></div></td></tr>").join("") + "<tr><td><b>total</b></td><td style='text-align:right'><b>" + tot.toFixed(1) + " s</b></td></tr></table>";
+  let h = xEmotionTimings(t);
+  h += "<h3>Where the answer's wait went (simulated, latency × " + S.latencyScale + ")</h3><table class='t'>" + t.plan.map((p) => "<tr><td style='width:46%'>" + esc(p[0]) + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i style='width:" + (p[1] / mx) * 100 + "%'></i></div><span style='min-width:46px;text-align:right'>" + p[1].toFixed(1) + " s</span></div></td></tr>").join("") + "<tr><td><b>total</b></td><td style='text-align:right'><b>" + tot.toFixed(1) + " s</b></td></tr></table>";
   h += "<h3>On the drive clock</h3><div class='kv'><div>asked</div><div>" + X.fmtT(t.T) + "</div><div>full answer</div><div>" + (t.arrivedT != null ? X.fmtT(t.arrivedT) : "pending") + "</div><div>drive went on for</div><div>" + (t.arrivedT != null ? (t.arrivedT - t.T).toFixed(1) + " s" + (S.mode === "pause" ? " (car held)" : "") : "…") + "</div><div>driving context</div><div>" + t.F.ctx.level + " · " + esc(X.LEVEL_RULE[t.F.ctx.level]) + "</div><div>staleness check</div><div>" + (t.stale ? (t.stale.changed ? esc(t.stale.changes.join("; ")) : "no material change") : "on arrival") + "</div></div>";
   h += "<h3>Measured on the real pipeline</h3><p class='muted' style='margin-top:0'>integration/README.md (red_light, a moment not seen before): reading the question 5.6 s (two calls, sent together), X-CPS evidence 23.8 s (almost all attribution; precompute.py moves it before the demo), our answer 3.2 s; about $0.003 per answer.</p>";
   return h;
@@ -1858,18 +2155,18 @@ function frame(now) {
   for (const t of X.turns) if (t.phase === "provisional" || t.phase === "restyling") renderAnswer(t);
   // voice orb
   const pend = X.turns.filter((t) => t.phase !== "full");
-  let st = "idle"; if (MIC.listening) st = "listening"; else if ((TTS.speaking) || (V.words && !V.done)) st = "speaking"; else if (pend.length) st = "thinking";
-  $("orb").className = "orb " + st;
+  let st = "idle"; if (MIC.listening) st = "listening"; else if (MIC.processing || EMO.pending) st = "hearing"; else if (MIC.confirming) st = "confirm"; else if ((TTS.speaking) || (V.words && !V.done)) st = "speaking"; else if (pend.length) st = "thinking";
+  $("orb").className = "orb " + (st === "hearing" ? "thinking" : st === "confirm" ? "listening" : st);
   const etas = pend.filter((t) => isFinite(t.dueFull)).map((t) => t.dueFull - S.E);
-  $("vstatus").textContent = st === "listening" ? "Listening…" : st === "speaking" ? "Speaking" + (TTS.muted ? " (muted, captions only)" : "") : st === "thinking" ? "Thinking" + (etas.length ? " · full answer in ~" + Math.ceil(Math.max(0, Math.min(...etas))) + " s" : "") + (S.mode === "pause" ? " (car held)" : " (still driving)") : S.ended ? "Drive finished" : S.playing ? "Idle, watching the road" : "Paused";
+  $("vstatus").textContent = st === "listening" ? "Listening…" : st === "hearing" ? (MIC.processing ? "Working out what you said and how you said it…" : "Reading how you asked…") : st === "confirm" ? "Is that what you asked?" + (S.mode === "pause" ? " (car held)" : "") : st === "speaking" ? "Speaking" + (TTS.muted ? " (muted, captions only)" : "") : st === "thinking" ? "Thinking" + (etas.length ? " · full answer in ~" + Math.ceil(Math.max(0, Math.min(...etas))) + " s" : "") + (S.mode === "pause" ? " (car held)" : " (still driving)") : S.ended ? "Drive finished" : S.playing ? "Idle, watching the road" : "Paused";
   if (S.ended !== ui.ended || S.playing !== ui.playing) { ui.ended = S.ended; ui.playing = S.playing; setPlayLabel(); }
-  renderSugg();
+  renderSugg(); if (MIC.processing && $("pttL").textContent !== "Working…") renderMicBtns(); else if (!MIC.processing && !MIC.listening && $("pttL").textContent === "Working…") renderMicBtns();
   requestAnimationFrame(frame);
 }
 renderMute(); renderTheme(); setView("chat"); buildTimeline(); renderMem(); renderSugg(); setPlayLabel();
 if (TTS.ok) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
 LOG.recover(); LOG.start();
-window.MOCKD = { EST, MAP, CTX, LOG, BACKEND, TTS, ask, drawRoadView, DATA: window.MOCKD_DATA }; // for the console and for wiring real components
+window.MOCKD = { EST, MAP, CTX, LOG, BACKEND, TTS, MIC, ask, drawRoadView, DATA: window.MOCKD_DATA }; // for the console and for wiring real components
 requestAnimationFrame(frame);
 })();
 </script>

@@ -1,4 +1,5 @@
-"""Audio clip -> SpeechTurn: the recogniser and the arousal model run side by side on the CPU."""
+"""Audio clip -> SpeechTurn: the recogniser and the arousal model run side by side (on the CPU, or
+the recogniser on the Apple GPU with asr_device="mps")."""
 
 from __future__ import annotations
 
@@ -23,10 +24,12 @@ class SpeechPipeline:
     """
 
     def __init__(self, asr_model=DEFAULT_MODEL_SIZE, arousal_backend=None, baseline=None, audio=True,
-                 sensor_dir=None, cpu_threads=4, transcriber=None, prosody=None):
+                 sensor_dir=None, cpu_threads=4, transcriber=None, prosody=None, asr_device="cpu"):
+        """asr_device: the recogniser's ctranslate2 device ("cpu", or "mps" for the Apple GPU); it
+        falls back to the CPU on its own if that device fails (Transcriber.device_note says why)."""
         self.load_ms = {}
         t = time.perf_counter()
-        self.transcriber = transcriber or Transcriber(asr_model, cpu_threads=cpu_threads)
+        self.transcriber = transcriber or Transcriber(asr_model, device=asr_device, cpu_threads=cpu_threads)
         self.load_ms["asr"] = (time.perf_counter() - t) * 1000
         self.prosody = prosody
         if audio and prosody is None:

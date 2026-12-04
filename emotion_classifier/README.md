@@ -40,8 +40,9 @@ emotion_classifier/
   saved_models/
     bag_of_words/                   model.pt, tfidf_vectorizer.joblib, predictor_config.json
     transformer_encoder/            model.pt, vocab.json, predictor_config.json
-    gpt2/                           Hugging Face config + tokenizer, predictor_config.json
-                                    (weights are gitignored; see Notes)
+    gpt2/                           Hugging Face config + tokenizer, predictor_config.json,
+                                    weights.sha256 (the pinned weights' hash; the weights
+                                    themselves are gitignored, see Notes)
     */confusion_matrix.json         every model: test-set confusion matrix (HMM sensor model)
   dashboard/
     dashboard.py                    local web server for both dashboard pages
@@ -284,7 +285,8 @@ python dashboard/dashboard.py --asr-model base.en --arousal-backend odyssey --ra
 ```
 
 It loads whichever models exist under `saved_models/` (run each notebook's Save model section
-first). A model that can't be loaded, such as GPT-2 on a fresh clone without its weights, is
+first). A model that can't be loaded, such as GPT-2 on a fresh clone without its weights (or with weights that
+do not match `weights.sha256`), is
 skipped with a message in the terminal and a note on the page; the dashboard only refuses to start
 if no model loads at all. `load_predictor` raises `ModelNotAvailableError` with the fix in its
 message in the same situations. The dashboard uses only Python's built-in HTTP server, listens only on `127.0.0.1`, and can be started from
@@ -322,10 +324,19 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
 
 ## Notes and limitations
 
-- **GPT-2 weights are not in git.** `saved_models/gpt2/model.safetensors` is about 480 MB, over
-  GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The other files in
-  `saved_models/gpt2/` are committed. After cloning, run `fine_tune_gpt.ipynb` once to regenerate
-  the weights (about 7 minutes on CPU) before loading the GPT-2 model or starting the dashboard.
+- **GPT-2 weights are not in git, and they are pinned.** `saved_models/gpt2/model.safetensors` is
+  about 500 MB, over GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The
+  other files in `saved_models/gpt2/` are committed. The weights are one specific file from the team
+  (Kate's fine-tuning run): get it from her (or a teammate who has it) and copy it to
+  `saved_models/gpt2/model.safetensors`. There is no download step. `saved_models/gpt2/weights.sha256`
+  records its SHA-256, and `load_predictor` checks the file against it before loading
+  (`WeightsMismatchError`, which names both hashes, otherwise). The pin matters because both GPT-2
+  confusion matrices (the HMM's sensor models) were measured with exactly these weights: Kate's file
+  reproduces `confusion_matrix.json` on the 400 test questions exactly, and
+  `confusion_matrix_asr.json` was measured with it. Re-running `fine_tune_gpt.ipynb` gives
+  different weights; if you replace them on purpose, re-measure both matrices
+  (`tools/asr_roundtrip.py --write-asr-matrix` for the transcript one) and update `weights.sha256`.
+  Check a copy by hand with `shasum -a 256 saved_models/gpt2/model.safetensors`.
 - The classifier sees only the text of a question. Tone of voice enters only on the speech path,
   as a separate HMM channel (vocal arousal; see [Speech input](#speech-input)); what the car is doing
   is not an input. Earlier questions reach the estimate only through the HMM, and only as their labels.
@@ -446,7 +457,9 @@ loses 3-6 points, and most of its changed labels have exactly the same words as 
 questions with only the punctuation changed the way Whisper writes it, it drops to 77.25% (78.50% with
 punctuation stripped). The bag of words ignores punctuation and barely moves. These numbers are the
 `confusion_matrix_asr.json` files in Kate's model folders (`small.en`, conditions pooled), which the
-estimator uses as the text sensor model for spoken questions. TTS speech is clear and steady, so treat
+estimator uses as the text sensor model for spoken questions. GPT-2 has one too, measured the same way on the same
+transcripts (`asr_transcripts/`) with its pinned weights: 90.33% on `small.en` transcripts, conditions
+pooled, against 90.75% typed. TTS speech is clear and steady, so treat
 the word error rates as a floor.
 
 **ASR-robust retraining.** `tools/train_asr_robust.py` trains the same two architectures with the
@@ -732,8 +745,9 @@ downloads and no microphone.
   the recognition numbers are a floor, and TTS says nothing about the voice channel.
 - The speech-emotion models are known to be uneven across speakers, and no real (not acted) anxious
   passenger has been measured; the per-passenger override stays available.
-- `small.en` takes about 1.7-2.1 s per question on a laptop CPU (Apple silicon, 4 threads), `base.en`
-  about 0.5 s; the voice model runs in parallel (0.4-0.5 s), and the classifier, HMM and style take
+- `small.en` takes about 1.7-2.1 s per question on a laptop CPU (Apple silicon, 4 threads), and about
+  0.5 s on the Apple GPU (`SpeechPipeline(asr_device="mps")`, which falls back to the CPU on its own if
+  that device fails; the emotion server in `integration/` uses it); `base.en` about 0.5 s on the CPU; the voice model runs in parallel (0.4-0.5 s), and the classifier, HMM and style take
   under 20 ms. On a heavily loaded machine `small.en` took 3.5-4 s and `base.en` 0.8-1.3 s. A clip
   found only by the loudness fallback with no words on the first pass is transcribed a second time
   without Whisper's VAD, which adds about one more recogniser pass (`asr_without_vad` in the timings).

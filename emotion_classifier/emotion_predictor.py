@@ -17,6 +17,7 @@ and checks that the predictions match, so a mismatch shows up there.
 """
 
 import copy
+import hashlib
 import json
 import math
 import re
@@ -45,6 +46,54 @@ class ModelNotAvailableError(RuntimeError):
     The message says how to fix it. Callers that can carry on without that model (like the
     dashboard) catch this and skip it.
     """
+
+
+class WeightsMismatchError(ModelNotAvailableError):
+    """A model's weights file is not the one its folder pins in weights.sha256, so the confusion
+    matrices saved next to it (the HMM's sensor models) were not measured on it."""
+
+
+# A model folder may pin its weights: one "<sha256>  <file name>" line per file, as `shasum -a 256`
+# writes it. GPT-2's weights are not in git (too large), so the pin is how a copy is checked.
+WEIGHTS_PIN_FILE = "weights.sha256"
+
+
+def _sha256(path, chunk=1 << 22):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(chunk), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_pinned_weights(model_dir):
+    """Check every file model_dir/weights.sha256 lists against its SHA-256 (about 0.3 s for GPT-2's
+    500 MB). Raises WeightsMismatchError naming both hashes; does nothing if the folder pins nothing.
+    Returns {file name: sha256} of the files checked."""
+    model_dir = Path(model_dir)
+    pin_path = model_dir / WEIGHTS_PIN_FILE
+    if not pin_path.exists():
+        return {}
+    checked = {}
+    for line in pin_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        expected, name = line.split(maxsplit=1)
+        name = name.lstrip("*").strip()
+        path = model_dir / name
+        if not path.exists():
+            raise ModelNotAvailableError(f"{path} is missing; {pin_path} pins it (SHA-256 {expected}).")
+        actual = _sha256(path)
+        if actual != expected.lower():
+            raise WeightsMismatchError(
+                f"{path} is not the pinned file: its SHA-256 is {actual}, but {pin_path} expects {expected}. "
+                f"The confusion matrices in {model_dir} were measured on the pinned weights, so this file "
+                f"(a different or regenerated copy) would give the HMM the wrong sensor model. Get the "
+                f"pinned file from the team (see README, 'GPT-2 weights'); after a deliberate retrain, "
+                f"re-measure the confusion matrices and update {WEIGHTS_PIN_FILE}."
+            )
+        checked[name] = actual
+    return checked
 
 
 def _read_config(model_dir):
@@ -599,7 +648,8 @@ def load_predictor(model_dir, device="cpu"):
     """Load any model saved by one of the notebooks. model_dir is its folder under saved_models/.
 
     Raises ModelNotAvailableError (with instructions) if the model hasn't been saved yet, its weights
-    are missing, or a library it needs isn't installed.
+    are missing, or a library it needs isn't installed; WeightsMismatchError (a subclass) if the folder
+    pins its weights in weights.sha256 and the file there is a different one.
     """
     config = _read_config(model_dir)
     model_type = config.get("model_type")
@@ -621,10 +671,15 @@ def load_predictor(model_dir, device="cpu"):
         "gpt2": ["model.safetensors", "pytorch_model.bin"],  # either format works with from_pretrained
     }[model_type]
     if not any((Path(model_dir) / f).exists() for f in weight_files):
+        if (Path(model_dir) / WEIGHTS_PIN_FILE).exists():  # pinned: only that exact file will do
+            fix = (f"These weights are pinned ({WEIGHTS_PIN_FILE}): get the file from the team (see README, "
+                   f"'GPT-2 weights') rather than re-running {notebook}, which gives different weights.")
+        else:
+            fix = f"Run {notebook} (including its 'Save model' section) to regenerate them."
         raise ModelNotAvailableError(
-            f"{model_type} weights not found in {model_dir} (expected {' or '.join(weight_files)}). "
-            f"Run {notebook} (including its 'Save model' section) to regenerate them."
+            f"{model_type} weights not found in {model_dir} (expected {' or '.join(weight_files)}). {fix}"
         )
+    verify_pinned_weights(model_dir)
 
     try:
         predictor = _PREDICTORS[model_type](model_dir, config, device)
