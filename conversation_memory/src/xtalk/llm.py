@@ -138,6 +138,55 @@ class TalkLLM:
         self._cache_put(key, text)
         return text
 
+    def stream(self, messages: list[dict], on_token, *, temperature: float = 0.7,
+               max_tokens: int = 1500) -> str:
+        """As `complete` for an explanation call, but hands the text to `on_token(piece)` as it
+        arrives, so a UI or voice can start before the answer is finished. A cached answer is
+        handed over in one piece. Same cache, ledger and budget as `complete`."""
+        messages = fix_frame_timestamps(messages)
+        key = self._cache_key(messages, temperature, max_tokens)
+        cached = self._cache_get(key)
+        if cached is not None:
+            self.calls.append(CallRecord(self.model_key, self.spec.api_id, "explanation", cache_hit=True))
+            on_token(cached)
+            return cached
+        spent = ledger_total(self.ledger)
+        if spent >= self.budget:
+            raise BudgetExceeded(f"spent ${spent:.2f} of the ${self.budget:.2f} budget; stopping")
+        from openai import BadRequestError
+
+        for _ in range(6):
+            kwargs = {"model": self.spec.api_id, "messages": messages, self._tokens_param: max_tokens,
+                      "stream": True, "stream_options": {"include_usage": True}}
+            if self._send_temperature:
+                kwargs["temperature"] = temperature
+            start, pieces, usage = time.perf_counter(), [], None
+            try:
+                for chunk in self.sdk.chat.completions.create(**kwargs):
+                    if getattr(chunk, "usage", None) is not None:
+                        usage = chunk
+                    for choice in chunk.choices or []:
+                        piece = getattr(choice.delta, "content", None)
+                        if piece:
+                            pieces.append(piece)
+                            on_token(piece)
+            except BadRequestError as err:
+                if pieces or not self._adapt(str(err)):
+                    raise
+                continue
+            text = "".join(pieces)
+            prompt, cached_tokens, completion, reasoning = _usage(usage) if usage else (0, 0, 0, 0)
+            record = CallRecord(self.model_key, self.spec.api_id, "explanation", prompt, cached_tokens,
+                                completion, reasoning, self.spec.cost(prompt, cached_tokens, completion),
+                                time.perf_counter() - start)
+            self.calls.append(record)
+            self._ledger_append(record)
+            if not text:
+                raise EmptyReply(f"{self.spec.api_id} streamed no text")
+            self._cache_put(key, text)
+            return text
+        raise RuntimeError(f"{self.spec.api_id}: gave up after repeated parameter refusals")
+
     # --- sending, with the parameter fallbacks -------------------------------------------------
 
     def _send(self, messages, temperature, max_tokens, kind) -> tuple[str, CallRecord]:

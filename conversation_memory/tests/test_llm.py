@@ -118,3 +118,20 @@ def test_x_cps_frame_timestamp_is_sent_as_seconds():
     assert sent[0]["content"] == "data\n**Timestamp**: 8.4s\nother 84s"
     light = fix_frame_timestamps([{"role": "user", "content": "- **Timestamp**: 70\n**Timestamp**: 7.0"}])
     assert light[0]["content"] == "- **Timestamp**: 7s\n**Timestamp**: 7.0"
+
+
+def chunk(text=None, usage=None):
+    delta = SimpleNamespace(content=text)
+    return SimpleNamespace(choices=[] if text is None else [SimpleNamespace(delta=delta)], usage=usage)
+
+
+def test_stream_hands_over_pieces_and_caches_the_whole(tmp_path):
+    usage = response(prompt=500, completion=20).usage
+    llm, sdk = client(tmp_path, [[chunk("The car "), chunk("slowed."), chunk(usage=usage)]])
+    pieces = []
+    assert llm.stream(MESSAGES, pieces.append) == "The car slowed."
+    assert pieces == ["The car ", "slowed."] and sdk.calls[0]["stream"] is True
+    assert llm.calls[-1].prompt_tokens == 500 and ledger_total(tmp_path / "ledger.jsonl") > 0
+    again = []
+    assert llm.stream(MESSAGES, again.append) == "The car slowed." and again == ["The car slowed."]
+    assert len(sdk.calls) == 1  # second time from the cache

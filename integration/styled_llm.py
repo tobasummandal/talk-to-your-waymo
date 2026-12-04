@@ -49,10 +49,12 @@ class StyledClient:
 
     DEFERRED = "(answer written by integration.answer)"
 
-    def __init__(self, inner, defer: bool = False):
+    def __init__(self, inner, defer: bool = False, reader=None):
         """`defer`: hold X-CPS's explanation call back (keep its messages in `deferred`) so that
-        integration.answer writes the answer from X-CPS's evidence with our own prompt."""
+        integration.answer writes the answer from X-CPS's evidence with our own prompt.
+        `reader`: another client for the reading calls (temperature 0), e.g. a faster model."""
         self.inner = inner
+        self.reader = reader
         self.defer = defer
         self.deferred: list | None = None
         self.directive: str | None = None
@@ -64,6 +66,9 @@ class StyledClient:
         self.directive, self.context, self.deferred = directive, context, None
 
     def complete(self, messages, *, model, temperature, max_tokens):
+        if temperature == 0.0 and self.reader is not None:
+            return self.reader.complete(messages, model=model, temperature=temperature,
+                                        max_tokens=max_tokens)
         if temperature != 0.0 and self.defer:  # integration.answer will write this one
             self.deferred = messages
             return self.DEFERRED
@@ -74,6 +79,17 @@ class StyledClient:
                 messages = [{"role": "system", "content": extra}, *messages]
         return self.inner.complete(messages, model=model, temperature=temperature,
                                    max_tokens=max_tokens)
+
+    def mark(self):
+        return self.inner.mark(), (self.reader.mark() if self.reader is not None else 0)
+
+    def since(self, mark) -> dict:
+        """Totals of both clients' calls after `mark()` (llm_latency_s adds up calls sent together)."""
+        totals = self.inner.since(mark[0])
+        if self.reader is not None:
+            for key, value in self.reader.since(mark[1]).items():
+                totals[key] = round(totals[key] + value, 6)
+        return totals
 
     def __getattr__(self, name):  # mark/since/calls and the rest of TalkLLM's helpers
         return getattr(self.inner, name)

@@ -63,15 +63,41 @@ def _default_models(fast: bool):
     return models
 
 
+# What the passenger hears at once, before anything is computed (INTEGRATION.md 6), by style.
+ACKNOWLEDGEMENTS = {
+    "anxious": "Checking that right now.",
+    "confused": "Good question, let me look.",
+    "curious": "Let me look at that.",
+}
+DEFAULT_ACKNOWLEDGEMENT = "One moment."
+SLOW_NOTICE = "This moment needs a fresh analysis, about 20 seconds."
+
+# Question types X-CPS answers without attribution (facts and behaviour)
+_NO_ATTRIBUTION = ("A", "B")
+
+
+def _no_op(*_args):
+    return None
+
+
 class Session:
     def __init__(self, scene: str, model: str = "sol", *, emotion=True, fast=False, llm=None,
-                 models=None, own_prompt=True, log=lambda _m: None):
+                 models=None, own_prompt=True, log=lambda _m: None, reading_model: str | None = None,
+                 snap_s: float = 0.0):
         """`own_prompt`: answer with integration/prompts (X-CPS's evidence, our wording, positions
-        in the car's frame); False keeps X-CPS's own templates plus one added system message."""
+        in the car's frame); False keeps X-CPS's own templates plus one added system message.
+
+        Live demo settings (benchmarks keep the defaults):
+        `reading_model`: model for the two reading calls, e.g. "gpt-4o" (faster than Sol).
+        `snap_s`: use precomputed scores up to this many seconds from the moment asked (0.3 for
+        scenes precomputed every 0.5 s); never for what-ifs, whose edited scene is scored fresh.
+        """
         self.models = models or _default_models(fast)
         self.scene = open_scene(scene, self.models, log=log)
         self.ctx = self.scene.ctx
-        self.llm = StyledClient(llm or _default_llm(model), defer=own_prompt)
+        reader = _default_llm(reading_model) if reading_model and llm is None else None
+        self.llm = StyledClient(llm or _default_llm(model), defer=own_prompt, reader=reader)
+        self.snap_frames = round(snap_s / self.ctx.dt_s)
         self.memory = ConversationMemory(self.ctx.scene_id, self.ctx.dt_s)
         self.estimator = None
         if emotion:
@@ -82,26 +108,55 @@ class Session:
 
     # --- the two ways a question arrives -----------------------------------------------------
 
-    def ask(self, text: str, at_s: float) -> dict:
+    # Both take two optional callbacks for a live UI or voice:
+    #   on_status(event: dict): {"stage": "heard", "message": ...} at once, then
+    #       {"stage": "understood", "agent", "seconds", "category", "slow", "message"} after reading;
+    #   on_token(piece: str): the answer as it is written (our own last stage only).
+
+    def ask(self, text: str, at_s: float, *, on_status=_no_op, on_token=None) -> dict:
         """A typed question asked at `at_s` seconds into the drive."""
         emotion = self.estimator.observe_text(text) if self.estimator else None
-        return self._answer(text, at_s, emotion)
+        return self._answer(text, at_s, emotion, on_status, on_token)
 
-    def ask_spoken(self, turn) -> dict:
+    def ask_spoken(self, turn, *, on_status=_no_op, on_token=None) -> dict:
         """A spoken question (speech.turn.SpeechTurn, times on the drive clock)."""
         emotion = self.estimator.observe_speech(turn) if self.estimator else None
         if emotion and emotion.get("needs_confirmation"):
             return {"text": turn.transcript, "asked_at_s": turn.t_onset, "status": "confirm",
                     "answer": f"Did you ask: \"{turn.transcript}\"?", "emotion": emotion}
-        return self._answer(turn.transcript, turn.t_onset, emotion)
+        return self._answer(turn.transcript, turn.t_onset, emotion, on_status, on_token)
+
+    # --- live-demo helpers ------------------------------------------------------------------------
+
+    def _set_snap(self, category: str | None) -> None:
+        if hasattr(self.models, "snap_frames"):
+            self.models.snap_frames = 0 if category == "E" else self.snap_frames
+            self.models.last_snap = None
+
+    def _needs_scoring(self, category: str | None, frame: int) -> bool:
+        """Whether this question will wait for attribution (about 24 s on a laptop)."""
+        if category in _NO_ATTRIBUTION:
+            return False
+        if category == "E" or not hasattr(self.models, "cached_frame"):
+            return category == "E"
+        return self.models.cached_frame(self.ctx, frame) is None
 
     # --- one turn -------------------------------------------------------------------------------
 
-    def _answer(self, text: str, at_s: float, emotion: dict | None) -> dict:
+    def _answer(self, text: str, at_s: float, emotion: dict | None, on_status=_no_op,
+                on_token=None) -> dict:
         ctx, memory = self.ctx, self.memory
         start, mark = time.perf_counter(), self.llm.mark()
+        style = (emotion or {}).get("style")
+        on_status({"stage": "heard", "message": ACKNOWLEDGEMENTS.get(style, DEFAULT_ACKNOWLEDGEMENT)})
         clock_frame = ctx.frame(at_s)
         asked, resolution = _read_memory(text, at_s, clock_frame, ctx, memory, self.llm)
+        category = asked.question.category
+        self._set_snap(category)
+        slow = self._needs_scoring(category, resolution.frame)
+        on_status({"stage": "understood", "agent": resolution.agent_id,
+                   "seconds": round(resolution.frame * ctx.dt_s, 2), "category": category,
+                   "slow": slow, "message": SLOW_NOTICE if slow else None})
         keep = set(memory.mentions) | ({resolution.agent_id} - {None})
         now = snap.take(ctx, clock_frame, keep)
         at_question = snap.take(ctx, resolution.frame, keep)
@@ -119,7 +174,21 @@ class Session:
             at = frame if frame is not None else resolution.frame
             messages = build_messages(text, at_s, round(at * ctx.dt_s, 2), agent, evidence_of(result),
                                       ctx, at, emotion["directive"] if emotion else None, context)
-            answer = self.llm.inner.complete(messages, model="", temperature=0.7, max_tokens=1500)
+            answer, sent = None, []
+            if on_token is not None and hasattr(self.llm.inner, "stream"):
+                def forward(piece):
+                    sent.append(piece)
+                    on_token(piece)
+                try:
+                    answer = self.llm.inner.stream(messages, forward, temperature=0.7, max_tokens=1500)
+                except Exception:  # noqa: BLE001 - e.g. a reasoning model streamed nothing
+                    if sent:  # the passenger already heard part of it: don't start over
+                        raise
+                    answer = None
+            if answer is None:
+                answer = self.llm.inner.complete(messages, model="", temperature=0.7, max_tokens=1500)
+                if on_token is not None:
+                    on_token(answer)
             self.llm.last_system_message = messages[0]["content"]
         turn = Turn(len(memory.turns), text, clock_frame, frame, agent, category, subcategory,
                     answer, status, ConversationMemory.cited(answer),
@@ -132,6 +201,8 @@ class Session:
             "about": {"agent": agent, "seconds": None if frame is None else round(frame * ctx.dt_s, 2),
                       "category": category, "subcategory": subcategory},
             "resolution": resolution.as_dict(), "update": update,
+            "snapped_from_s": None if not getattr(self.models, "last_snap", None)
+            else round(self.models.last_snap[1] * ctx.dt_s, 2),
             "emotion": None if emotion is None else {
                 k: emotion[k] for k in ("state", "confidence", "style", "directive", "reason")},
             "system_message": self.llm.last_system_message,

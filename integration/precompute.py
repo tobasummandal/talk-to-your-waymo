@@ -26,12 +26,12 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import integration.session  # noqa: F401  (puts the project folders on sys.path)
 
 
-def _work(scene: str, frames: list[int]) -> tuple[int, int, list[str]]:
-    # One thread per process: with PyTorch's default (one thread per core) in every worker, six
-    # workers ran ~48 threads on 8 cores and each got half a core.
+def _work(scene: str, frames: list[int], threads: int = 1) -> tuple[int, int, list[str]]:
+    # Threads per process: with PyTorch's default (one thread per core) in every worker, six
+    # workers ran ~48 threads on 8 cores and each got half a core. Use --workers 1 --threads N.
     import torch
 
-    torch.set_num_threads(1)
+    torch.set_num_threads(threads)
     from xtalk.evidence_cache import CachedModels
     from xtalk.runner import open_scene
 
@@ -72,6 +72,8 @@ def main(argv=None) -> int:
                         help="conversation files: score only the moments their turns ask at or about")
     parser.add_argument("--workers", type=int, default=1,
                         help="each worker holds the models (~1 GB); keep 1 on an 8 GB machine")
+    parser.add_argument("--threads", type=int, default=1,
+                        help="PyTorch threads per worker: same memory, faster (4 on a 4+ core laptop)")
     args = parser.parse_args(argv)
 
     from xtalk.evidence_cache import CachedModels
@@ -83,9 +85,9 @@ def main(argv=None) -> int:
         frames = _benchmark_frames(args.scene, args.frames_from, ctx.num_frames)
     chunks = [frames[i::args.workers] for i in range(args.workers)]
     start, hits, misses = time.time(), 0, 0
-    print(f"{args.scene}: {len(frames)} moments on {args.workers} processes")
+    print(f"{args.scene}: {len(frames)} moments on {args.workers} processes x {args.threads} threads")
     with ProcessPoolExecutor(args.workers) as pool:
-        for done in as_completed([pool.submit(_work, args.scene, c) for c in chunks if c]):
+        for done in as_completed([pool.submit(_work, args.scene, c, args.threads) for c in chunks if c]):
             h, m, errors = done.result()
             hits, misses = hits + h, misses + m
             for line in errors[:3]:

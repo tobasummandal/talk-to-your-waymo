@@ -101,3 +101,26 @@ def test_clean_evidence_drops_coordinates_and_frame_timestamps():
     raw = {"timestamp": 70.0, "agent_id": 2, "relative_position": [[28.8, -8.9], [28.4, -8.9]],
            "initial_position": {"x": 76.4, "y": -23.2}, "shap_value": 0.652197, "note": "kept"}
     assert clean_evidence(raw) == {"agent_id": 2, "shap_value": 0.652, "note": "kept"}
+
+
+def test_reading_calls_can_go_to_another_model():
+    class Counter:
+        def __init__(self):
+            self.n = 0
+
+        def complete(self, messages, **_):
+            self.n += 1
+            return "x"
+
+        def mark(self):
+            return self.n
+
+        def since(self, mark):
+            return {"llm_calls": self.n - mark, "cost_usd": 0.0}
+
+    answerer, reader = Counter(), Counter()
+    client = StyledClient(answerer, reader=reader)
+    mark = client.mark()
+    client.complete([], model="", temperature=0.0, max_tokens=5)
+    client.complete([], model="", temperature=0.7, max_tokens=5)
+    assert (reader.n, answerer.n) == (1, 1) and client.since(mark)["llm_calls"] == 2
