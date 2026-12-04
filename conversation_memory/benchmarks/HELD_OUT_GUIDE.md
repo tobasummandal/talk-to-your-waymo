@@ -7,7 +7,8 @@ someone who has **not** read `src/xtalk/memory/resolve.py`. Please don't open it
 ## What to write
 
 10-15 conversations, 3-6 turns each, in a new file `benchmarks/held_out.json` with the same layout
-as `conversations.json`. Ask the way a curious or nervous passenger would, including the shortcuts
+as `conversations.json`. The existing held-out set is `benchmarks/independent_test.json` (merged from
+`held_out_parts/`); add new conversations to a separate file. Ask the way a curious or nervous passenger would, including the shortcuts
 people use in a real conversation: "it", "that car", "then", "the other one", "and the one
 behind?", "a few seconds ago", "why?", "now". Vary the wording; don't copy the existing file.
 
@@ -37,8 +38,9 @@ Each turn:
 
 ## Scenes and road users
 
-Look at the drive first: `xcps viz animate --scene <scene>` (from `../external/xcps-shared`) or
-`xtalk chat --scene <scene> --offline`, whose answers list where every road user is.
+Look at the drive first: `xcps viz animate --scene <scene>` (study scenes only; run from
+`external/xcps-shared`) or `xtalk chat --scene <scene> --offline` (any scene), whose answers list
+where every road user is.
 
 | Scene | Length | Road users |
 |---|---|---|

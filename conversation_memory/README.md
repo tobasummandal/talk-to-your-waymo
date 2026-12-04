@@ -22,20 +22,25 @@ two places:
   `checkpoints/` from its own source folder. Its `outputs/` and `src/xcps.egg-info/` then land
   inside the submodule, both ignored by X-CPS's `.gitignore`, so the submodule stays clean.
 
-`xtalk` warns at start-up if the installed X-CPS is at a different commit (`xtalk.XCPS_COMMIT`);
-update that constant together with the pin.
+`xtalk run` warns if the installed X-CPS is at a different commit (`xtalk.XCPS_COMMIT`); update
+that constant together with the pin.
 
 ## Install
 
-From the repository root, after `git clone --recurse-submodules` (top-level README):
+On a new computer, follow the top-level `SETUP.md`:
+1. `git clone --recursive`;
+2. make a conda env or venv;
+3. run `python install.py`.
 
-```
-cd conversation_memory
-uv venv -p 3.11 && uv pip install -e .        # installs X-CPS from the submodule, then this
-uv pip install pytest && .venv/bin/pytest -m "not slow"
-```
+`install.py` installs the root `requirements.txt`, which installs X-CPS editable from
+`external/xcps-shared` and then this package (`-e conversation_memory`). It also unpacks the four
+built nuPlan drives from the Box data zip.
 
-Use uv: plain pip ignores `[tool.uv.sources]` and would look for `xcps` on PyPI.
+Tests: `python -m pip install pytest`, then `python -m pytest conversation_memory -m "not slow"`.
+
+Installing this folder on its own works with uv (`uv venv -p 3.11 && uv pip install -e .`), which
+reads `[tool.uv.sources]`. Plain pip works only when X-CPS is already installed from the submodule;
+otherwise it looks for `xcps` on PyPI.
 
 **macOS + iCloud Desktop.** iCloud's Desktop sync marks `.pth` files hidden, and Python 3.11.13+
 skips hidden `.pth` files, so editable installs stop importing (`No module named 'xcps'`). The
@@ -44,7 +49,8 @@ environment has a `sitecustomize.py` in its `site-packages` that adds both `src/
 and also stops iCloud from syncing gigabytes of `torch`.
 
 **API key.** Copy `.env.example` to `.env` and put in a key from a **separate OpenAI project with
-its own spending limit**. `.env` is git-ignored.
+its own spending limit**. `.env` is git-ignored. (`python install.py --openai-key sk-...` at the
+repository root writes it for you.)
 
 ## Commands
 
@@ -110,11 +116,14 @@ prompt can be designed against real examples:
 
 The current runs use X-CPS's own explanation prompt. A new prompt plugs in at
 `runner._read_memory` / `explain_question`: the context is ready, the prompt is not written here.
+(The app's own prompt is in `integration/`: `answer.py` and `prompts/`.)
 
 ## Layout
 
 ```
 src/xtalk/
+  cli.py               the `xtalk` command
+  config.py            paths, configs/models.yaml, the API key
   memory/state.py      turns, focus, mentions
   memory/resolve.py    which road user and moment a follow-up means (the rules are listed there)
   memory/snapshot.py   the scene at a moment, what changed, the drive's timeline
@@ -124,16 +133,23 @@ src/xtalk/
   llm.py               model override, parameter fallbacks, cache, spend ledger, budget stop
   evidence_cache.py    attribution scores cached on disk
   metrics.py, judge.py scoring
+  oracle.py            perfect-reading ablation (python -m xtalk.oracle)
   offline.py           rule-based stand-in model for dry runs and tests
-benchmarks/conversations.json, HELD_OUT_GUIDE.md
+benchmarks/conversations.json    development set (study scenes)
+benchmarks/long_drives.json      development set (nuPlan drives)
+benchmarks/independent_test.json held-out test set (merged from held_out_parts/, drafted with held_out_kit/)
+benchmarks/HELD_OUT_GUIDE.md, held_out_kit/, nuplan_camera/
 configs/models.yaml    models, prices, budget
 ```
 
 ## Caveats (read before quoting numbers)
 
-1. **The benchmark and the resolver rules were written together**, so the `memory` scores on it
-   are optimistic. Before reporting, have someone who has not read `resolve.py` write 10-15 more
-   conversations in the same format and report on those as the held-out set.
+1. **The benchmark and the resolver rules were written together**, so the `memory` scores on
+   `conversations.json` and `long_drives.json` are optimistic. Report the held-out set,
+   `benchmarks/independent_test.json`. It has 10 conversations and 53 turns, drafted by Gemini from
+   `held_out_kit/`, with every label checked by hand, and it was never used while building the
+   memory. Run it with
+   `xtalk run --name independent --conversations benchmarks/independent_test.json`.
 2. **Position words vs. X-CPS's geometry.** In default mode X-CPS computes sides from positions
    and headings. For `crossing_vehicle` this puts agent 2 front-*right*, while the scene assigns
    it to the *left* camera and the study's `queries.json` calls it "on the left" (in `red_light`
@@ -152,16 +168,21 @@ configs/models.yaml    models, prices, budget
 nuPlan training scenes. Everything else (`xtalk run`, `chat`, the benchmark) finds them by name.
 
 ```
-xtalk nuplan scan ~/nuplan/dataset/nuplan-v1.1/splits/mini     # straight stretches with slow-downs/stops, best first
-xtalk nuplan convert <log.db> --start 300 --duration 120 --name nu_01 --run-models
+xtalk nuplan scan <nuplan-v1.1_mini>/data/cache/mini     # straight stretches with slow-downs/stops, best first
+xtalk nuplan convert <mini>/2021.06.09.17.23.18_veh-38_02526_03027.db --start 242 --duration 120 --name nu_01 --run-models
 xtalk chat --scene nu_01 --offline
 ```
 
 The scan keeps stretches whose heading changes by less than 25 degrees, since the planner was trained
 on 10 short scenes and is unreliable through turns. Conversion rules (frame rate, velocities, which
 road users are kept, camera groups) are listed at the top of `nuplan.py` and in each scene's
-`provenance.corrections`. Traffic-light state is left out for now (it needs nuPlan's map to know
-which light governs the ego), so ask light questions on the study scenes.
+`provenance.corrections`.
+
+**Traffic lights.** `convert` leaves the traffic-light state out: `traffic_light_command` is null,
+because knowing which light governs the ego needs nuPlan's map. So within `xtalk` (`run`, `chat`,
+the benchmark), ask light questions on the study scenes. The app's integration layer recovers the
+recorded lights with the HD map (`integration/traffic_lights.py`, cached in
+`outputs/<drive>/traffic_lights.json`).
 
 **The four drives used** (`benchmarks/long_drives.json`: 4 conversations, 40 turns). nuPlan-mini
 (64 logs, 14.4 GB unzipped) was scanned straight from its zip one log at a time, and only these four
@@ -174,8 +195,12 @@ logs were unzipped (1.1 GB). All are Las Vegas, 120 s each:
 | `nu_03` | `2021.06.09.11.54.15_veh-12_04366_04810` | 2 | 357 | 5.4 m/s |
 | `nu_04` | `2021.06.09.12.39.51_veh-26_05620_06003` | 242 | 463 | 7.6 m/s |
 
-`scenes/` and `outputs/` are git-ignored; rebuild them with the `convert ... --run-models` line above
-(about 20 minutes per drive).
+`scenes/` and `outputs/` are git-ignored. `python install.py` (top-level `SETUP.md`) unpacks the four
+built drives, with their model outputs and traffic lights, from the Box data zip. To rebuild them
+from nuPlan-mini's logs instead, run these from the repository root:
+1. `python -m integration.setup_drives --nuplan <folder of .db files>` (the `convert ... --run-models`
+   step for all four; a few minutes per drive);
+2. `python -m integration.traffic_lights --maps <nuplan-maps-v1.0>` for the lights.
 
 **What is different on real drives.**
 

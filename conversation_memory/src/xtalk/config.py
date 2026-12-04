@@ -56,7 +56,7 @@ def budget_usd() -> float:
 
 
 def api_key() -> str | None:
-    """`OPENAI_API_KEY` from the environment, else from xcps-talk/.env."""
+    """`OPENAI_API_KEY` from the environment, else from conversation_memory/.env."""
     from dotenv import load_dotenv
 
     load_dotenv(ROOT / ".env", override=False)

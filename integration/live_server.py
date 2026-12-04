@@ -2,9 +2,9 @@
 
 Everything `emotion_server.py` serves (the page, the emotion routes), plus:
 
-- **the drives**: conversation_memory's nuPlan drives (nu_01 ... nu_04, built by setup_drives.py),
-  read through X-CPS and sent to the page in its drive shape with the events found in them
-  (drives.py). The page plays one drive at a time; the drive picker reloads it with another.
+- **the drives**: conversation_memory's nuPlan drives (nu_01 ... nu_04, from the data zip of
+  SETUP.md or built by setup_drives.py), read through X-CPS and sent to the page in its drive shape
+  with the events found in them and their recorded traffic lights (drives.py, traffic_lights.py). The page plays one drive at a time; the drive picker reloads it with another.
 - **the answers**: every question goes to `integration.session.Session` (conversation memory +
   X-CPS's reading, grounding, attribution and evidence + our own last stage), with the emotion the
   page already estimated. One Session per page session and drive, so memory runs across the ride.

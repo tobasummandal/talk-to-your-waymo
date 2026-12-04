@@ -8,7 +8,7 @@
     xtalk models                                     # model ids the key can use
     xtalk chat --scene red_light --model sol         # talk to it; "@7.5 question" sets the clock
     xtalk nuplan scan ~/nuplan/dataset/nuplan-v1.1/splits/mini
-    xtalk nuplan convert <log.db> --start 300 --duration 120 --name nu_01 --run-models
+    xtalk nuplan convert <log.db> --start 242 --duration 120 --name nu_01 --run-models
 """
 
 from __future__ import annotations
@@ -162,7 +162,7 @@ def cmd_models(args) -> int:
 
     key = config.api_key()
     if key is None:
-        print("OPENAI_API_KEY is not set (xcps-talk/.env)", file=sys.stderr)
+        print("OPENAI_API_KEY is not set (conversation_memory/.env)", file=sys.stderr)
         return 2
     ids = sorted(m.id for m in OpenAI(api_key=key).models.list())
     for model_id in ids:

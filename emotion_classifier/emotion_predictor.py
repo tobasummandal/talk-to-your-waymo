@@ -672,7 +672,8 @@ def load_predictor(model_dir, device="cpu"):
     }[model_type]
     if not any((Path(model_dir) / f).exists() for f in weight_files):
         if (Path(model_dir) / WEIGHTS_PIN_FILE).exists():  # pinned: only that exact file will do
-            fix = (f"These weights are pinned ({WEIGHTS_PIN_FILE}): get the file from the team (see README, "
+            fix = (f"These weights are pinned ({WEIGHTS_PIN_FILE}): get the file from the team (the Box data bundle "
+                   f"ttyw-data.zip; run `python install.py` at the repo root, see SETUP.md and the README, "
                    f"'GPT-2 weights') rather than re-running {notebook}, which gives different weights.")
         else:
             fix = f"Run {notebook} (including its 'Save model' section) to regenerate them."

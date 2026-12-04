@@ -110,7 +110,7 @@ class TalkLLM:
             key = config.api_key()
             if key is None:
                 raise RuntimeError(
-                    "OPENAI_API_KEY is not set: put it in xcps-talk/.env (see .env.example), or "
+                    "OPENAI_API_KEY is not set: put it in conversation_memory/.env (see .env.example), or "
                     "run with --offline"
                 )
             self.sdk = OpenAI(api_key=key, max_retries=5)

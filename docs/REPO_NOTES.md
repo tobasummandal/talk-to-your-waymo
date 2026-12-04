@@ -240,16 +240,20 @@ Nothing is streamed: `OpenAIClient.complete` returns the full text [confirmed fr
   `xcps.explain.query.grounding.ground`; `xcps.explain.query.spatial.agent_features`;
   `xcps.inference.run.run_planner`, `run_predictor`, `run_detector`.
 
-**How this repo imports it without modifying the submodule** [inferred]: an editable install
-(`uv pip install -e external/xcps-shared`) works but writes `src/xcps.egg-info/` and, at run
-time, `outputs/` inside the submodule (both git-ignored by its `.gitignore`, so `git status`
-stays clean, but files still land there). The cleaner option is to put
-`external/xcps-shared/src` on `PYTHONPATH` (or a `.pth` file in our venv) and point
-`XCPS_SHARE_ROOT` at a **share overlay** directory in our repo (e.g. `build/xcps-share/`) holding
-symlinks to the submodule's `data/`, `checkpoints/`, `configs/`, `prompts/`, `results/` plus our own
-writable `outputs/`. `src/xcps/paths.py` `share_root` accepts any folder via the variable, so every
-output then lands in our tree. Install X-CPS's dependencies from
-`external/xcps-shared/requirements/core.txt` into our own venv.
+**How this repo imports it without modifying the submodule** (as built):
+- **The install.** `python install.py` (SETUP.md) installs the root `requirements.txt` into the
+  project's conda env or venv. That file installs X-CPS editable (`-e external/xcps-shared`, with
+  its dependencies) and `-e conversation_memory`.
+- **What lands in the submodule.** The editable install writes `src/xcps.egg-info/`, and
+  study-scene runs write `outputs/<scene>/`. The submodule's `.gitignore` ignores both, so its
+  `git status` stays clean; the tracked files are never touched.
+- **The nuPlan drives** write their outputs to `conversation_memory/outputs/<drive>/`
+  (`xtalk.runner.scene_dirs`).
+- **The unused alternative.** It keeps every output out of the submodule: put
+  `external/xcps-shared/src` on `PYTHONPATH`, and point `XCPS_SHARE_ROOT` at a **share overlay** in
+  our repo (e.g. `build/xcps-share/`). The overlay holds symlinks to the submodule's `data/`,
+  `checkpoints/`, `configs/`, `prompts/`, `results/`, plus our own writable `outputs/`
+  (`src/xcps/paths.py` `share_root` accepts any folder). It is not used.
 
 Tests: `tests/` runs offline on CPU without an API key (`README.md` §1) [inferred, not run].
 

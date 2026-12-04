@@ -12,8 +12,9 @@ per scene. Paste everything between the lines, then fill the three `<<...>>` slo
    questions your friends ask out loud after watching the scene video. DriveLM and nuScenes-QA
    questions are mostly templated, so they add little voice.
 
-Then save the reply as `benchmarks/held_out.json` (merge scenes into one `conversations` list) and run
-`python benchmarks/held_out_kit/check.py benchmarks/held_out.json`.
+Then save the reply as `benchmarks/held_out_parts/<scene>.json`, merge the scenes into one
+`conversations` list in `benchmarks/independent_test.json`, and run
+`python benchmarks/held_out_kit/check.py benchmarks/independent_test.json`.
 
 ---
 

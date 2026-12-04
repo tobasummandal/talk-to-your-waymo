@@ -5,9 +5,9 @@ seen before, against ~1 s when cached. The cache (`conversation_memory/cache/att
 by the planner's input, so whatever is computed here is reused by `Session`, `xtalk run` and
 `xtalk chat`.
 
-    ../xcps-shared/.venv/bin/python -m integration.precompute --scene red_light            # every frame
-    ../xcps-shared/.venv/bin/python -m integration.precompute --scene nu_01 --step 5       # every 0.5 s
-    ../xcps-shared/.venv/bin/python -m integration.precompute --scene nu_01 \
+    python -m integration.precompute --scene red_light            # every frame
+    python -m integration.precompute --scene nu_01 --step 5       # every 0.5 s
+    python -m integration.precompute --scene nu_01 \
         --frames-from conversation_memory/benchmarks/long_drives.json      # only what a benchmark asks about
 
 Runs on several processes; frames already cached are skipped.

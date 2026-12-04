@@ -1,9 +1,11 @@
 """Build the four nuPlan drives that mock D plays (conversation_memory's nu_01 ... nu_04).
 
-The drives are git-ignored (`conversation_memory/scenes/`, `conversation_memory/outputs/`), so each
-machine builds them once from nuPlan-mini's log databases: convert the stretch to an X-CPS scene
-(`xtalk.nuplan.convert`, the same call as `xtalk nuplan convert`) and run X-CPS's predictor and
-planner over it (about 20 minutes per drive on a laptop CPU). Drives already built are skipped.
+The drives are git-ignored (`conversation_memory/scenes/`, `conversation_memory/outputs/`). A new
+computer gets them built, in the data zip (SETUP.md, `install.py`). This script builds them from
+nuPlan-mini's log databases instead (and `make_bundles.py` packs them for that zip): it converts
+the stretch to an X-CPS scene (`xtalk.nuplan.convert`, the same call as `xtalk nuplan convert`),
+then runs X-CPS's predictor and planner over it (1-2 minutes per drive on a laptop CPU with half
+its cores, `--threads`). Drives already built are skipped.
 
     python -m integration.setup_drives --nuplan ~/Downloads/nuplan-v1.1_mini/data/cache/mini
     python -m integration.setup_drives --only nu_01
@@ -77,7 +79,7 @@ def build(name: str, folder: Path, log=print) -> None:
             f"{len(scene['agents'])} road users, {time.time() - t:.0f} s)")
     scene_dir, outputs_dir = scene_dirs(name)
     t = time.time()
-    log(f"{name}: running X-CPS's predictor and planner (about 20 minutes) ...")
+    log(f"{name}: running X-CPS's predictor and planner (a few minutes) ...")
     ensure_model_outputs(scene_dir, outputs_dir, log)
     log(f"{name}: ready ({time.time() - t:.0f} s)")
 

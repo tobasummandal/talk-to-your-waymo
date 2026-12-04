@@ -3,17 +3,22 @@
 `../mock-d-dashboard.html` holds no data of its own. It loads plain scripts from this folder with
 `<script src>`, which works from `file://` without a server. Keep this folder next to the page.
 
-The page works from `file://`, with its emotion from an offline stand-in (labelled as such). Served by
-`integration/emotion_server.py` (`python -m integration.emotion_server`, then http://127.0.0.1:8765/),
-its emotion estimate is the team's real one: see `integration/README.md`, "The emotion server".
+The page runs in three ways:
+
+| How it is opened | What it shows |
+|---|---|
+| from `file://` | the scripted drive (`../README.md`, "The scripted drive"), with its emotion from an offline stand-in (labelled as such) |
+| served by `integration/emotion_server.py` (`python -m integration.emotion_server`, then http://127.0.0.1:8765/) | the scripted drive, with the team's real emotion estimate; see `integration/README.md`, "The emotion server" |
+| served by `python start.py` | everything real; see "Live mode" below |
 
 | File | What it holds | Real or fake |
 |---|---|---|
 | `drive.js` | `window.MOCKD_DATA.drive`: the six-scene drive (tracks, light commands, detector scores, planner output) | real X-CPS study scenes, except `synthetic_cut_in` |
 | `fake-backend.js` | `window.MOCKD_DATA.fake`: everything scripted or invented for the demo | fake |
+| `live-backend.js` | in live mode only (below): replaces every key of `fake` with values from the live drive and backend | real |
 | `maps/index.js` | the list of map files to load (`MAP_FILES`) | - |
 | `maps/carla_town06.js` | CARLA Town06 lanes, shoulders, lane lines, curbs and junction outlines around the drive | real map (MIT, CVC/UAB), generated |
-| `maps/nuplan_las_vegas.js` | nuPlan's HD map of the Las Vegas Strip, cropped to the four nuPlan drives (git-ignored; built by `integration/setup_map.py`) | real map (nuPlan dataset terms, non-commercial), generated |
+| `maps/nuplan_las_vegas.js` | nuPlan's HD map of the Las Vegas Strip, cropped to the four nuPlan drives (git-ignored; in the data zip of SETUP.md, or built by `integration/setup_map.py`) | real map (nuPlan dataset terms, non-commercial), generated |
 | `tools/xodr_to_map.py` | OpenDRIVE (`.xodr`, e.g. any CARLA town) to a map file | tool |
 | `tools/gpkg_to_map.py` | GeoPackage (`.gpkg`, e.g. nuPlan's `map.gpkg`) to a map file | tool |
 | `tools/mapkit.py` | shared by the two converters: crop, simplify, fit report, write and list the file | tool |
@@ -214,4 +219,5 @@ the style directives and the answer prompt templates from `integration/prompts/`
   values, keeping its signature. For example, `attribution` could read precomputed evidence from
   `integration/precompute.py`.
 - **The real backend, all at once:** Settings → Backend → Live sends each question to an HTTP
-  endpoint and uses its `Session.ask`-shaped reply instead of `script`. That server is not built yet.
+  endpoint and uses its `Session.ask`-shaped reply instead of `script`. That server is
+  `integration/live_server.py` (`python start.py`; see "Live mode" above).

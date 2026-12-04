@@ -1,6 +1,6 @@
 """The parts working together, offline (no API key): emotion -> memory -> X-CPS -> styled prompt.
 
-    ../xcps-shared/.venv/bin/python -m pytest integration
+    python -m pytest integration
 """
 
 import pytest

@@ -23,7 +23,7 @@ About the code:
 - the four nuPlan drives, already built, with X-CPS's planner and predictor outputs and their
   traffic lights;
 - the Las Vegas road map;
-- the GPT-2 emotion classifier's weights (475 MB of the 520).
+- the GPT-2 emotion classifier's weights (about 500 MB of the 520).
 
 You do **not** need the nuPlan logs or maps. The nuPlan data is non-commercial: keep the Box folder
 shared with the team only.

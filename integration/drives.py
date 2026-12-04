@@ -14,8 +14,8 @@ the recorded tracks, the planner's 0.5 s plan per frame, the detector scores whe
 - `suggestions`: questions a passenger might ask around each event, for the page's suggestion
   buttons; they are sent to the live backend like any typed question (no scripted answers).
 
-The result is cached next to the model outputs (`mockd_drive.json`), rebuilt when the scene or the
-planner output changes.
+The result is cached next to the model outputs (`mockd_drive.json`, a couple of seconds to make),
+rebuilt when the scene, the planner output, the map file or the traffic lights change.
 
     python -m integration.drives nu_01          # prints the events found
 """

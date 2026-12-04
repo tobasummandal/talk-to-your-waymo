@@ -4,7 +4,7 @@ A second page, http://127.0.0.1:8000/hmm, runs a long conversation through one c
 HMM in hmm.py, and plots what the HMM believes about the passenger's emotion after every question.
 Questions can also be spoken there (record in the page or upload an audio file): the speech front end
 in speech/ transcribes them and adds the voice's arousal as a second HMM channel. The speech models
-load in the background when the dashboard starts (the first run downloads them, about 2 GB); pass
+load in the background when the dashboard starts (the first run downloads them, about 1.1 GB); pass
 --no-speech to skip them.
 
 Run it with the cpai environment (from the project folder or from inside dashboard/):

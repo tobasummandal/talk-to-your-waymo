@@ -10,7 +10,12 @@ them by hand.
 | `PROMPT.md` | the prompt to give Claude or Gemini, one scene per chat |
 | `check.py` | checks the result and prints each turn next to the facts at its moment, for review |
 | `make_kit.py` | rebuilds `scene_facts/` and `study_questions.json` |
+| `ready/<scene>.txt` | `PROMPT.md` with its slots filled, per scene: what the independent test set was drafted from |
 
-Steps: fill `PROMPT.md`'s slots per scene, save the replies as `../held_out.json`, run
-`python benchmarks/held_out_kit/check.py benchmarks/held_out.json`, fix labels by eye, then
-`xtalk run --name held_out --conversations benchmarks/held_out.json`.
+Steps (done once; the result is `../independent_test.json`):
+1. Fill `PROMPT.md`'s slots per scene (done: `ready/`).
+2. Save each reply as `../held_out_parts/<scene>.json`.
+3. Merge them into one `conversations` list, `../independent_test.json`.
+4. Run `python benchmarks/held_out_kit/check.py benchmarks/independent_test.json` and fix the
+   labels by eye.
+5. Run `xtalk run --name independent --conversations benchmarks/independent_test.json`.

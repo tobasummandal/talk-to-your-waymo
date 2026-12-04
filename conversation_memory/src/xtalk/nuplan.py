@@ -24,8 +24,9 @@ Conversion rules (each is also written into the scene's `provenance.corrections`
   degrees of the heading, then left, rear, right);
 - traffic light: `traffic_light_command` is null. nuPlan records light states per lane connector,
   and telling which connector governs the ego needs the map; X-CPS's detector needs the camera
-  images, which this conversion does not use. Light questions are therefore left to the study
-  scenes for now.
+  images, which this conversion does not use. So within xtalk, light questions are left to the
+  study scenes; the app's integration layer recovers the lights with the map
+  (integration/traffic_lights.py).
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Talk to the whole system in a terminal: emotion estimate, memory and X-CPS together.
 
-    ../xcps-shared/.venv/bin/python -m integration.demo --scene red_light --model sol
+    python -m integration.demo --scene red_light --model sol
     > @7.2 Why did the car keep its speed?        ask at 7.2 s into the drive
     > Is the car behind us going to hit us??     ask 1 s after the previous question
     > /override anxious                          pin the passenger's state (/override off clears)

@@ -5,7 +5,7 @@ __pycache__/
 .venv*/
 .pytest_cache/
 
-# X-CPS share overlay and run outputs (see docs/REPO_NOTES.md §5)
+# Run outputs, and the X-CPS share overlay if one is ever made (docs/REPO_NOTES.md §5)
 build/
 outputs/
 
@@ -25,7 +25,8 @@ ttyw-data*.zip
 .claude/settings.local.json
 .DS_Store
 
-# Fine-tuned GPT-2 weights (~480 MB, over GitHub's 100 MB limit); regenerate with emotion_classifier/fine_tune_gpt.ipynb
+# Fine-tuned GPT-2 weights (~500 MB, over GitHub's 100 MB limit); pinned in weights.sha256 and
+# distributed in the Box data bundle ttyw-data.zip (install.py, SETUP.md)
 emotion_classifier/saved_models/gpt2/model.safetensors
 
 # Team voice recordings (speech/record_kit.py) and anything derived from them: keep them on the

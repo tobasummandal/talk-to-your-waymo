@@ -818,7 +818,7 @@
     const where = speechReady ? `${s.asr_model} + ${s.arousal_backend} voice model (${s.mode === "baseline" ? "voice compared with this rider's first questions" : "raw arousal score, fixed cutoffs"})` : "";
     els.speechState.textContent = {
       ready: `Speech ready: ${where}.`,
-      loading: "Loading the speech models (the first run downloads about 2 GB)…",
+      loading: "Loading the speech models (the first run downloads about 1.1 GB)…",
       error: `Speech input unavailable: ${s.error}`,
       off: "Speech input is off (dashboard started with --no-speech).",
     }[s.state] || s.state;

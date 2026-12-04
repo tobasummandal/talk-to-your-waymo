@@ -11,7 +11,7 @@ Three models of increasing size are trained on the same data and compared:
 |---|---|---|---|
 | Bag of words (TF-IDF + 2-layer MLP) | [bag_of_words.ipynb](bag_of_words.ipynb) | 73.8% | ~0.6 MB |
 | Transformer encoder trained from scratch | [transformer_encoder.ipynb](transformer_encoder.ipynb) | 85.5% | ~17 MB |
-| Fine-tuned GPT-2 (124M) | [fine_tune_gpt.ipynb](fine_tune_gpt.ipynb) | 90.8% | ~480 MB |
+| Fine-tuned GPT-2 (124M) | [fine_tune_gpt.ipynb](fine_tune_gpt.ipynb) | 90.8% | ~500 MB |
 
 Accuracy is on the same held-out 400 questions for all three models (see [Data](#data)).
 
@@ -42,7 +42,8 @@ emotion_classifier/
     transformer_encoder/            model.pt, vocab.json, predictor_config.json
     gpt2/                           Hugging Face config + tokenizer, predictor_config.json,
                                     weights.sha256 (the pinned weights' hash; the weights
-                                    themselves are gitignored, see Notes)
+                                    themselves are gitignored and come in the Box data
+                                    bundle, installed by the root install.py; see Notes)
     */confusion_matrix.json         every model: test-set confusion matrix (HMM sensor model)
   dashboard/
     dashboard.py                    local web server for both dashboard pages
@@ -118,7 +119,10 @@ is 0.79–1.00, but some anxious and calm questions land there too). Each notebo
 
 ## Setup
 
-Python 3 with:
+For the whole system (this folder included), follow the root [SETUP.md](../SETUP.md): Python
+3.11-3.13, a conda env or venv, then `python install.py`. That covers the dashboard, the HMM and the
+speech path, and puts the GPT-2 weights in place. To train with the notebooks, also install this
+folder's requirements:
 
 ```
 pip install torch pandas scikit-learn nltk joblib transformers evaluate tqdm jupyter shap
@@ -285,10 +289,13 @@ python dashboard/dashboard.py --asr-model base.en --arousal-backend odyssey --ra
 ```
 
 It loads whichever models exist under `saved_models/` (run each notebook's Save model section
-first). A model that can't be loaded, such as GPT-2 on a fresh clone without its weights (or with weights that
+first). A model that can't be loaded, such as GPT-2 before `python install.py` has put its weights in place (or with weights that
 do not match `weights.sha256`), is
 skipped with a message in the terminal and a note on the page; the dashboard only refuses to start
-if no model loads at all. `load_predictor` raises `ModelNotAvailableError` with the fix in its
+if no model loads at all. The ride dashboard (mock D, `mocks/mock-d-dashboard.html`) uses the same
+classifier, HMM and voice channel through `integration/emotion_server.py` (GPT-2 for the words by
+default, port 8765), which `integration/live_server.py` (the root `start.py`) extends; this page is
+the stand-alone tool for comparing the models. `load_predictor` raises `ModelNotAvailableError` with the fix in its
 message in the same situations. The dashboard uses only Python's built-in HTTP server, listens only on `127.0.0.1`, and can be started from
 either this folder or `dashboard/`. Stop it with Ctrl+C.
 
@@ -313,7 +320,8 @@ arousal and returns the HMM's updated belief through `POST /api/speech/step`. Th
 it heard, both channels, the chosen answer style and the reason; the chart gains a **Voice** row
 (▁ low, ▄ mid, █ high arousal), and the parameters list the voice channel's sensor model. Typed and
 spoken questions can be mixed in one conversation. The speech models load in the background when the
-dashboard starts (the first run downloads about 2 GB into the Hugging Face cache); until then, or
+dashboard starts (the first run downloads about 1.1 GB into the Hugging Face cache: recogniser
+~0.5 GB, voice-arousal model ~0.6 GB; the odyssey backend is larger); until then, or
 without `requirements-speech.txt`, the page says why speech is unavailable and typed questions work as
 before. Audio goes only to the local server, is processed in memory and is not saved.
 
@@ -325,10 +333,11 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
 ## Notes and limitations
 
 - **GPT-2 weights are not in git, and they are pinned.** `saved_models/gpt2/model.safetensors` is
-  about 500 MB, over GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The
-  other files in `saved_models/gpt2/` are committed. The weights are one specific file from the team
-  (Kate's fine-tuning run): get it from her (or a teammate who has it) and copy it to
-  `saved_models/gpt2/model.safetensors`. There is no download step. `saved_models/gpt2/weights.sha256`
+  about 500 MB (475 MiB), over GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The
+  other files in `saved_models/gpt2/` are committed. The weights are one specific file (Kate's
+  fine-tuning run). It is in the team's Box data bundle `ttyw-data.zip`: `python install.py` at the
+  repo root puts it at `saved_models/gpt2/model.safetensors` and checks it (see [SETUP.md](../SETUP.md)).
+  A copy from a teammate also works. `saved_models/gpt2/weights.sha256`
   records its SHA-256, and `load_predictor` checks the file against it before loading
   (`WeightsMismatchError`, which names both hashes, otherwise). The pin matters because both GPT-2
   confusion matrices (the HMM's sensor models) were measured with exactly these weights: Kate's file
@@ -336,7 +345,8 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
   `confusion_matrix_asr.json` was measured with it. Re-running `fine_tune_gpt.ipynb` gives
   different weights; if you replace them on purpose, re-measure both matrices
   (`tools/asr_roundtrip.py --write-asr-matrix` for the transcript one) and update `weights.sha256`.
-  Check a copy by hand with `shasum -a 256 saved_models/gpt2/model.safetensors`.
+  Check a copy by hand with `shasum -a 256 saved_models/gpt2/model.safetensors` (Windows:
+  `certutil -hashfile saved_models\gpt2\model.safetensors SHA256`).
 - The classifier sees only the text of a question. Tone of voice enters only on the speech path,
   as a separate HMM channel (vocal arousal; see [Speech input](#speech-input)); what the car is doing
   is not an input. Earlier questions reach the estimate only through the HMM, and only as their labels.
@@ -383,7 +393,7 @@ python -m speech.cli q.wav --no-audio                       # transcript only, n
 
 Each question prints what was heard, both channels, the belief, the style, the reason and the
 latency of each stage (`--json` appends the full record). Models download on first use into the
-Hugging Face cache (`HF_HOME`); about 2 GB in all. `--raw` switches the voice channel to fixed raw
+Hugging Face cache (`HF_HOME`); about 1.1 GB with the default models (more with `--arousal-backend odyssey`). `--raw` switches the voice channel to fixed raw
 cutoffs instead of the rider's own baseline. Example (default mode): three questions in macOS TTS voices.
 The first is calm-worded, but the arousal model scores the voice as tense:
 
@@ -680,7 +690,7 @@ speech found even at a lower VAD threshold; now found by loudness, SNR above 30 
 abstains is mostly short or breathy fear: under 0.8 s of speech, or noisy.
 
 **Optional: measuring on the team's own microphone.** If anyone does record (with consent, on the demo's
-microphone), `python -m speech.record_kit` records acted questions with a manifest and
+microphone), `python -m speech.record_kit --speaker <name> --speaker-index <n>` records acted questions with a manifest and
 `python -m speech.build_arousal_sensor recordings/*/manifest.jsonl [--dry-run] [--refit-cutoffs]`
 measures all four rows from them for the configured backend. `recordings/` is gitignored.
 
@@ -729,7 +739,8 @@ Covers the HMM (exact reproduction of the original single-channel numbers, fusio
 channels), the `emotion_predictor.py` additions, the voice channel in both modes with a fake arousal
 model (baseline mode as the default, the first-question weakness, the loudness fallback), the estimator,
 the style policy, the open-corpora measurement on synthetic scores, the recording kit and sensor
-builder, the CLI and dashboard mode flags, and the dashboard routes. They need no speech models, no
+builder, the GPT-2 weight check (`weights.sha256`) and the recogniser's fall-back to the CPU, the ASR
+round-trip and retraining tools, the CLI and dashboard mode flags, and the dashboard routes. They need no speech models, no
 downloads and no microphone.
 
 ### Limitations of the speech path

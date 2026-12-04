@@ -7,9 +7,9 @@ language model, so the only difference is how the conversation is carried:
 - `transcript`: the naive fix. The earlier questions and answers are pasted in front of the
   question text, and X-CPS reads the whole thing as the question.
 - `memory`: this project. `memory.resolve` fills in the road user and moment a follow-up leaves
-  out, an elliptical turn ("And agent 8?") keeps the previous question type, the answer leads
-  with what changed in the scene since the last turn, and `memory.context.prompt_context`
-  records the hand-off a prompt can build on.
+  out, an elliptical turn ("And agent 8?") keeps the previous question type, what changed in the
+  scene since the last turn is recorded as `update` (shown before the answer in `xtalk chat`), and
+  `memory.context.prompt_context` records the hand-off a prompt can build on.
 
 Every turn writes one JSON line with what was asked, what X-CPS actually answered about (its
 grounding and classification), the answer, the gold labels, and timing, tokens and cost.

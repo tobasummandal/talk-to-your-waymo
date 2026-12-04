@@ -5,11 +5,10 @@ X-CPS's own answer prompt. This adds `memory+prompt`: memory, the emotion-adapte
 last stage (integration/answer.py), through `Session`. Its rows go into the same run folder, so
 `xtalk report` and `xtalk judge` put it next to the other three.
 
-    cd conversation_memory
-    X=../../xcps-shared/.venv/bin
-    $X/xtalk run --name main                                         # none, transcript, memory
-    (cd .. && $X/python -m integration.evaluate --name main)         # memory+prompt
-    $X/xtalk report runs/main && $X/xtalk judge runs/main
+    cd conversation_memory                                           # in the project environment
+    xtalk run --name main                                            # none, transcript, memory
+    (cd .. && python -m integration.evaluate --name main)            # memory+prompt
+    xtalk report runs/main && xtalk judge runs/main
 
 `--no-emotion` keeps one neutral style, to separate the prompt's effect from the style's.
 """

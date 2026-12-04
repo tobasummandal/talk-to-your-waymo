@@ -1,7 +1,7 @@
 """Builds the held-out kit: one fact sheet per scene (what is where, each second) and the real
 questions from the X-CPS user study, for an LLM or a person writing held-out conversations.
 
-    ../../xcps-shared/.venv/bin/python benchmarks/held_out_kit/make_kit.py   (from conversation_memory)
+    python benchmarks/held_out_kit/make_kit.py   (from conversation_memory, in the project environment)
 
 Light: reads each scene's existing model outputs one scene at a time; no attribution.
 """

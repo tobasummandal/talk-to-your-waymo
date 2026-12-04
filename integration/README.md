@@ -37,22 +37,27 @@ question: typed text, or Justin's SpeechTurn (asked at t_onset, when the passeng
 | `make_bundles.py` | makes `ttyw-data.zip`, SETUP.md's one Box file: the data the system needs that git does not hold |
 | `local_llm.py` | a free local answer model (Hugging Face, default Qwen2.5-1.5B-Instruct) for when there is no OpenAI key |
 
-Run from the repository root with the environment that has X-CPS (`../xcps-shared/.venv/bin/python`).
-`--model offline` needs no API key.
+Run from the repository root in the environment `install.py` set up (SETUP.md); it has X-CPS, xtalk
+and the speech packages together. `--model offline` needs no API key.
 
 ## Live mock D: the whole system (`python start.py`)
 
-`start.py` (repository root) finds a Python with everything installed (this one, `$TTYW_PYTHON`, or
-the conda env `cpai`), builds any missing drive (`setup_drives.py`), the map (`setup_map.py`) and
-each drive's traffic lights (`traffic_lights.py`), and runs `live_server.py`. Nothing
-in the page is scripted then (`mocks/mock-d-data/live-backend.js` replaces every key of
+`start.py` (repository root) does three things:
+1. It finds a Python with everything installed: this one, `$TTYW_PYTHON`, the one `install.py`
+   recorded in `.ttyw-python`, `./.venv`, or a conda env `cpai`.
+2. It builds anything missing: the drives (`setup_drives.py`), the map (`setup_map.py`) and each
+   drive's traffic lights (`traffic_lights.py`). This needs the nuPlan logs and maps. After
+   `install.py`, the data zip has all three, so nothing is built.
+3. It runs `live_server.py`.
+
+Nothing in the page is scripted then (`mocks/mock-d-data/live-backend.js` replaces every key of
 `fake-backend.js`):
 
 | What the page shows | Where it comes from |
 |---|---|
 | the drive | `conversation_memory/scenes/nu_0X` + X-CPS's planner and predictor outputs, through X-CPS's `SceneContext` (`drives.py`); the header's picker chooses the drive |
 | the road | nuPlan's HD map of the Las Vegas Strip (`setup_map.py`: `map.gpkg` projected from lon/lat to the drives' UTM metres, cropped, linked by each drive's `origin_xy`); without the maps download, an illustrative straight road |
-| traffic lights | nuPlan's recorded state of every signalled lane connector (red / green per lidar sweep, `traffic_light_status`), placed at its stop line with the HD map's connector centrelines (`traffic_lights.py`). The car's light is the next connector its recorded path enters, from 80 m before the stop line until 3 m past it. The road view colours each connector's first metres; the car's own light is drawn bolder, with a signal head and the HUD. The answer prompt's car line gets "its traffic light (recorded): red (its stop line 44 m ahead)" |
+| traffic lights | nuPlan's recorded state of every signalled lane connector (red / green per lidar sweep, `traffic_light_status`), placed at its stop line with the HD map's connector centrelines (`traffic_lights.py`). The car's light is the next connector its recorded path enters, from 80 m before the stop line until 3 m past it. The road view colours each connector's first metres; the car's own light is drawn bolder, with a signal head and the HUD. The answer prompt's car line gets "its traffic light (recorded): red (its stop line 44 m ahead)". A light question X-CPS cannot answer (its light detector needs camera images) is answered from the recorded light through our last stage (`Session._answer`) |
 | events, context level, proactive offers | found in the tracks by `drives.detect_events` (slowing, hard braking, stopped / moving off, crossing, cut-in, pedestrian near the path, following closely) and in the car's light (`drives.light_events`: red light, turned green after a wait); each offer is one line of numbers from the tracks, no LLM |
 | suggested questions | around each event (`drives.suggestions`); asked like typed questions |
 | emotion, voice | the emotion server's routes, unchanged (GPT-2 + HMM + style; faster-whisper + voice tension) |
@@ -72,8 +77,10 @@ moment already scored ~0.1 s; the local model writes an answer in 14-27 s and it
 noticeably weaker than gpt-4o's (plausible but sometimes muddled). Lights: the state is the log's
 record, not X-CPS's detector (nuPlan scenes carry no camera images, so the detector has no scores),
 and `scene.json` is left unchanged, so X-CPS's own evidence does not mention the light; only our
-prompt's car line does. Lights need the logs and the maps once (`python -m integration.traffic_lights`);
-the cached `traffic_lights.json` travels with the outputs folder.
+prompt's car line does. Lights need the logs and the maps once (`python -m integration.traffic_lights`).
+The cached `traffic_lights.json` files are in the data zip (`make_bundles.py`).
+
+Opening a drive at a given moment: `http://127.0.0.1:8765/?drive=nu_03&t=35`.
 
 Session logs: the page downloads each session's JSON transcript when it ends only when the box in
 Settings → Session transcript is ticked (off by default, remembered in the browser); **Download
@@ -84,9 +91,9 @@ now** saves one at any time.
 `emotion_server.py` serves mock D and computes every emotion it shows with the team's components,
 run unchanged: Kate's GPT-2 classifier and HMM, Justin's voice tension (audeering arousal, rider-
 baseline mode) and cost-based style, all through `speech/estimator.py`'s `EmotionEstimator`. X-CPS's
-answers stay scripted in the mock. It needs `emotion_classifier/requirements-speech.txt`, not X-CPS's
-environment, and Kate's GPT-2 weights (`emotion_classifier/README.md`, "GPT-2 weights are not in git,
-and they are pinned").
+answers stay scripted in the mock (`live_server.py` above adds them). On its own it needs only
+`emotion_classifier/requirements-speech.txt` and Kate's GPT-2 weights (in the data zip; see
+`emotion_classifier/README.md`, "GPT-2 weights are not in git, and they are pinned").
 
 ```
 python -m integration.emotion_server               # then open http://127.0.0.1:8765/
@@ -180,20 +187,20 @@ Found by running the parts together. Owners are suggestions.
    calibrate (temperature scaling on held-out data), classify the passenger's words per sentence and
    keep the most anxious, or try the GPT-2 model. GPT-2 is now the emotion server's model, with Kate's
    weights pinned by hash; it is just as certain (mock D's "Wait, is that car going to hit us?!" reads
-   *confused* at 98%), so calibration is still open. `Session` still uses `transformer_encoder_asr`.
+   *confused* at 98%), so calibration is still open. In live mock D, `Session` takes the page's
+   GPT-2 estimate; `Session`'s own estimator (`emotion=True`, used by `demo.py` and `evaluate.py`)
+   is still `transformer_encoder_asr`.
 2. Most X-CPS questions start with "why"; check how often plain "why" questions read as *confused*
    (with GPT-2, all three of mock D's "why" questions do).
 
 **Speech (Justin)**
-3. **One environment.** The speech path's packages (`faster-whisper`, `librosa`, `soundfile`,
-   `transformers`, `nltk`) are not in X-CPS's environment, so 5 of the 107 emotion tests fail there,
-   and spoken input has not been run end to end through `Session`. Either install
-   `requirements-speech.txt` into the X-CPS environment or run speech as a separate process that sends
-   `SpeechTurn`s. Done for UI D's emotion: `emotion_server.py` is that separate process.
-4. **Wire the button.** Done in UI D for the emotion estimate (the emotion server above). Answers are
-   still scripted there: `Session.ask_spoken(turn)` is ready and uses `turn.t_onset` as the question's
-   time, but nothing calls it yet; the emotion server's speech reply carries the `SpeechTurn` fields
-   (`turn`) for when answers come from `Session`.
+3. ~~One environment~~: done. The root `requirements.txt` (installed by `install.py`) puts X-CPS,
+   xtalk and the speech packages in one environment, and `live_server.py` serves both from one
+   process.
+4. ~~Wire the button~~: done in live mock D. A spoken question is transcribed by the emotion
+   server's routes, and its confirmed text is answered by `Session.ask_with_emotion` at the moment
+   the passenger asked. `Session.ask_spoken(turn)` (the `SpeechTurn` path, used by `demo.py`) is not
+   called by the page.
 5. Optional: the referring word's time (`SpeechTurn.words`) instead of the onset, as INTEGRATION 2a
    suggests. The memory takes one time per question today.
 
@@ -220,4 +227,6 @@ Found by running the parts together. Owners are suggestions.
     now lives in three folders joined by `sys.path` (see `session.py`). Fine for the demo; decide before
     the final hand-in.
 13. **Latency.** Precompute the demo scenes (`precompute.py`); the reading calls are sent together.
-    INTEGRATION 6's instant acknowledgement and provisional answer are still not built (UI).
+    INTEGRATION 6's instant acknowledgement and provisional answer are built in live mock D: a
+    spoken acknowledgement at once, a quick answer read from the drive, then the answer streamed as
+    it is written. Attribution of a moment not seen before (~21-25 s on CPU) is still the long wait.
