@@ -12,7 +12,7 @@ scene. This project extends it in two directions:
    state (calm, curious, anxious, confused) and to the driving situation (an event in progress
    gets one sentence; calm cruising allows detail).
 
-X-CPS is used as an **unmodified dependency**, pinned to one commit as a git submodule. Nothing
+X-CPS (He et al., FMSys 2026; see Attribution) is used as an **unmodified dependency**, pinned to one commit as a git submodule. Nothing
 in `external/xcps-shared` is edited; everything new lives in this repo.
 
 ## How it works
@@ -165,9 +165,20 @@ This project builds on X-CPS.
 
 - **Repository:** `guochenghe-wilson/xcps-shared`, commit `6d4e683b93ebade4c7dfacb6bbaffd6ea043ceb3`,
   shared with the team by Guocheng He.
-- **Paper:** **TODO: the X-CPS paper title, authors and venue.** The pinned repository contains no
-  paper title, author list or citation (checked in `README.md`, `docs/`, `pyproject.toml` and
-  `src/`), so none is given here rather than guessed. Fill in from the authors.
+- **Paper:** Guocheng He, Lingwen Deng, Ziyan An and Meiyi Ma, "X-CPS: A Top-Down Hierarchical
+  Framework for Explaining Learning-enabled Cyber-Physical Systems", in *2026 IEEE 3rd International
+  Workshop on Foundation Models for Cyber-Physical Systems & Internet of Things (FMSys)*, 2026,
+  pp. 67-72, doi:[10.1109/FMSys72110.2026.00020](https://doi.org/10.1109/FMSys72110.2026.00020).
+
+  ```bibtex
+  @INPROCEEDINGS{11643634,
+    author={He, Guocheng and Deng, Lingwen and An, Ziyan and Ma, Meiyi},
+    booktitle={2026 IEEE 3rd International Workshop on Foundation Models for Cyber-Physical Systems & Internet of Things (FMSys)},
+    title={X-CPS: A Top-Down Hierarchical Framework for Explaining Learning-enabled Cyber-Physical Systems},
+    year={2026},
+    pages={67-72},
+    doi={10.1109/FMSys72110.2026.00020}}
+  ```
 - **License:** the pinned X-CPS commit has no license file and no license field in its
   `pyproject.toml`. Treat it as all rights reserved; redistribution beyond the collaboration needs
   the authors' permission. The drives derive from nuPlan-mini, which has its own non-commercial

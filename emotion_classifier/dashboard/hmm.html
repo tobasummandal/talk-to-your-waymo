@@ -853,7 +853,7 @@
       return o;
     }));
     // default to the most accurate of the original classifiers that loaded (they're listed smallest
-    // to largest); the _asr ones are skipped because they're the speech default, not the typed one
+    // to largest); the _asr ones are skipped: they are kept for comparison only (GPT-2 is the system's model)
     const original = ["gpt2", "transformer_encoder", "bag_of_words"];
     const loaded = info.models.map((m) => m.key);
     els.model.value = original.find((k) => loaded.includes(k)) ?? loaded[loaded.length - 1];

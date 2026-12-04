@@ -785,8 +785,8 @@ const EST = (function () {
     confused: { anxious: 0.1, calm: 0.2, curious: 0.3, confused: 0.4 },
   };
   let INITIAL = { anxious: 0.25, calm: 0.25, curious: 0.25, confused: 0.25 };
-  // offline stand-in's sensor model: saved_models/transformer_encoder_asr/confusion_matrix.json (rows true, columns predicted), +1 smoothing
-  const STANDIN_SENSOR = { model: "transformer_encoder_asr", accuracy: 0.82, counts: [[88, 11, 4, 5], [9, 72, 9, 13], [4, 8, 76, 6], [1, 2, 0, 92]] };
+  // offline stand-in's sensor model: saved_models/gpt2/confusion_matrix.json (rows true, columns predicted), +1 smoothing
+  const STANDIN_SENSOR = { model: "gpt2", accuracy: 0.9075, counts: [[93, 3, 2, 10], [5, 86, 6, 6], [0, 5, 89, 0], [0, 0, 0, 95]] };
   const B = {};
   EMOS.forEach((t, i) => { const row = STANDIN_SENSOR.counts[i]; const tot = row.reduce((a, b) => a + b, 0) + 4; B[t] = {}; EMOS.forEach((o, j) => (B[t][o] = (row[j] + 1) / tot)); });
   // speech/style.py STYLE_DIRECTIVES and asymmetric_cost() (replaced by the server's copy)

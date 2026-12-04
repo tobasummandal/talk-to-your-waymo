@@ -21,7 +21,7 @@ class HMM:
     Several sensors (channels) can observe the same question, each with its own sensor model, for
     example the text classifier and the voice's arousal when the question was spoken:
 
-        hmm = HMM("saved_models/transformer_encoder_asr",
+        hmm = HMM("saved_models/gpt2",
                   channels={"audio": "saved_models/prosody_arousal"})
         hmm.update_multi({"text": "calm", "audio": "high"})
         hmm.update_multi({"text": "curious", "audio": None})   # None: that channel abstained

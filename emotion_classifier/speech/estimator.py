@@ -15,7 +15,7 @@ Three HMM channels, each with the sensor model measured for its kind of input:
 | "audio"       | arousal bin low / mid / high        | saved_models/prosody_arousal/ (calm and anxious rows |
 |               |                                     | measured on acted corpora; curious, confused assumed)|
 
-    estimator = EmotionEstimator()                          # text model: transformer_encoder_asr
+    estimator = EmotionEstimator()                          # text model: Kate's fine-tuned GPT-2
     result = estimator.observe_speech(turn)                 # turn: speech.turn.SpeechTurn
     result["state"], result["style"], result["reason"]
     estimator.observe_text("Why did we stop?")              # a typed question: text channel only
@@ -37,7 +37,7 @@ from .transcriber import MAX_NO_SPEECH_PROB, MIN_ASR_LOGPROB
 
 EC_DIR = Path(__file__).resolve().parents[1]
 SAVED_MODELS = EC_DIR / "saved_models"
-DEFAULT_TEXT_MODEL = SAVED_MODELS / "transformer_encoder_asr"
+DEFAULT_TEXT_MODEL = SAVED_MODELS / "gpt2"  # Kate's fine-tuned GPT-2, the model used everywhere
 ASR_MATRIX = "confusion_matrix_asr.json"
 
 TEXT, SPEECH_TEXT, AUDIO = "text", "speech_text", "audio"

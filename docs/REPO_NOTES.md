@@ -265,7 +265,10 @@ Tests: `tests/` runs offline on CPU without an API key (`README.md` §1) [inferr
   `pyproject.toml`) [confirmed from code]. Default copyright applies; reuse beyond this private
   collaboration needs the authors' permission.
 - **No paper title, author list or citation** appears anywhere in the repo (grep of `README.md`,
-  `docs/`, `pyproject.toml`, `src/` for paper/arxiv/cite/bibtex/author) [confirmed from code].
+  `docs/`, `pyproject.toml`, `src/` for paper/arxiv/cite/bibtex/author) [confirmed from code]. The
+  citation, from the authors: He, Deng, An and Ma, "X-CPS: A Top-Down Hierarchical Framework for
+  Explaining Learning-enabled Cyber-Physical Systems", FMSys 2026, pp. 67-72,
+  doi:10.1109/FMSys72110.2026.00020 (BibTeX in the top-level README, "Attribution").
 
 ---
 

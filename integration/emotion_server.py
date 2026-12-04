@@ -8,8 +8,8 @@ speech pipeline (recogniser + vocal arousal) and cost-based style, through
     python -m integration.emotion_server              # then open http://127.0.0.1:8765/
     python -m integration.emotion_server --asr-device cpu --no-speech
 
-Defaults: fine-tuned GPT-2 for the words (falls back to transformer_encoder_asr when GPT-2's weights
-are missing or are not the pinned file), faster-whisper small.en on the Apple GPU ("mps"; falls back
+Defaults: Kate's fine-tuned GPT-2 for the words (the server does not start without its pinned
+weights, which come with the data zip; there is no fallback model), faster-whisper small.en on the Apple GPU ("mps"; falls back
 to the CPU), the audeering arousal model in rider-baseline mode. Every model loads and runs once at
 start-up, so the first question does not pay the cold start. Speech loads in the background; the page
 can ask typed questions meanwhile.
@@ -67,7 +67,6 @@ PAGE = "/mocks/mock-d-dashboard.html"
 DEFAULT_PORT = 8765  # mock D's default live URL
 
 TEXT_MODEL = "gpt2"
-FALLBACK_TEXT_MODEL = "transformer_encoder_asr"
 NO_AUDIO = "browser/simulated speech: no audio"
 
 MAX_TEXT = 1000
@@ -110,14 +109,14 @@ def matrix_file(path):
 
 
 def load_text_model(preferred=TEXT_MODEL):
-    """(model key, predictor, why the preferred model is not in use or None)."""
+    """(model key, predictor, None). No fallback: the system uses GPT-2 everywhere, so a missing or
+    changed GPT-2 file stops the server with the reason rather than switching models quietly. The
+    third value (the page's `fallback_reason`) is always None."""
     try:
         return preferred, emotion_predictor.load_predictor(SAVED_MODELS / preferred), None
     except emotion_predictor.ModelNotAvailableError as e:
-        if preferred == FALLBACK_TEXT_MODEL:
-            raise
-        print(f"  {preferred} unavailable, using {FALLBACK_TEXT_MODEL}: {e}", flush=True)
-        return FALLBACK_TEXT_MODEL, emotion_predictor.load_predictor(SAVED_MODELS / FALLBACK_TEXT_MODEL), str(e)
+        raise SystemExit(f"The emotion classifier {preferred} cannot be loaded: {e}\n"
+                         "Its weights come with ttyw-data.zip: run `python install.py --skip-packages` (SETUP.md).")
 
 
 def warm_clip(seconds=2.0):
@@ -531,8 +530,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Emotion server for mock D (serves the page too).")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--text-model", default=TEXT_MODEL,
-                    help=f"classifier folder under emotion_classifier/saved_models ({FALLBACK_TEXT_MODEL} "
-                         "if it cannot be loaded)")
+                    help="classifier folder under emotion_classifier/saved_models (default %(default)s, "
+                         "Kate's fine-tuned GPT-2)")
     ap.add_argument("--no-speech", action="store_true", help="typed and browser-recognised questions only")
     ap.add_argument("--asr-model", default="small.en", help="faster-whisper size")
     ap.add_argument("--asr-device", default="mps", help="ctranslate2 device for the recogniser: mps (Apple GPU), "
@@ -556,9 +555,7 @@ def main(argv=None):
         threading.Thread(target=speech.load, args=(handler.model_lock,), daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     url = f"http://127.0.0.1:{args.port}/"
-    info = handler.model_info
-    print(f"Text model: {handler.estimator.text_model_name}"
-          + (f" (fallback: {info['fallback_reason']})" if info["fallback_reason"] else ""), flush=True)
+    print(f"Text model: {handler.estimator.text_model_name}", flush=True)
     print(f"Mock D with real emotion: {url}  (Ctrl+C to stop)", flush=True)
     try:
         server.serve_forever()

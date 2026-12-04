@@ -97,7 +97,7 @@ answers stay scripted in the mock (`live_server.py` above adds them). On its own
 
 ```
 python -m integration.emotion_server               # then open http://127.0.0.1:8765/
-python -m integration.emotion_server --asr-device cpu --no-speech --text-model transformer_encoder_asr
+python -m integration.emotion_server --asr-device cpu --no-speech
 ```
 
 - **Typed questions** go to `POST /api/emotion/text` before their turn starts; the reply is the belief,
@@ -111,9 +111,10 @@ python -m integration.emotion_server --asr-device cpu --no-speech --text-model t
   Audio stays on this computer. When the recogniser heard nothing or is unsure, the page asks
   "I heard: ... is that right?" and nothing is counted until the passenger confirms, edits or types
   it (`POST /api/emotion/confirm`). The browser's own recogniser still works as before (words only).
-- **Models.** GPT-2 by default; if it cannot load (weights missing or not the pinned file), the server
-  falls back to `transformer_encoder_asr` and the page's header says which model is reading. The
-  models load and are warmed up at start-up (speech in the background, about 10 s).
+- **Models.** Kate's fine-tuned GPT-2, the classifier used everywhere in the system. There is no
+  fallback: if its weights are missing or are not the pinned file, the server stops and says to run
+  `python install.py --skip-packages`. The models load and are warmed up at start-up (speech in the
+  background, about 10 s).
 - **Overrides** stay in the page. With `--override-log labels.jsonl` the server appends, as labels,
   each question counted while the passenger has pinned a state ("keep this for my next questions"); a
   spoken question that needs confirmation is logged once, when confirmed. One-off corrections ("Not
@@ -187,9 +188,9 @@ Found by running the parts together. Owners are suggestions.
    calibrate (temperature scaling on held-out data), classify the passenger's words per sentence and
    keep the most anxious, or try the GPT-2 model. GPT-2 is now the emotion server's model, with Kate's
    weights pinned by hash; it is just as certain (mock D's "Wait, is that car going to hit us?!" reads
-   *confused* at 98%), so calibration is still open. In live mock D, `Session` takes the page's
-   GPT-2 estimate; `Session`'s own estimator (`emotion=True`, used by `demo.py` and `evaluate.py`)
-   is still `transformer_encoder_asr`.
+   *confused* at 98%), so calibration is still open. GPT-2 is now the classifier everywhere: the
+   emotion server, live mock D, `Session`'s own estimator (`emotion=True`, used by `demo.py` and
+   `evaluate.py`), the speech CLI and mock D's offline stand-in's sensor model.
 2. Most X-CPS questions start with "why"; check how often plain "why" questions read as *confused*
    (with GPT-2, all three of mock D's "why" questions do).
 

@@ -304,8 +304,8 @@ either this folder or `dashboard/`. Stop it with Ctrl+C.
 `http://127.0.0.1:8000/hmm` runs a long conversation through the HMM in [hmm.py](hmm.py). Pick a
 classifier (GPT-2 by default if it loaded, otherwise the most accurate of the original three that
 loaded), then ask questions (typed or drawn at random from the test set) one after another. The
-ASR-robust models (`bag_of_words_asr`, `transformer_encoder_asr`), which the speech CLI and
-`EmotionEstimator` use by default, can also be selected. After each question the page shows:
+ASR-robust models (`bag_of_words_asr`, `transformer_encoder_asr`) can also be selected, for
+comparison; the speech CLI, `EmotionEstimator` and the rest of the system use GPT-2. After each question the page shows:
 
 - the HMM's current estimate next to the classifier's label for the last question;
 - a chart of the HMM's belief after every question (one stacked column per question), with rows
@@ -491,8 +491,10 @@ typed, 81.5-82.4% on `small.en` and 81.7-82.8% on `base.en`, with no same-words 
 spoken questions it is about 2 points better on `small.en` and 4 on `base.en` on average, and far
 steadier; most of that comes from normalisation alone (typed questions only, normalised: 81.2% /
 81.0%). It costs about 3 points on typed questions, which looks like the punctuation cue it no longer
-uses, a cue speech does not carry. The speech path uses `transformer_encoder_asr` by default
-(`--text-model` to change it). It can still be wrong with full confidence on phrasings unlike the
+uses, a cue speech does not carry. The speech path, like the rest of the system, now uses Kate's
+fine-tuned GPT-2 by default (`saved_models/gpt2`, with its own transcript sensor model
+`confusion_matrix_asr.json`); `--text-model saved_models/transformer_encoder_asr` picks this model
+instead. It can still be wrong with full confidence on phrasings unlike the
 dataset's: "How does the planner decide when to change lanes on the on-ramp? I'd love to know." comes
 out confused (other seeds and Kate's model say curious).
 
@@ -715,7 +717,7 @@ from speech.estimator import EmotionEstimator
 from speech.audio import load_audio
 
 pipeline = SpeechPipeline()                       # small.en + audeering, rider-baseline mode
-estimator = EmotionEstimator("saved_models/transformer_encoder_asr",
+estimator = EmotionEstimator("saved_models/gpt2",
                              audio_sensor=pipeline.prosody.sensor_file)
 turn = pipeline.process(load_audio("question.wav"), passenger_id="p1", t_start=12.0)
 result = estimator.observe_speech(turn)           # also: observe_text("..."), set_override("anxious")

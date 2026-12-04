@@ -301,18 +301,19 @@ def test_only_files_inside_mocks_are_served(url, path):
 
 
 # ---------------------------------------------------------------- start-up
-def test_text_model_falls_back_when_gpt2_cannot_load(monkeypatch):
+def test_text_model_is_gpt2_with_no_fallback(monkeypatch):
     loaded = []
 
     def fake_load(path):
+        loaded.append(path.name)
         if path.name == "gpt2":
             raise es.emotion_predictor.WeightsMismatchError("not the pinned file")
-        loaded.append(path.name)
         return FakePredictor()
 
     monkeypatch.setattr(es.emotion_predictor, "load_predictor", fake_load)
-    key, predictor, why = es.load_text_model()
-    assert key == "transformer_encoder_asr" and loaded == ["transformer_encoder_asr"] and "pinned" in why
+    with pytest.raises(SystemExit) as e:
+        es.load_text_model()
+    assert loaded == ["gpt2"] and "pinned" in str(e.value) and "install.py" in str(e.value)
 
 
 def test_finite_turns_infinities_into_null():
