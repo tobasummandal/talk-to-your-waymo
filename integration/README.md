@@ -8,7 +8,7 @@ classifier and HMM (`emotion_classifier/`), Justin's speech input and style poli
 ```
 question: typed text, or Justin's SpeechTurn (asked at t_onset, when the passenger started talking)
    |
-   +--> EmotionEstimator (Kate's classifier + HMM, Justin's voice channel and cost-based style)
+   +--> EmotionEstimator (Kate's classifier, retrained, + HMM, Justin's voice channel and cost-based style)
    |       -> state, style, directive ("At most 2 short sentences. Lead with the current safety fact...")
    |
    +--> conversation memory: which road user and which moment, what changed, earlier turns
@@ -60,7 +60,7 @@ Nothing in the page is scripted then (`mocks/mock-d-data/live-backend.js` replac
 | traffic lights | nuPlan's recorded state of every signalled lane connector (red / green per lidar sweep, `traffic_light_status`), placed at its stop line with the HD map's connector centrelines (`traffic_lights.py`). The car's light is the next connector its recorded path enters, from 80 m before the stop line until 3 m past it. The road view colours each connector's first metres; the car's own light is drawn bolder, with a signal head and the HUD. The answer prompt's car line gets "its traffic light (recorded): red (its stop line 44 m ahead)". A light question X-CPS cannot answer (its light detector needs camera images) is answered from the recorded light through our last stage (`Session._answer`) |
 | events, context level, proactive offers | found in the tracks by `drives.detect_events` (slowing, hard braking, stopped / moving off, crossing, cut-in, pedestrian near the path, following closely) and in the car's light (`drives.light_events`: red light, turned green after a wait); each offer is one line of numbers from the tracks, no LLM |
 | suggested questions | around each event (`drives.suggestions`); asked like typed questions |
-| emotion, voice | the emotion server's routes, unchanged (GPT-2 + HMM + style; faster-whisper + voice tension) |
+| emotion, voice | the emotion server's routes, unchanged (retrained GPT-2 + HMM + style; faster-whisper + voice tension) |
 | quick answer | read from the drive at the moment asked, then replaced by the answer as it is streamed |
 | answer, memory, evidence, prompt, timings | `Session.ask_with_emotion` with the page's emotion: memory resolution, X-CPS's reading, grounding, attribution and evidence, our prompt; the Explain drawer shows the backend's own `prompt_context`, evidence, messages and measured stages |
 | "not right? pick how you feel" | `Session.restyle`: the same evidence, our last stage written again for that style |
@@ -89,10 +89,10 @@ now** saves one at any time.
 ## The emotion server: UI D with the real emotion estimate
 
 `emotion_server.py` serves mock D and computes every emotion it shows with the team's components,
-run unchanged: Kate's GPT-2 classifier and HMM, Justin's voice tension (audeering arousal, rider-
+run unchanged: Kate's GPT-2 classifier (retrained without helper cues) and HMM, Justin's voice tension (audeering arousal, rider-
 baseline mode) and cost-based style, all through `speech/estimator.py`'s `EmotionEstimator`. X-CPS's
 answers stay scripted in the mock (`live_server.py` above adds them). On its own it needs only
-`emotion_classifier/requirements-speech.txt` and Kate's GPT-2 weights (in the data zip; see
+`emotion_classifier/requirements-speech.txt` and the classifier's weights (in the data zip; see
 `emotion_classifier/README.md`, "GPT-2 weights are not in git, and they are pinned").
 
 ```
@@ -101,7 +101,8 @@ python -m integration.emotion_server --asr-device cpu --no-speech
 ```
 
 - **Typed questions** go to `POST /api/emotion/text` before their turn starts; the reply is the belief,
-  state, style, directive and reason. The page keeps the ride's observations and sends them back each
+  state, style, directive and reason. The HMM takes the classifier's temperature-scaled probabilities
+  for a typed question, not just its label. The page keeps the ride's observations and sends them back each
   time, so the server keeps no state and Reset is the page's alone.
 - **Spoken questions.** Settings > "Microphone, local recogniser + voice tension" records in the
   browser and sends 16 kHz audio to `POST /api/emotion/speech`: faster-whisper `small.en` on the Apple
@@ -111,8 +112,10 @@ python -m integration.emotion_server --asr-device cpu --no-speech
   Audio stays on this computer. When the recogniser heard nothing or is unsure, the page asks
   "I heard: ... is that right?" and nothing is counted until the passenger confirms, edits or types
   it (`POST /api/emotion/confirm`). The browser's own recogniser still works as before (words only).
-- **Models.** Kate's fine-tuned GPT-2, the classifier used everywhere in the system. There is no
-  fallback: if its weights are missing or are not the pinned file, the server stops and says to run
+- **Models.** `saved_models/gpt2_plain`: Kate's GPT-2 recipe retrained with questions that have no
+  helper cues, temperature-scaled (T = 4.07). It is the classifier used everywhere in the system
+  (`emotion_classifier/README.md`, "The system's classifier"); `--text-model gpt2` runs Kate's original
+  instead. There is no fallback: if its weights are missing or are not the pinned file, the server stops and says to run
   `python install.py --skip-packages`. The models load and are warmed up at start-up (speech in the
   background, about 10 s).
 - **Overrides** stay in the page. With `--override-log labels.jsonl` the server appends, as labels,
@@ -186,13 +189,24 @@ Found by running the parts together. Owners are suggestions.
    wins), while the first sentence alone is *anxious*. With certain labels the HMM follows each one
    almost completely (confused 0.79 -> curious 0.88 in one turn), so it smooths little. Options:
    calibrate (temperature scaling on held-out data), classify the passenger's words per sentence and
-   keep the most anxious, or try the GPT-2 model. GPT-2 is now the emotion server's model, with Kate's
-   weights pinned by hash; it is just as certain (mock D's "Wait, is that car going to hit us?!" reads
-   *confused* at 98%), so calibration is still open. GPT-2 is now the classifier everywhere: the
-   emotion server, live mock D, `Session`'s own estimator (`emotion=True`, used by `demo.py` and
-   `evaluate.py`), the speech CLI and mock D's offline stand-in's sensor model.
-2. Most X-CPS questions start with "why"; check how often plain "why" questions read as *confused*
-   (with GPT-2, all three of mock D's "why" questions do).
+   keep the most anxious, or try the GPT-2 model. Done since:
+   - **Retrained.** Kate's GPT-2 leaned on the dataset's stock cue sentences (49.5% on questions
+     without them). The system now uses GPT-2 retrained with questions that have no cues
+     (`gpt2_plain`: 89.8% with cues, 65.8% without), everywhere: the emotion server, live mock D,
+     `Session`'s own estimator (`emotion=True`, used by `demo.py` and `evaluate.py`), the speech CLI
+     and mock D's offline stand-in's sensor model. Mock D's "Wait, is that car going to hit us?!",
+     *confused* at 98% for Kate's model, now reads *anxious*.
+   - **Calibrated.** For typed questions the HMM takes the temperature-scaled probabilities
+     (T = 4.07), so a borderline question nudges the belief instead of overriding it
+     (emotion_classifier/README.md, "Typed questions: calibrated probabilities"). Spoken questions
+     still give a label.
+
+   Still open: per-sentence classification, and a test on real passengers' questions. Without cues,
+   anxious (41%) and confused (42%) are its weakest classes.
+2. Most X-CPS questions start with "why"; check how often plain "why" questions read as *confused*.
+   Kate's GPT-2 read all three of mock D's "why" questions as *confused*. The retrained one gets all
+   three right (confused, anxious, curious), but similar "why" phrasings are in its training data,
+   so this is not an independent check.
 
 **Speech (Justin)**
 3. ~~One environment~~: done. The root `requirements.txt` (installed by `install.py`) puts X-CPS,

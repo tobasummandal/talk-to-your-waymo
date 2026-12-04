@@ -3,10 +3,10 @@
     python -m integration.make_bundles          # writes bundles/ttyw-data.zip
 
 It holds what git does not and the system needs (install.DATA_FILES): the four built nuPlan drives
-with X-CPS's model outputs and traffic lights, the road map, and the GPT-2 emotion classifier's
-weights, at their paths under the repository, plus ttyw-data-manifest.json with each file's SHA-256
+with X-CPS's model outputs and traffic lights, the road map, and the weights of the GPT-2 emotion
+classifiers (saved_models/gpt2_plain, the system's; saved_models/gpt2, Kate's original), at their paths under the repository, plus ttyw-data-manifest.json with each file's SHA-256
 (install.py checks them). Not the nuPlan logs or maps: everything derived from them is in here.
-Make it again only when a drive, its lights, the map or the GPT-2 weights change.
+Make it again only when a drive, its lights, the map or a classifier's weights change.
 
 The data is derived from nuPlan (non-commercial dataset terms): share the Box folder with the team only.
 """

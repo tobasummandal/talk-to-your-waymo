@@ -25,9 +25,12 @@ ttyw-data*.zip
 .claude/settings.local.json
 .DS_Store
 
-# Fine-tuned GPT-2 weights (~500 MB, over GitHub's 100 MB limit); pinned in weights.sha256 and
-# distributed in the Box data bundle ttyw-data.zip (install.py, SETUP.md)
+# Fine-tuned GPT-2 weights (~500 MB each, over GitHub's 100 MB limit); pinned in weights.sha256 and
+# distributed in the Box data bundle ttyw-data.zip (install.py, SETUP.md). gpt2_plain is the system's
+# classifier (tools/train_gpt2_plain.py); gpt2 is Kate's original, kept for comparison
 emotion_classifier/saved_models/gpt2/model.safetensors
+emotion_classifier/saved_models/gpt2_plain/model.safetensors
+emotion_classifier/saved_models/gpt2_plain/_trainer/
 
 # Team voice recordings (speech/record_kit.py) and anything derived from them: keep them on the
 # recording laptop, never in git

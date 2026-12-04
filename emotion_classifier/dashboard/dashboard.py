@@ -37,7 +37,7 @@ HERE = Path(__file__).resolve().parent          # dashboard/
 PROJECT_ROOT = HERE.parent                      # where the data, saved_models/ and emotion_predictor.py live
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from emotion_predictor import ModelNotAvailableError, load_predictor  # noqa: E402  (needs PROJECT_ROOT on sys.path first)
+from emotion_predictor import ModelNotAvailableError, at_temperature, load_predictor, load_temperature  # noqa: E402  (needs PROJECT_ROOT on sys.path first)
 import hmm_parameters  # noqa: E402
 from hmm import HMM  # noqa: E402
 
@@ -53,10 +53,23 @@ SEED = 42
 MODELS = [
     {"key": "bag_of_words", "name": "Bag of Words", "detail": "TF-IDF features + small neural network"},
     {"key": "transformer_encoder", "name": "Transformer Encoder", "detail": "Encoder trained from scratch on this dataset"},
-    {"key": "gpt2", "name": "Fine-tuned GPT-2", "detail": "Pretrained GPT-2 (124M) fine-tuned on this dataset"},
+    {"key": "gpt2", "name": "Fine-tuned GPT-2 (Kate's original)", "detail": "Pretrained GPT-2 (124M) fine-tuned on this dataset"},
     {"key": "bag_of_words_asr", "name": "Bag of Words (ASR-robust)", "detail": "Bag of Words retrained on typed and transcribed questions"},
     {"key": "transformer_encoder_asr", "name": "Transformer Encoder (ASR-robust)", "detail": "Transformer Encoder retrained on typed and transcribed questions"},
+    # The system's classifier (tools/train_gpt2_plain.py; weights from the Box data bundle). "calibrated"
+    # applies the folder's temperature.json (tools/calibrate_temperature.py) to the probabilities shown on
+    # the compare page; the HMM page and the rest of the system use it for every model that has one.
+    # An entry may also name "dir", its folder under saved_models/ when that differs from the key.
+    {"key": "gpt2_plain", "calibrated": True,
+     "name": "GPT-2 + plain questions, calibrated (the system's)",
+     "detail": "GPT-2 retrained on this dataset plus questions without helper cues, probabilities temperature-scaled"},
 ]
+
+
+def model_dir(key):
+    """A model's folder under saved_models/ (its key, unless its MODELS entry names a "dir")."""
+    m = next((m for m in MODELS if m["key"] == key), {})
+    return SAVED_MODELS / m.get("dir", key)
 
 MAX_QUESTION_LENGTH = 1000
 MAX_AUDIO_BYTES = 25 * 1024 * 1024  # a few minutes of WAV; a push-to-talk question is far smaller
@@ -101,10 +114,13 @@ def load_everything():
     dashboard still works on a fresh clone without the GPT-2 weights. Returns (predictors, missing, test_questions)."""
     predictors, missing = {}, []
     for m in MODELS:
-        path = SAVED_MODELS / m["key"]
+        path = model_dir(m["key"])
         print(f"Loading {m['name']} from {path} ...", flush=True)
         try:
             predictors[m["key"]] = load_predictor(path)
+            if m.get("calibrated"):
+                predictors[m["key"]].temperature = load_temperature(path)
+                print(f"  temperature {predictors[m['key']].temperature:.2f}", flush=True)
         except ModelNotAvailableError as e:
             print(f"  SKIPPED: {e}", flush=True)
             missing.append({**m, "reason": str(e)})
@@ -129,7 +145,7 @@ def load_hmms(predictors):
         if m["key"] not in predictors:
             continue
         try:
-            hmms[m["key"]] = HMM(SAVED_MODELS / m["key"])
+            hmms[m["key"]] = HMM(model_dir(m["key"]))
         except (ModelNotAvailableError, ValueError) as e:
             print(f"  HMM for {m['name']} SKIPPED: {e}", flush=True)
             problems.append({**m, "reason": str(e)})
@@ -262,7 +278,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         for m in self._available():
             if m["key"] not in self.hmms:
                 continue
-            entry = {**m, "emission": self.hmms[m["key"]].emission_matrix}
+            entry = {**m, "emission": self.hmms[m["key"]].emission_matrix,
+                     "text_evidence": "probabilities" if (model_dir(m["key"]) / "temperature.json").exists() else "label",
+                     "temperature": load_temperature(model_dir(m["key"]))}
             est = self._estimator(m["key"])
             if est is not None:
                 entry["speech_text_emission"] = est.hmm.sensor_models["speech_text"]
@@ -297,7 +315,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
                     sensor = default_audio_sensor(baseline=self.speech.options["baseline"],
                                                   backend=self.speech.options["arousal_backend"])
-                self.estimators[key] = EmotionEstimator(SAVED_MODELS / key, predictor=self.predictors[key],
+                self.estimators[key] = EmotionEstimator(model_dir(key), predictor=self.predictors[key],
                                                         audio_sensor=sensor)
             except Exception as e:  # e.g. the audio sensor matrix is missing
                 print(f"  multi-channel HMM for {key} unavailable: {e}", flush=True)
@@ -321,13 +339,26 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 raise ValueError("Each earlier observation must be an emotion or {observations, weights}.")
         return history
 
+    def _typed_evidence(self, key, question):
+        """(observation, probabilities shown) for a typed question, as speech.estimator.EmotionEstimator
+        makes them: the probabilities at the model's saved temperature, and those probabilities as the
+        observation (soft evidence), or the label if the model has no temperature.json."""
+        path = model_dir(key)
+        predictor = self.predictors[key]
+        probs = at_temperature(predictor.predict_proba(question), load_temperature(path),
+                               applied=getattr(predictor, "temperature", 1.0))
+        if (path / "temperature.json").exists():
+            return probs, probs
+        return max(probs, key=probs.get), probs
+
     def _hmm_step(self, question, body):
         """Classify one more question of the conversation and return the HMM's updated belief.
 
-        The page keeps the conversation and sends the classifier's earlier predictions in
+        The page keeps the conversation and sends each earlier question's observations back in
         `observations`; the server replays them through a freshly reset HMM and adds this question's.
         That keeps the server stateless, so a reload, a second tab or a model switch can't leave a
-        stale HMM behind.
+        stale HMM behind. A conversation of typed questions only runs on the text-only HMM; one with
+        a spoken question goes to the multi-channel estimator (_hmm_step_multi).
         """
         key = body.get("model")
         observations = body.get("observations", [])
@@ -338,33 +369,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "'observations' must be a list of emotions."})
             return
 
-        if any(not isinstance(o, str) for o in observations):
+        typed_only = all(isinstance(o, str) or (isinstance(o, dict) and isinstance(o.get("observations"), dict)
+                                                and set(o["observations"]) <= {"text"}) for o in observations)
+        if not typed_only:
             self._hmm_step_multi(question, key, observations)
             return
         hmm = self.hmms[key]
         with self.model_lock:
             try:
-                probabilities = self.predictors[key].predict_proba(question)
-                prediction = max(probabilities, key=probabilities.get)
                 hmm.reset()
-                for obs in observations:
-                    hmm.update(obs)
+                for h in self._history(observations):
+                    hmm.update_multi(h["observations"], h["weights"])
                 # What the HMM expected before hearing this question: INITIAL for the first question,
                 # otherwise the last belief pushed one step through the transition probabilities.
-                before = hmm.get_current_distribution()
-                if observations:
-                    before = {
-                        to: sum(before[frm] * hmm.transition_matrix[frm][to] for frm in hmm.emotions)
-                        for to in hmm.emotions
-                    }
-                hmm.update(prediction)
+                before = hmm.prior()
+                obs, probabilities = self._typed_evidence(key, question)
+                hmm.update(obs)
             except ValueError as e:  # e.g. an observation that isn't one of the four emotions
                 self._send_json(400, {"error": str(e)})
                 return
             result = {
                 "question": question,
-                "prediction": prediction,
+                "prediction": max(probabilities, key=probabilities.get),
                 "probabilities": probabilities,
+                "evidence": "probabilities" if isinstance(obs, dict) else "label",
+                "obs": {"observations": {"text": obs}, "weights": {}},
                 "prior": before,
                 "belief": hmm.get_current_distribution(),
                 "most_likely": hmm.most_likely_emotion(),
@@ -393,6 +422,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         return {
             "prediction": text["label"],
             "probabilities": text["probabilities"],
+            "evidence": text.get("evidence"),
             "prior": r["prior"],
             "belief": r["belief"],
             "most_likely": r["most_likely"],

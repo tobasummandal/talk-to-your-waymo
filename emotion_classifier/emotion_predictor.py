@@ -278,6 +278,9 @@ class EmotionPredictor:
         # predictor_config.json's "text_normalization" ("spoken" -> normalize_spoken). None for the
         # notebooks' models, which see the raw question exactly as before.
         self.normalize = None
+        # Logits are divided by this before the softmax (temperature scaling, tools/calibrate_temperature.py).
+        # 1.0 leaves every model exactly as trained; the winning label never depends on it.
+        self.temperature = 1.0
 
     def _logits(self, questions):
         raise NotImplementedError
@@ -290,7 +293,7 @@ class EmotionPredictor:
         single = isinstance(questions, str)
         batch = [questions] if single else list(questions)
         with torch.no_grad():
-            probs = torch.softmax(self._logits(self._prepared(batch)), dim=-1).cpu()
+            probs = torch.softmax(self._logits(self._prepared(batch)) / self.temperature, dim=-1).cpu()
         results = [
             {self.id_to_emotion[i]: float(p[i]) for i in sorted(self.id_to_emotion)}
             for p in probs
@@ -311,7 +314,7 @@ class EmotionPredictor:
         # Masked words leave extra spaces behind; collapse them so the model sees normal text.
         texts = [" ".join(str(t).split()) for t in texts]
         with torch.no_grad():
-            return torch.softmax(self._logits(self._prepared(texts)), dim=-1).cpu().numpy()
+            return torch.softmax(self._logits(self._prepared(texts)) / self.temperature, dim=-1).cpu().numpy()
 
     def _shap_explainer(self):
         # Built once and reused. The same word-level masker is used for every model so their
@@ -642,6 +645,25 @@ _PREDICTORS = {
     "transformer_encoder": TransformerEncoderPredictor,
     "gpt2": GPT2Predictor,
 }
+
+
+def load_temperature(model_dir):
+    """The temperature saved in model_dir/temperature.json by tools/calibrate_temperature.py (1.0 if none).
+    Opt-in: load_predictor does not apply it; set predictor.temperature to use it."""
+    path = Path(model_dir) / "temperature.json"
+    return float(json.loads(path.read_text(encoding="utf-8"))["temperature"]) if path.exists() else 1.0
+
+
+def at_temperature(probs, temperature, applied=1.0):
+    """{emotion: p} computed at temperature `applied` -> the same at `temperature`. softmax(z / T) is
+    proportional to softmax(z) ** (1 / T), so this is p ** (applied / temperature), renormalised:
+    the probabilities can be rescaled without the logits or the predictor."""
+    power = applied / temperature
+    if power == 1:
+        return dict(probs)
+    scaled = {e: p ** power for e, p in probs.items()}
+    total = sum(scaled.values())
+    return {e: v / total for e, v in scaled.items()}
 
 
 def load_predictor(model_dir, device="cpu"):

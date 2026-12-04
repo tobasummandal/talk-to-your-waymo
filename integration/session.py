@@ -3,7 +3,7 @@
 This is where the three parts meet (docs/INTEGRATION.md):
 
     question (typed, or Justin's SpeechTurn)
-      -> EmotionEstimator (Kate's classifier + HMM; Justin's voice channel)  -> style directive
+      -> EmotionEstimator (Kate's classifier, retrained, + HMM; Justin's voice channel)  -> style directive
       -> conversation memory (xtalk): which road user and moment, what changed -> prompt context
       -> X-CPS, unmodified, through StyledClient (directive + context added)  -> answer
 

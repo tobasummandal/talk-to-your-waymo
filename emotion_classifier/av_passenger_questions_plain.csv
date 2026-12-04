@@ -1,0 +1,1925 @@
+question,emotion,frame,split
+"Okay, why aren't we slowing down for the delivery van?",anxious,anxious_04,test
+Why aren't we slowing down for the school bus?,anxious,anxious_04,test
+Why are we going so fast with the car behind us right there?,anxious,anxious_03,train
+Why are we going so fast with the school bus right there?,anxious,anxious_03,train
+Why are we still speeding up when the cyclist is that close?,anxious,anxious_16,train
+"So, why did we swerved right in front of the car behind us?",anxious,anxious_18,test
+Why is the car merging in heading straight for us?,anxious,anxious_22,train
+Why are we still speeding up when the car merging in is that close?,anxious,anxious_16,train
+"Um, why aren't we slowing down for the motorcycle?",anxious,anxious_04,test
+Why did the delivery van get so close to us?,anxious,anxious_14,train
+"Okay, why did we slowed down right in front of the car merging in?",anxious,anxious_18,test
+Why aren't we slowing down for the car on our right?,anxious,anxious_04,test
+Why did we brake that hard on that curve?,anxious,anxious_06,train
+Why did the pedestrian get so close to us?,anxious,anxious_14,train
+"Um, why did we turned left right in front of that truck?",anxious,anxious_18,test
+"Okay, why did we sped up right in front of the dog on the sidewalk?",anxious,anxious_18,test
+"Hey, why are we still speeding up when the person with the stroller is that close?",anxious,anxious_16,train
+Why did the dog on the sidewalk get so close to us?,anxious,anxious_14,train
+Why aren't we slowing down for the SUV next to us?,anxious,anxious_04,test
+Why are we going so fast with the bus right there?,anxious,anxious_03,train
+Why are we still speeding up when the jogger is that close?,anxious,anxious_16,train
+Why did we brake that hard back there?,anxious,anxious_06,train
+Why aren't we slowing down for the car backing out?,anxious,anxious_04,test
+Why did we went around right in front of the school bus?,anxious,anxious_18,test
+Why did we turned right right in front of the bus?,anxious,anxious_18,test
+Why are we still speeding up when the motorcycle is that close?,anxious,anxious_16,train
+"Okay, why didn't we stop for the school bus?",anxious,anxious_25,train
+Why didn't we stop for the delivery van?,anxious,anxious_25,train
+Why is the car behind us heading straight for us?,anxious,anxious_22,train
+Why did we turned right right in front of the SUV next to us?,anxious,anxious_18,test
+Why are we going so fast with the pedestrian right there?,anxious,anxious_03,train
+Why did we changed lanes right in front of the motorcycle?,anxious,anxious_18,test
+"Wait, why is the bus heading straight for us?",anxious,anxious_22,train
+"Um, why is the pedestrian heading straight for us?",anxious,anxious_22,train
+Why aren't we slowing down for the jogger?,anxious,anxious_04,test
+Why did the car on our left get so close to us?,anxious,anxious_14,train
+Why didn't we stop for that truck?,anxious,anxious_25,train
+Why is the taxi pulling out heading straight for us?,anxious,anxious_22,train
+Why did we brake that hard near the bridge?,anxious,anxious_06,train
+Why did we swerved right in front of the jogger?,anxious,anxious_18,test
+Why did we brake that hard?,anxious,anxious_06,train
+"So, why aren't we slowing down for the bus?",anxious,anxious_04,test
+"Um, why are we still speeding up when that truck is that close?",anxious,anxious_16,train
+Why are we still speeding up when the car behind us is that close?,anxious,anxious_16,train
+"Okay, why are we still speeding up when the delivery van is that close?",anxious,anxious_16,train
+Why is the cyclist heading straight for us?,anxious,anxious_22,train
+Why are we still speeding up when the SUV next to us is that close?,anxious,anxious_16,train
+Why are we going so fast with the car on our left right there?,anxious,anxious_03,train
+Why did we nudged to the right right in front of the car on our left?,anxious,anxious_18,test
+Why are we still speeding up when the pedestrian is that close?,anxious,anxious_16,train
+"Hey, why did the car merging in get so close to us?",anxious,anxious_14,train
+"Okay, why did we brake that hard just now?",anxious,anxious_06,train
+Why did the bus get so close to us?,anxious,anxious_14,train
+"Hey, why didn't we stop for the SUV next to us?",anxious,anxious_25,train
+"So, why did the car behind us get so close to us?",anxious,anxious_14,train
+Why aren't we slowing down for the car merging in?,anxious,anxious_04,test
+Why did we braked right in front of the delivery van?,anxious,anxious_18,test
+Why are we going so fast with the person with the stroller right there?,anxious,anxious_03,train
+Why did we turned left right in front of the car backing out?,anxious,anxious_18,test
+Why did the person with the stroller get so close to us?,anxious,anxious_14,train
+"Wait, why did that truck get so close to us?",anxious,anxious_14,train
+Why did we waited right in front of the bus?,anxious,anxious_18,test
+Why is the jogger heading straight for us?,anxious,anxious_22,train
+Why did the car on our right get so close to us?,anxious,anxious_14,train
+Why aren't we slowing down for the car behind us?,anxious,anxious_04,test
+Why didn't we stop for the car on our left?,anxious,anxious_25,train
+Why didn't we stop for the motorcycle?,anxious,anxious_25,train
+Why didn't we stop for the car backing out?,anxious,anxious_25,train
+Why didn't we stop for the dog on the sidewalk?,anxious,anxious_25,train
+Why did the car backing out get so close to us?,anxious,anxious_14,train
+Why are we still speeding up when the kid on the scooter is that close?,anxious,anxious_16,train
+Why did we pulled over right in front of the car on our left?,anxious,anxious_18,test
+Why did we brake that hard a second ago?,anxious,anxious_06,train
+Why didn't we stop for the car behind us?,anxious,anxious_25,train
+Why are we going so fast with the taxi pulling out right there?,anxious,anxious_03,train
+Why did we brake that hard at the last light?,anxious,anxious_06,train
+Why did we stopped right in front of the taxi pulling out?,anxious,anxious_18,test
+Why is that truck heading straight for us?,anxious,anxious_22,train
+"Hey, why are we going so fast with that truck right there?",anxious,anxious_03,train
+Why are we going so fast with the cyclist right there?,anxious,anxious_03,train
+Why are we still speeding up when the car on our right is that close?,anxious,anxious_16,train
+"Wait, why are we still speeding up when the bus is that close?",anxious,anxious_16,train
+Why did we pulled over right in front of the car merging in?,anxious,anxious_18,test
+Why did we braked right in front of the person with the stroller?,anxious,anxious_18,test
+Why did we waited right in front of the SUV next to us?,anxious,anxious_18,test
+Why is the dog on the sidewalk heading straight for us?,anxious,anxious_22,train
+"Okay, why are we still speeding up when the car backing out is that close?",anxious,anxious_16,train
+Why is the motorcycle heading straight for us?,anxious,anxious_22,train
+Why didn't we stop for the cyclist?,anxious,anxious_25,train
+"Hey, why is the kid on the scooter heading straight for us?",anxious,anxious_22,train
+Why didn't we stop for the car merging in?,anxious,anxious_25,train
+Why did we stopped right in front of the SUV next to us?,anxious,anxious_18,test
+Why didn't we stop for the car on our right?,anxious,anxious_25,train
+Why are we going so fast with the kid on the scooter right there?,anxious,anxious_03,train
+Why didn't we stop for the person with the stroller?,anxious,anxious_25,train
+"So, why aren't we slowing down for the person with the stroller?",anxious,anxious_04,test
+"Okay, why did the school bus get so close to us?",anxious,anxious_14,train
+"So, why is the school bus heading straight for us?",anxious,anxious_22,train
+Why are we going so fast with the jogger right there?,anxious,anxious_03,train
+Why aren't we slowing down for the cyclist?,anxious,anxious_04,test
+Why are we going so fast with the car on our right right there?,anxious,anxious_03,train
+Why are we still speeding up when the taxi pulling out is that close?,anxious,anxious_16,train
+Why didn't we stop for the pedestrian?,anxious,anxious_25,train
+Why did the kid on the scooter get so close to us?,anxious,anxious_14,train
+"Hey, why is the car backing out heading straight for us?",anxious,anxious_22,train
+Why is the person with the stroller heading straight for us?,anxious,anxious_22,train
+Why didn't we stop for the taxi pulling out?,anxious,anxious_25,train
+Why did we waited right in front of the school bus?,anxious,anxious_18,test
+"Wait, why aren't we slowing down for the kid on the scooter?",anxious,anxious_04,test
+"Um, why are we going so fast with the car merging in right there?",anxious,anxious_03,train
+Why is the car on our right heading straight for us?,anxious,anxious_22,train
+"So, why is the car on our left heading straight for us?",anxious,anxious_22,train
+Why are we still speeding up when the dog on the sidewalk is that close?,anxious,anxious_16,train
+"So, why did we went around right in front of the SUV next to us?",anxious,anxious_18,test
+Why did the taxi pulling out get so close to us?,anxious,anxious_14,train
+Why aren't we slowing down for the dog on the sidewalk?,anxious,anxious_04,test
+Why aren't we slowing down for the car on our left?,anxious,anxious_04,test
+Why did the motorcycle get so close to us?,anxious,anxious_14,train
+Why didn't we stop for the bus?,anxious,anxious_25,train
+Why did we changed lanes right in front of the delivery van?,anxious,anxious_18,test
+"Um, why did we stopped right in front of the car on our right?",anxious,anxious_18,test
+Why did the SUV next to us get so close to us?,anxious,anxious_14,train
+"Um, why are we going so fast with the delivery van right there?",anxious,anxious_03,train
+Why didn't we stop for the kid on the scooter?,anxious,anxious_25,train
+Why did we changed lanes right in front of the pedestrian?,anxious,anxious_18,test
+"Okay, why did we stopped right in front of the car on our left?",anxious,anxious_18,test
+Why are we still speeding up when the car on our left is that close?,anxious,anxious_16,train
+Why did we waited right in front of the car on our left?,anxious,anxious_18,test
+Why didn't we stop for the jogger?,anxious,anxious_25,train
+"Hey, why did we waited right in front of the pedestrian?",anxious,anxious_18,test
+"So, why aren't we slowing down for the taxi pulling out?",anxious,anxious_04,test
+"Hey, why did we went around right in front of the car on our left?",anxious,anxious_18,test
+Why are we going so fast with the SUV next to us right there?,anxious,anxious_03,train
+Why did we sped up right in front of the person with the stroller?,anxious,anxious_18,test
+Why aren't we slowing down for that truck?,anxious,anxious_04,test
+Why are we going so fast with the dog on the sidewalk right there?,anxious,anxious_03,train
+Why did we swerved right in front of the cyclist?,anxious,anxious_18,test
+"Hey, why did we sped up right in front of the bus?",anxious,anxious_18,test
+Why are we still speeding up when the school bus is that close?,anxious,anxious_16,train
+"Okay, why did we turned right right in front of the car merging in?",anxious,anxious_18,test
+Why is the delivery van heading straight for us?,anxious,anxious_22,train
+Why did we waited right in front of that truck?,anxious,anxious_18,test
+"Wait, why did we slowed down right in front of the school bus?",anxious,anxious_18,test
+Why did we nudged to the right right in front of the cyclist?,anxious,anxious_18,test
+Why did we nudged to the right right in front of the jogger?,anxious,anxious_18,test
+Why did we turned left right in front of the car merging in?,anxious,anxious_18,test
+"Okay, why did we sped up right in front of the car on our right?",anxious,anxious_18,test
+"So, why did we went around right in front of the car behind us?",anxious,anxious_18,test
+Why did we nudged to the right right in front of the car on our right?,anxious,anxious_18,test
+Why aren't we slowing down for the pedestrian?,anxious,anxious_04,test
+Why is the SUV next to us heading straight for us?,anxious,anxious_22,train
+Why did the jogger get so close to us?,anxious,anxious_14,train
+"Hey, why are we going so fast with the motorcycle right there?",anxious,anxious_03,train
+"So, why are we going so fast with the car backing out right there?",anxious,anxious_03,train
+Why did the cyclist get so close to us?,anxious,anxious_14,train
+"Wait, what if the car behind us pulls out right in front of us?",anxious,anxious_08,train
+Are we going to stop in time for the bus?,anxious,anxious_02,train
+How close did we just come to the motorcycle?,anxious,anxious_20,train
+Aren't we way too close to the car ahead?,anxious,anxious_07,test
+Are we going to stop in time for the jogger?,anxious,anxious_02,train
+Is something wrong with the brakes?,anxious,anxious_21,train
+Can we pull over right now?,anxious,anxious_19,train
+"So, is it safe to merge with the car on our left so close?",anxious,anxious_17,train
+"Hey, does the car know the bus is right next to us?",anxious,anxious_12,train
+Is the dog on the sidewalk going to run into us at the parking lot exit?,anxious,anxious_26,train
+"Hey, are we going to stop in time for the taxi pulling out?",anxious,anxious_02,train
+Are we going to hit that truck?,anxious,anxious_01,train
+"Hey, is the car on our right about to cut in front of us?",anxious,anxious_11,train
+"Hey, is the bus about to cut in front of us?",anxious,anxious_11,train
+Are we skidding?,anxious,anxious_27,test
+How close did we just come to the school bus?,anxious,anxious_20,train
+"Wait, will we get through the roundabout before the car on our right reaches us?",anxious,anxious_15,train
+Is the cyclist going to hit us?,anxious,anxious_00,train
+Does the car know the dog on the sidewalk is right next to us?,anxious,anxious_12,train
+Does the car know that truck is right next to us?,anxious,anxious_12,train
+What if the motorcycle pulls out right in front of us?,anxious,anxious_08,train
+"So, will we get through the tunnel exit before the cyclist reaches us?",anxious,anxious_15,train
+"So, should we really be going this fast through the construction zone?",anxious,anxious_23,test
+Aren't we way too close to the bus ahead?,anxious,anxious_07,test
+Aren't we way too close to the SUV in front of us?,anxious,anxious_07,test
+Did you see the car on our right coming right at us?,anxious,anxious_05,test
+Is it safe to brake with the taxi pulling out so close?,anxious,anxious_17,train
+Is the jogger going to run into us at the bridge?,anxious,anxious_26,train
+"Okay, what happens if the SUV in front of us slams on its brakes?",anxious,anxious_13,train
+How close did we just come to the car on our left?,anxious,anxious_20,train
+What if the person with the stroller pulls out right in front of us?,anxious,anxious_08,train
+Is the car on our right going to hit us?,anxious,anxious_00,train
+Is the dog on the sidewalk going to run into us at the four-way stop?,anxious,anxious_26,train
+Is the kid on the scooter about to cut in front of us?,anxious,anxious_11,train
+Are we going to hit the delivery van?,anxious,anxious_01,train
+"Hey, is it safe to turn left with the car on our left so close?",anxious,anxious_17,train
+Is the person with the stroller going to hit us?,anxious,anxious_00,train
+"Okay, what if the dog on the sidewalk pulls out right in front of us?",anxious,anxious_08,train
+"Um, will we get through the roundabout before the kid on the scooter reaches us?",anxious,anxious_15,train
+"Okay, is the taxi pulling out going to hit us?",anxious,anxious_00,train
+Did you see the motorcycle coming right at us?,anxious,anxious_05,test
+"So, should we really be going this fast through the roundabout?",anxious,anxious_23,test
+Is the car on our left going to hit us?,anxious,anxious_00,train
+"Wait, will we get through the merge before the bus reaches us?",anxious,anxious_15,train
+"Um, is the car behind us about to cut in front of us?",anxious,anxious_11,train
+"Hey, did we almost hit the school bus on that curve?",anxious,anxious_10,train
+"Okay, did we almost hit the motorcycle near the bridge?",anxious,anxious_10,train
+Is it safe to speed up with the bus so close?,anxious,anxious_17,train
+Did we almost hit the taxi pulling out on that curve?,anxious,anxious_10,train
+"Wait, is the delivery van about to cut in front of us?",anxious,anxious_11,train
+Are we going to hit the car on our right?,anxious,anxious_01,train
+Is it safe to brake with the car behind us so close?,anxious,anxious_17,train
+Are we going to stop in time for the pedestrian?,anxious,anxious_02,train
+"Can you please slow down, the SUV next to us is really close?",anxious,anxious_09,train
+Is the motorcycle going to hit us?,anxious,anxious_00,train
+What if the bus pulls out right in front of us?,anxious,anxious_08,train
+"Um, should we really be going this fast through the crosswalk?",anxious,anxious_23,test
+"Okay, will we get through the intersection before the delivery van reaches us?",anxious,anxious_15,train
+Did you see the delivery van coming right at us?,anxious,anxious_05,test
+How close did we just come to the car on our right?,anxious,anxious_20,train
+Are we going to crash into the bus ahead?,anxious,anxious_24,test
+"Can you please slow down, the kid on the scooter is really close?",anxious,anxious_09,train
+"Can you please slow down, the bus is really close?",anxious,anxious_09,train
+"Can you please slow down, the cyclist is really close?",anxious,anxious_09,train
+"Hey, is the SUV next to us going to hit us?",anxious,anxious_00,train
+How close did we just come to the dog on the sidewalk?,anxious,anxious_20,train
+"Can you please slow down, the car merging in is really close?",anxious,anxious_09,train
+What if the delivery van pulls out right in front of us?,anxious,anxious_08,train
+"So, did we almost hit the SUV next to us just now?",anxious,anxious_10,train
+Is the taxi pulling out about to cut in front of us?,anxious,anxious_11,train
+Is the SUV next to us about to cut in front of us?,anxious,anxious_11,train
+Does the car know the taxi pulling out is right next to us?,anxious,anxious_12,train
+Are we going to stop in time for the school bus?,anxious,anxious_02,train
+Are we going to hit the car behind us?,anxious,anxious_01,train
+"Hey, are we going to stop in time for the car merging in?",anxious,anxious_02,train
+Is that truck going to run into us at the four-way stop?,anxious,anxious_26,train
+What happens if the van ahead slams on its brakes?,anxious,anxious_13,train
+Is the car merging in going to hit us?,anxious,anxious_00,train
+"Wait, does the car know the cyclist is right next to us?",anxious,anxious_12,train
+Are we going to crash into the truck in front of us?,anxious,anxious_24,test
+Are we going to crash into the van ahead?,anxious,anxious_24,test
+Is the delivery van going to run into us at the roundabout?,anxious,anxious_26,train
+How close did we just come to the pedestrian?,anxious,anxious_20,train
+"Hey, can you please slow down, the car backing out is really close?",anxious,anxious_09,train
+"Wait, are we going to stop in time for the car on our left?",anxious,anxious_02,train
+"Wait, is it safe to swerve with the car behind us so close?",anxious,anxious_17,train
+Did you see the cyclist coming right at us?,anxious,anxious_05,test
+Aren't we way too close to the van ahead?,anxious,anxious_07,test
+Is the car on our left about to cut in front of us?,anxious,anxious_11,train
+"Hey, did we almost hit the car on our right near the bridge?",anxious,anxious_10,train
+Should we really be going this fast through the merge?,anxious,anxious_23,test
+Is the dog on the sidewalk about to cut in front of us?,anxious,anxious_11,train
+Is the kid on the scooter going to hit us?,anxious,anxious_00,train
+Are we going to hit the bus?,anxious,anxious_01,train
+Did we almost hit the cyclist a second ago?,anxious,anxious_10,train
+Did you see the car behind us coming right at us?,anxious,anxious_05,test
+"Can you please slow down, the delivery van is really close?",anxious,anxious_09,train
+"Wait, what if the cyclist pulls out right in front of us?",anxious,anxious_08,train
+Did you see the jogger coming right at us?,anxious,anxious_05,test
+"So, what if the jogger pulls out right in front of us?",anxious,anxious_08,train
+Are we going to crash into the car ahead?,anxious,anxious_24,test
+How close did we just come to the car merging in?,anxious,anxious_20,train
+Did we almost hit the SUV next to us a second ago?,anxious,anxious_10,train
+"Hey, did we almost hit the person with the stroller a second ago?",anxious,anxious_10,train
+What happens if the bus ahead slams on its brakes?,anxious,anxious_13,train
+Is it safe to swerve with the pedestrian so close?,anxious,anxious_17,train
+Are we going to hit the school bus?,anxious,anxious_01,train
+"So, is that truck about to cut in front of us?",anxious,anxious_11,train
+"Can you please slow down, the jogger is really close?",anxious,anxious_09,train
+Did we almost hit the car merging in a second ago?,anxious,anxious_10,train
+Is it safe to turn right with the SUV next to us so close?,anxious,anxious_17,train
+Is the jogger going to hit us?,anxious,anxious_00,train
+Are we going to crash into the car we're following?,anxious,anxious_24,test
+"So, should we really be going this fast through the on-ramp?",anxious,anxious_23,test
+How close did we just come to the taxi pulling out?,anxious,anxious_20,train
+What if the school bus pulls out right in front of us?,anxious,anxious_08,train
+Should we really be going this fast through the stop sign?,anxious,anxious_23,test
+Is the car behind us going to hit us?,anxious,anxious_00,train
+Did we almost hit the dog on the sidewalk just now?,anxious,anxious_10,train
+Is it safe to pull over with the jogger so close?,anxious,anxious_17,train
+What if the car on our right pulls out right in front of us?,anxious,anxious_08,train
+Is the school bus going to hit us?,anxious,anxious_00,train
+"Okay, should we really be going this fast through the parking lot exit?",anxious,anxious_23,test
+"Can you please slow down, that truck is really close?",anxious,anxious_09,train
+"Um, is the car backing out going to hit us?",anxious,anxious_00,train
+Is the car on our right going to run into us at the on-ramp?,anxious,anxious_26,train
+Did we almost hit the bus back there?,anxious,anxious_10,train
+"Hey, did you see the kid on the scooter coming right at us?",anxious,anxious_05,test
+"Can you please slow down, the car on our left is really close?",anxious,anxious_09,train
+"Um, how close did we just come to the jogger?",anxious,anxious_20,train
+"So, does the car know the pedestrian is right next to us?",anxious,anxious_12,train
+Will we get through the roundabout before the bus reaches us?,anxious,anxious_15,train
+Does the car know the car merging in is right next to us?,anxious,anxious_12,train
+Did we almost hit the pedestrian back there?,anxious,anxious_10,train
+What happens if the car ahead slams on its brakes?,anxious,anxious_13,train
+Is it safe to turn right with the taxi pulling out so close?,anxious,anxious_17,train
+Is the car on our right going to run into us at the light?,anxious,anxious_26,train
+"Wait, what if the car merging in pulls out right in front of us?",anxious,anxious_08,train
+Is the car behind us going to run into us at the next corner?,anxious,anxious_26,train
+How close did we just come to that truck?,anxious,anxious_20,train
+"Hey, will we get through the next corner before the car behind us reaches us?",anxious,anxious_15,train
+Is the car on our right going to run into us at the parking lot exit?,anxious,anxious_26,train
+"So, aren't we way too close to the truck in front of us?",anxious,anxious_07,test
+Will we get through the crosswalk before the kid on the scooter reaches us?,anxious,anxious_15,train
+Is the taxi pulling out going to run into us at the school zone?,anxious,anxious_26,train
+What if the taxi pulling out pulls out right in front of us?,anxious,anxious_08,train
+Are we going to crash into the SUV in front of us?,anxious,anxious_24,test
+"Wait, are we going to stop in time for the person with the stroller?",anxious,anxious_02,train
+How close did we just come to the delivery van?,anxious,anxious_20,train
+Should we really be going this fast through the intersection?,anxious,anxious_23,test
+Are we going to stop in time for the cyclist?,anxious,anxious_02,train
+Are we going to hit the motorcycle?,anxious,anxious_01,train
+"Hey, is the pedestrian about to cut in front of us?",anxious,anxious_11,train
+Will we get through the crosswalk before the bus reaches us?,anxious,anxious_15,train
+Are we going to hit the kid on the scooter?,anxious,anxious_01,train
+Are we going to hit the taxi pulling out?,anxious,anxious_01,train
+Does the car know the car on our right is right next to us?,anxious,anxious_12,train
+Did you see the car backing out coming right at us?,anxious,anxious_05,test
+Is the jogger going to run into us at the merge?,anxious,anxious_26,train
+Is it safe to change lanes with the kid on the scooter so close?,anxious,anxious_17,train
+Will we get through the tunnel exit before the car on our right reaches us?,anxious,anxious_15,train
+Should we really be going this fast through the bridge?,anxious,anxious_23,test
+"So, are we going to stop in time for the car backing out?",anxious,anxious_02,train
+What happens if the car we're following slams on its brakes?,anxious,anxious_13,train
+Did you see the bus coming right at us?,anxious,anxious_05,test
+"Wait, will we get through the bridge before the car backing out reaches us?",anxious,anxious_15,train
+Is it safe to change lanes with the SUV next to us so close?,anxious,anxious_17,train
+"Okay, what happens if the truck in front of us slams on its brakes?",anxious,anxious_13,train
+Did we almost hit the car backing out back there?,anxious,anxious_10,train
+Is it safe to turn left with the car behind us so close?,anxious,anxious_17,train
+How close did we just come to the cyclist?,anxious,anxious_20,train
+Are we going to hit the car backing out?,anxious,anxious_01,train
+Did we almost hit that truck near the bridge?,anxious,anxious_10,train
+Does the car know the car behind us is right next to us?,anxious,anxious_12,train
+Is the person with the stroller going to run into us at the merge?,anxious,anxious_26,train
+Are we going to stop in time for the car on our right?,anxious,anxious_02,train
+Are we going to hit the person with the stroller?,anxious,anxious_01,train
+"Can you please slow down, the car on our right is really close?",anxious,anxious_09,train
+Are we going to stop in time for that truck?,anxious,anxious_02,train
+Is the pedestrian going to hit us?,anxious,anxious_00,train
+"Wait, what if the SUV next to us pulls out right in front of us?",anxious,anxious_08,train
+Is that truck going to run into us at the merge?,anxious,anxious_26,train
+Did we almost hit the cyclist?,anxious,anxious_10,train
+"So, what if the pedestrian pulls out right in front of us?",anxious,anxious_08,train
+How close did we just come to the SUV next to us?,anxious,anxious_20,train
+Does the car know the motorcycle is right next to us?,anxious,anxious_12,train
+"Okay, aren't we way too close to the car we're following?",anxious,anxious_07,test
+Will we get through the on-ramp before the delivery van reaches us?,anxious,anxious_15,train
+Should we really be going this fast through the tunnel exit?,anxious,anxious_23,test
+Did we almost hit the delivery van?,anxious,anxious_10,train
+How close did we just come to the car behind us?,anxious,anxious_20,train
+Should we really be going this fast through the four-way stop?,anxious,anxious_23,test
+Will we get through the four-way stop before that truck reaches us?,anxious,anxious_15,train
+What if the car backing out pulls out right in front of us?,anxious,anxious_08,train
+Does the car know the person with the stroller is right next to us?,anxious,anxious_12,train
+"Okay, is the car merging in about to cut in front of us?",anxious,anxious_11,train
+Is the motorcycle going to run into us at the tunnel exit?,anxious,anxious_26,train
+Are we going to stop in time for the motorcycle?,anxious,anxious_02,train
+Is the taxi pulling out going to run into us at the crosswalk?,anxious,anxious_26,train
+"Wait, is it safe to change lanes with the cyclist so close?",anxious,anxious_17,train
+Are we going to stop in time for the SUV next to us?,anxious,anxious_02,train
+How close did we just come to the person with the stroller?,anxious,anxious_20,train
+Is the jogger about to cut in front of us?,anxious,anxious_11,train
+"Hey, will we get through the construction zone before the dog on the sidewalk reaches us?",anxious,anxious_15,train
+Is the cyclist going to run into us at the construction zone?,anxious,anxious_26,train
+Is the dog on the sidewalk going to hit us?,anxious,anxious_00,train
+How close did we just come to the kid on the scooter?,anxious,anxious_20,train
+Is the car backing out about to cut in front of us?,anxious,anxious_11,train
+Is it safe to turn right with the car merging in so close?,anxious,anxious_17,train
+Is it safe to pull over with the car backing out so close?,anxious,anxious_17,train
+"So, will we get through the merge before the motorcycle reaches us?",anxious,anxious_15,train
+Is it safe to change lanes with the taxi pulling out so close?,anxious,anxious_17,train
+Is the bus going to run into us at the parking lot exit?,anxious,anxious_26,train
+Is the pedestrian going to run into us at the next corner?,anxious,anxious_26,train
+Did you see the school bus coming right at us?,anxious,anxious_05,test
+Does the car know the delivery van is right next to us?,anxious,anxious_12,train
+Will we get through the roundabout before the taxi pulling out reaches us?,anxious,anxious_15,train
+"Um, is it safe to speed up with the car behind us so close?",anxious,anxious_17,train
+"So, is the person with the stroller going to run into us at the roundabout?",anxious,anxious_26,train
+Is it safe to merge with the taxi pulling out so close?,anxious,anxious_17,train
+"Can you please slow down, the car behind us is really close?",anxious,anxious_09,train
+"Wait, did you see the person with the stroller coming right at us?",anxious,anxious_05,test
+Is it safe to slow down with that truck so close?,anxious,anxious_17,train
+Is it safe to change lanes with the bus so close?,anxious,anxious_17,train
+"Okay, is the motorcycle going to run into us at the parking lot exit?",anxious,anxious_26,train
+Is the cyclist about to cut in front of us?,anxious,anxious_11,train
+Will we get through the next corner before the bus reaches us?,anxious,anxious_15,train
+"Hey, did we almost hit the bus near the bridge?",anxious,anxious_10,train
+Is it safe to turn left with the jogger so close?,anxious,anxious_17,train
+Is the jogger going to run into us at the light?,anxious,anxious_26,train
+Is the bus going to hit us?,anxious,anxious_00,train
+Are we going to hit the car merging in?,anxious,anxious_01,train
+"So, is the SUV next to us going to run into us at the bridge?",anxious,anxious_26,train
+Did you see the taxi pulling out coming right at us?,anxious,anxious_05,test
+Is the car merging in going to run into us at the school zone?,anxious,anxious_26,train
+Should we really be going this fast through the school zone?,anxious,anxious_23,test
+Did we almost hit the cyclist on that curve?,anxious,anxious_10,train
+Will we get through the roundabout before the cyclist reaches us?,anxious,anxious_15,train
+Is the person with the stroller going to run into us at the light?,anxious,anxious_26,train
+"So, what if the car on our left pulls out right in front of us?",anxious,anxious_08,train
+Is it safe to speed up with the cyclist so close?,anxious,anxious_17,train
+Did we almost hit the person with the stroller near the bridge?,anxious,anxious_10,train
+"Wait, is it safe to brake with the dog on the sidewalk so close?",anxious,anxious_17,train
+"Um, are we going to stop in time for the car behind us?",anxious,anxious_02,train
+Did we almost hit the pedestrian?,anxious,anxious_10,train
+Did you see that truck coming right at us?,anxious,anxious_05,test
+Will we get through the on-ramp before the dog on the sidewalk reaches us?,anxious,anxious_15,train
+Did we almost hit the car on our left at the last light?,anxious,anxious_10,train
+Is the car merging in going to run into us at the bridge?,anxious,anxious_26,train
+Is the pedestrian going to run into us at the school zone?,anxious,anxious_26,train
+Does the car know the car on our left is right next to us?,anxious,anxious_12,train
+"Okay, did we almost hit the kid on the scooter?",anxious,anxious_10,train
+How close did we just come to the car backing out?,anxious,anxious_20,train
+Did we almost hit the bus on that curve?,anxious,anxious_10,train
+Did you see the pedestrian coming right at us?,anxious,anxious_05,test
+"Um, is it safe to turn right with that truck so close?",anxious,anxious_17,train
+"Hey, are we going to stop in time for the delivery van?",anxious,anxious_02,train
+"Um, are we going to hit the cyclist?",anxious,anxious_01,train
+"Hey, is it safe to nudge to the right with the taxi pulling out so close?",anxious,anxious_17,train
+What if that truck pulls out right in front of us?,anxious,anxious_08,train
+Is it safe to brake with the SUV next to us so close?,anxious,anxious_17,train
+"So, is it safe to go around with the car on our right so close?",anxious,anxious_17,train
+"Hey, is it safe to pull over with the car on our right so close?",anxious,anxious_17,train
+Did you see the car merging in coming right at us?,anxious,anxious_05,test
+Is it safe to swerve with the SUV next to us so close?,anxious,anxious_17,train
+Is the school bus about to cut in front of us?,anxious,anxious_11,train
+Will we get through the merge before the car on our left reaches us?,anxious,anxious_15,train
+Will we get through the light before the kid on the scooter reaches us?,anxious,anxious_15,train
+Will we get through the merge before the car backing out reaches us?,anxious,anxious_15,train
+Will we get through the construction zone before the cyclist reaches us?,anxious,anxious_15,train
+Will we get through the light before the bus reaches us?,anxious,anxious_15,train
+Should we really be going this fast through the light?,anxious,anxious_23,test
+Is it safe to wait with the taxi pulling out so close?,anxious,anxious_17,train
+Is it safe to go around with the cyclist so close?,anxious,anxious_17,train
+"So, did we almost hit the delivery van back there?",anxious,anxious_10,train
+Is it safe to turn right with the dog on the sidewalk so close?,anxious,anxious_17,train
+"Wait, what if the kid on the scooter pulls out right in front of us?",anxious,anxious_08,train
+Is the motorcycle about to cut in front of us?,anxious,anxious_11,train
+Will we get through the parking lot exit before the person with the stroller reaches us?,anxious,anxious_15,train
+Did we almost hit the car merging in near the bridge?,anxious,anxious_10,train
+Did we almost hit the car behind us just now?,anxious,anxious_10,train
+Does the car know the jogger is right next to us?,anxious,anxious_12,train
+Did we almost hit the school bus near the bridge?,anxious,anxious_10,train
+Is it safe to turn right with the car on our left so close?,anxious,anxious_17,train
+Is the dog on the sidewalk going to run into us at the light?,anxious,anxious_26,train
+Will we get through the stop sign before the SUV next to us reaches us?,anxious,anxious_15,train
+Did we almost hit the car on our left a second ago?,anxious,anxious_10,train
+Is it safe to turn left with the dog on the sidewalk so close?,anxious,anxious_17,train
+Did we almost hit the kid on the scooter back there?,anxious,anxious_10,train
+Did we almost hit the car behind us?,anxious,anxious_10,train
+Does the car know the car backing out is right next to us?,anxious,anxious_12,train
+Will we get through the construction zone before the car on our left reaches us?,anxious,anxious_15,train
+Is it safe to pull over with that truck so close?,anxious,anxious_17,train
+Is it safe to change lanes with that truck so close?,anxious,anxious_17,train
+"Okay, will we get through the school zone before the dog on the sidewalk reaches us?",anxious,anxious_15,train
+Is the person with the stroller about to cut in front of us?,anxious,anxious_11,train
+Is the SUV next to us going to run into us at the parking lot exit?,anxious,anxious_26,train
+Will we get through the stop sign before the motorcycle reaches us?,anxious,anxious_15,train
+Will we get through the crosswalk before the pedestrian reaches us?,anxious,anxious_15,train
+Does the car know the kid on the scooter is right next to us?,anxious,anxious_12,train
+Did we almost hit the car merging in back there?,anxious,anxious_10,train
+Will we get through the four-way stop before the taxi pulling out reaches us?,anxious,anxious_15,train
+Is it safe to merge with the SUV next to us so close?,anxious,anxious_17,train
+Are we going to stop in time for the kid on the scooter?,anxious,anxious_02,train
+Will we get through the light before the car behind us reaches us?,anxious,anxious_15,train
+Is the person with the stroller going to run into us at the bridge?,anxious,anxious_26,train
+"Can you please slow down, the taxi pulling out is really close?",anxious,anxious_09,train
+Should we really be going this fast through the next corner?,anxious,anxious_23,test
+Did we almost hit the pedestrian just now?,anxious,anxious_10,train
+Is the taxi pulling out going to run into us at the bridge?,anxious,anxious_26,train
+How close did we just come to the bus?,anxious,anxious_20,train
+Is it safe to merge with the car backing out so close?,anxious,anxious_17,train
+Will we get through the construction zone before the jogger reaches us?,anxious,anxious_15,train
+Is it safe to speed up with the kid on the scooter so close?,anxious,anxious_17,train
+Did we almost hit the delivery van on that curve?,anxious,anxious_10,train
+"Can you please slow down, the dog on the sidewalk is really close?",anxious,anxious_09,train
+Is the delivery van going to hit us?,anxious,anxious_00,train
+"Hey, will we get through the tunnel exit before the school bus reaches us?",anxious,anxious_15,train
+Is the school bus going to run into us at the merge?,anxious,anxious_26,train
+Is the bus going to run into us at the construction zone?,anxious,anxious_26,train
+Did we almost hit the kid on the scooter on that curve?,anxious,anxious_10,train
+Is the car on our right going to run into us at the four-way stop?,anxious,anxious_26,train
+"Um, will we get through the parking lot exit before the SUV next to us reaches us?",anxious,anxious_15,train
+Are we going to hit the SUV next to us?,anxious,anxious_01,train
+Will we get through the parking lot exit before the motorcycle reaches us?,anxious,anxious_15,train
+Are we going to stop in time for the dog on the sidewalk?,anxious,anxious_02,train
+Did you see the dog on the sidewalk coming right at us?,anxious,anxious_05,test
+Will we get through the school zone before the car on our left reaches us?,anxious,anxious_15,train
+Will we get through the on-ramp before the cyclist reaches us?,anxious,anxious_15,train
+"Okay, will we get through the on-ramp before the jogger reaches us?",anxious,anxious_15,train
+Will we get through the light before the car backing out reaches us?,anxious,anxious_15,train
+Are we going to hit the pedestrian?,anxious,anxious_01,train
+Did we almost hit the kid on the scooter a second ago?,anxious,anxious_10,train
+"So, did we almost hit the car on our right a second ago?",anxious,anxious_10,train
+Did you see the SUV next to us coming right at us?,anxious,anxious_05,test
+Did you see the car on our left coming right at us?,anxious,anxious_05,test
+"Can you please slow down, the motorcycle is really close?",anxious,anxious_09,train
+Is the dog on the sidewalk going to run into us at the stop sign?,anxious,anxious_26,train
+Is the kid on the scooter going to run into us at the four-way stop?,anxious,anxious_26,train
+"Can you please slow down, the school bus is really close?",anxious,anxious_09,train
+Are we going to hit the jogger?,anxious,anxious_01,train
+Did we almost hit the car on our left on that curve?,anxious,anxious_10,train
+Did we almost hit the taxi pulling out?,anxious,anxious_10,train
+"Um, did we almost hit the dog on the sidewalk near the bridge?",anxious,anxious_10,train
+"Can you please slow down, the pedestrian is really close?",anxious,anxious_09,train
+Why did we stop at the parking lot exit?,calm,calm_03,train
+Why are we going this speed?,calm,calm_07,train
+Why did we merge for the person with the stroller?,calm,calm_29,test
+Why are we merging at the crosswalk?,calm,calm_30,train
+"So, why did we turn right for the kid on the scooter?",calm,calm_29,test
+"Okay, why did we stop at the stop sign?",calm,calm_03,train
+Why are we stopping here?,calm,calm_19,test
+Why are we turning right at the stop sign?,calm,calm_30,train
+Why are we following the truck in front of us?,calm,calm_31,train
+Why did we let the pedestrian go first at the light?,calm,calm_28,train
+"Wait, why are we following the SUV in front of us?",calm,calm_31,train
+Why did we stop just now?,calm,calm_11,train
+"Okay, why are we in this lane?",calm,calm_20,test
+Why did we let the jogger go first at the four-way stop?,calm,calm_28,train
+"Um, why did we start moving again?",calm,calm_25,train
+"Um, why did we let the school bus go first at the next corner?",calm,calm_28,train
+"Okay, why did we stop at the school zone?",calm,calm_03,train
+Why did we wait?,calm,calm_11,train
+"Okay, why did we stop at the bridge?",calm,calm_03,train
+Why did we let the car on our right go first at the roundabout?,calm,calm_28,train
+"Um, why did we let the car on our right go first at the tunnel exit?",calm,calm_28,train
+Why did we turn left for the person with the stroller?,calm,calm_29,test
+Why are we changing lanes at the stop sign?,calm,calm_30,train
+"Okay, why did we slow down for the taxi pulling out?",calm,calm_29,test
+"Okay, why did we let the delivery van go first at the next corner?",calm,calm_28,train
+Why did we wait for the car on our left?,calm,calm_29,test
+Why are we following the bus ahead?,calm,calm_31,train
+"Wait, why did we change lanes for the SUV next to us?",calm,calm_29,test
+Why are we following the car ahead?,calm,calm_31,train
+Why did we merge for the kid on the scooter?,calm,calm_29,test
+Why are we changing lanes at the four-way stop?,calm,calm_30,train
+Why did we let the motorcycle go first at the bridge?,calm,calm_28,train
+Why did we change lanes for the car merging in?,calm,calm_29,test
+Why did we let the pedestrian go first at the stop sign?,calm,calm_28,train
+Why are we slowing down at the crosswalk?,calm,calm_30,train
+"Um, why did we stop for the taxi pulling out?",calm,calm_29,test
+"Okay, why did we stop at the crosswalk?",calm,calm_03,train
+Why are we turning left at the crosswalk?,calm,calm_30,train
+Why did we let that truck go first at the stop sign?,calm,calm_28,train
+Why did we stop at the on-ramp?,calm,calm_03,train
+"So, why did we turn right for the bus?",calm,calm_29,test
+Why did we let the car merging in go first at the roundabout?,calm,calm_28,train
+Why did we let the pedestrian go first at the bridge?,calm,calm_28,train
+Why did we let the car merging in go first at the on-ramp?,calm,calm_28,train
+Why are we turning left at the stop sign?,calm,calm_30,train
+"Okay, why did we merge for the dog on the sidewalk?",calm,calm_29,test
+Why did we let the school bus go first at the tunnel exit?,calm,calm_28,train
+"Hey, why are we following the car we're following?",calm,calm_31,train
+"Okay, why did we turn right for the taxi pulling out?",calm,calm_29,test
+Why did we turn right for the car behind us?,calm,calm_29,test
+Why did we stop at the last light?,calm,calm_11,train
+Why did we stop at the construction zone?,calm,calm_03,train
+Why did we merge for the taxi pulling out?,calm,calm_29,test
+Why did we turn right for the delivery van?,calm,calm_29,test
+Why did we pull over near the bridge?,calm,calm_11,train
+"Um, why did we change lanes on that curve?",calm,calm_11,train
+"Um, why did we let the cyclist go first at the roundabout?",calm,calm_28,train
+"Hey, why did we let the delivery van go first at the crosswalk?",calm,calm_28,train
+Why did we brake near the bridge?,calm,calm_11,train
+Why did we let the car on our left go first at the crosswalk?,calm,calm_28,train
+"Okay, why are we stopping at the bridge?",calm,calm_30,train
+Why did we change lanes near the bridge?,calm,calm_11,train
+Why did we turn left a second ago?,calm,calm_11,train
+Why did we pull over a second ago?,calm,calm_11,train
+"Hey, why did we turn left?",calm,calm_11,train
+Why did we let the motorcycle go first at the stop sign?,calm,calm_28,train
+Why did we let the car backing out go first at the four-way stop?,calm,calm_28,train
+Why did we let the school bus go first at the light?,calm,calm_28,train
+Why are we following the van ahead?,calm,calm_31,train
+Why did we speed up a second ago?,calm,calm_11,train
+Why did we stop at the tunnel exit?,calm,calm_03,train
+Why are we slowing down at the parking lot exit?,calm,calm_30,train
+Why did we change lanes for the car backing out?,calm,calm_29,test
+Why did we change lanes at the last light?,calm,calm_11,train
+Why did we stop at the next corner?,calm,calm_03,train
+Why did we stop at the four-way stop?,calm,calm_03,train
+Why did we swerve?,calm,calm_11,train
+Why did we let the car on our right go first at the four-way stop?,calm,calm_28,train
+Why did we let the car merging in go first at the parking lot exit?,calm,calm_28,train
+Why did we slow down for the motorcycle?,calm,calm_29,test
+"So, why are we merging at the stop sign?",calm,calm_30,train
+Why did we turn left for that truck?,calm,calm_29,test
+"Um, why did we nudge to the right near the bridge?",calm,calm_11,train
+Why did we wait for the jogger?,calm,calm_29,test
+Why are we waiting at the construction zone?,calm,calm_30,train
+Why did we merge at the last light?,calm,calm_11,train
+Why are we changing lanes at the bridge?,calm,calm_30,train
+Why did we let the school bus go first at the bridge?,calm,calm_28,train
+Why did we pull over?,calm,calm_11,train
+Why did we turn right for the jogger?,calm,calm_29,test
+"Um, why did we let the delivery van go first at the four-way stop?",calm,calm_28,train
+Why did we let the car merging in go first at the stop sign?,calm,calm_28,train
+Why are we turning right at the parking lot exit?,calm,calm_30,train
+Why did we turn left for the pedestrian?,calm,calm_29,test
+Why did we let the taxi pulling out go first at the next corner?,calm,calm_28,train
+Why did we stop a second ago?,calm,calm_11,train
+Why are we waiting at the school zone?,calm,calm_30,train
+Why are we stopping at the merge?,calm,calm_30,train
+Why did we change lanes for the pedestrian?,calm,calm_29,test
+"Okay, why did we let the jogger go first at the stop sign?",calm,calm_28,train
+Why did we let the dog on the sidewalk go first at the bridge?,calm,calm_28,train
+Why are we turning left at the tunnel exit?,calm,calm_30,train
+Why did we wait for that truck?,calm,calm_29,test
+Why did we pull over back there?,calm,calm_11,train
+Why did we let the person with the stroller go first at the tunnel exit?,calm,calm_28,train
+Why are we merging at the roundabout?,calm,calm_30,train
+Why are we waiting at the roundabout?,calm,calm_30,train
+Why did we let the car backing out go first at the merge?,calm,calm_28,train
+"Hey, why did we pull over on that curve?",calm,calm_11,train
+Why did we stop at the intersection?,calm,calm_03,train
+Why did we let the taxi pulling out go first at the four-way stop?,calm,calm_28,train
+Why are we turning left at the parking lot exit?,calm,calm_30,train
+"Okay, why did we let the dog on the sidewalk go first at the light?",calm,calm_28,train
+Why did we let that truck go first at the roundabout?,calm,calm_28,train
+Why did we let the pedestrian go first at the intersection?,calm,calm_28,train
+"Okay, why did we turn left for the delivery van?",calm,calm_29,test
+"Hey, why did we change lanes for the person with the stroller?",calm,calm_29,test
+Why did we slow down for the jogger?,calm,calm_29,test
+"Um, why did we turn right on that curve?",calm,calm_11,train
+Why did we let the taxi pulling out go first at the stop sign?,calm,calm_28,train
+Why did we turn right for the person with the stroller?,calm,calm_29,test
+Why did we turn right for the pedestrian?,calm,calm_29,test
+Why did we let the car backing out go first at the on-ramp?,calm,calm_28,train
+Why did we swerve a second ago?,calm,calm_11,train
+Why are we stopping at the next corner?,calm,calm_30,train
+Why did we stop for the car backing out?,calm,calm_29,test
+Why did we change lanes back there?,calm,calm_11,train
+Why did we slow down for the car behind us?,calm,calm_29,test
+"Wait, why did we turn left at the last light?",calm,calm_11,train
+Why did we let the dog on the sidewalk go first at the parking lot exit?,calm,calm_28,train
+Why are we slowing down at the intersection?,calm,calm_30,train
+"Um, why did we slow down?",calm,calm_11,train
+"Hey, why did we let the pedestrian go first at the crosswalk?",calm,calm_28,train
+Why did we slow down for the bus?,calm,calm_29,test
+Why did we stop near the bridge?,calm,calm_11,train
+Why did we let the motorcycle go first at the parking lot exit?,calm,calm_28,train
+Why did we wait for the kid on the scooter?,calm,calm_29,test
+"Okay, why did we wait near the bridge?",calm,calm_11,train
+Why did we merge just now?,calm,calm_11,train
+Why are we merging at the tunnel exit?,calm,calm_30,train
+Why did we go around at the last light?,calm,calm_11,train
+Why did we stop at the light?,calm,calm_03,train
+Why did we let the car merging in go first at the tunnel exit?,calm,calm_28,train
+Why did we change lanes for the car on our left?,calm,calm_29,test
+Why did we turn right for the car merging in?,calm,calm_29,test
+Why did we pull over just now?,calm,calm_11,train
+"Hey, why are we waiting at the crosswalk?",calm,calm_30,train
+"Wait, why did we slow down on that curve?",calm,calm_11,train
+"Hey, why are we merging at the next corner?",calm,calm_30,train
+"Wait, why did we stop for the pedestrian?",calm,calm_29,test
+"Wait, why are we stopping at the school zone?",calm,calm_30,train
+Why did we brake?,calm,calm_11,train
+Why are we slowing down at the light?,calm,calm_30,train
+Why did we change lanes?,calm,calm_11,train
+Why did we nudge to the right on that curve?,calm,calm_11,train
+Why did we stop at the roundabout?,calm,calm_03,train
+Why are we waiting at the parking lot exit?,calm,calm_30,train
+Why did we turn right for that truck?,calm,calm_29,test
+Why did we turn right for the cyclist?,calm,calm_29,test
+Why are we turning left at the four-way stop?,calm,calm_30,train
+Why are we turning right at the next corner?,calm,calm_30,train
+Why did we turn right for the car on our left?,calm,calm_29,test
+Why did we let the SUV next to us go first at the next corner?,calm,calm_28,train
+Why did we wait just now?,calm,calm_11,train
+Why did we speed up just now?,calm,calm_11,train
+Why did we nudge to the right back there?,calm,calm_11,train
+Why are we turning right at the on-ramp?,calm,calm_30,train
+Why did we wait for the taxi pulling out?,calm,calm_29,test
+Why did we stop at the merge?,calm,calm_03,train
+Why did we turn left for the taxi pulling out?,calm,calm_29,test
+Why did we go around on that curve?,calm,calm_11,train
+Why are we waiting at the stop sign?,calm,calm_30,train
+Why are we turning left at the school zone?,calm,calm_30,train
+Why are we changing lanes at the merge?,calm,calm_30,train
+Why are we turning left at the intersection?,calm,calm_30,train
+Is the light at the tunnel exit red?,calm,calm_04,train
+Are we taking the highway or local roads?,calm,calm_05,train
+How long will we wait at the bridge?,calm,calm_34,train
+Is there much traffic ahead?,calm,calm_08,train
+Will we go past the park on the way?,calm,calm_24,train
+"Okay, do we usually merge at the next corner?",calm,calm_37,train
+Is the car ahead going the same way as us after the on-ramp?,calm,calm_35,test
+Did the car see the car on our right back there?,calm,calm_17,train
+How far is it to the next exit?,calm,calm_22,train
+How long until we get there?,calm,calm_00,train
+Do we usually change lanes at the crosswalk?,calm,calm_37,train
+Is the road ahead under construction?,calm,calm_21,train
+Which lane will we be in after the intersection?,calm,calm_23,train
+Which lane will we be in after the bridge?,calm,calm_23,train
+What are we waiting for at the four-way stop?,calm,calm_12,train
+Did that truck cross at the merge?,calm,calm_36,train
+"Hey, how long will we wait at the light?",calm,calm_34,train
+What are we waiting for at the school zone?,calm,calm_12,train
+Will we have to stop at the four-way stop?,calm,calm_15,train
+Did the car see the taxi pulling out back there?,calm,calm_17,train
+Did the car see the kid on the scooter back there?,calm,calm_17,train
+What time will we arrive?,calm,calm_27,test
+Do we usually slow down at the tunnel exit?,calm,calm_37,train
+Is the truck in front of us going the same way as us after the merge?,calm,calm_35,test
+"Um, did we just pass the school zone?",calm,calm_10,test
+Is the car on our right going to cross?,calm,calm_26,test
+Is the car backing out waiting for us to go?,calm,calm_13,train
+Did the school bus cross at the tunnel exit?,calm,calm_36,train
+"So, are we still on schedule?",calm,calm_09,train
+What's the speed limit on this road?,calm,calm_01,test
+Will we have to stop at the stop sign?,calm,calm_15,train
+Did the car merging in cross at the construction zone?,calm,calm_36,train
+"Um, do we usually slow down at the merge?",calm,calm_37,train
+Are we turning at the next corner?,calm,calm_14,train
+Can you tell me when we're five minutes away?,calm,calm_06,train
+Is the light at the intersection red?,calm,calm_04,train
+Is the bus going to cross?,calm,calm_26,test
+Is the van ahead going the same way as us after the crosswalk?,calm,calm_35,test
+Which lane will we be in after the parking lot exit?,calm,calm_23,train
+Is the SUV in front of us turning too?,calm,calm_18,train
+"Hey, is the light at the light red?",calm,calm_04,train
+"Okay, do we usually turn left at the school zone?",calm,calm_37,train
+Did the car see the car merging in back there?,calm,calm_17,train
+Did the car see the car behind us back there?,calm,calm_17,train
+Is the light at the construction zone red?,calm,calm_04,train
+Will we have to stop at the construction zone?,calm,calm_15,train
+"Um, did we just pass the intersection?",calm,calm_10,test
+Do we usually wait at the school zone?,calm,calm_37,train
+Is the van ahead going the same way as us after the school zone?,calm,calm_35,test
+"Wait, will we have to stop at the crosswalk?",calm,calm_15,train
+Is that truck waiting for us to go?,calm,calm_13,train
+Which way are we going at the next corner?,calm,calm_02,test
+How long will we wait at the on-ramp?,calm,calm_34,train
+Do we usually merge at the crosswalk?,calm,calm_37,train
+Will we have to stop at the school zone?,calm,calm_15,train
+Is the light at the school zone red?,calm,calm_04,train
+Are we turning at the bridge?,calm,calm_14,train
+Will we change lanes at the construction zone?,calm,calm_33,train
+Are we turning at the merge?,calm,calm_14,train
+Are we turning at the stop sign?,calm,calm_14,train
+What are we waiting for at the roundabout?,calm,calm_12,train
+"Hey, did the car see the cyclist back there?",calm,calm_17,train
+Do we usually slow down at the intersection?,calm,calm_37,train
+"Um, which way are we going at the stop sign?",calm,calm_02,test
+Is the light at the on-ramp red?,calm,calm_04,train
+Are we turning at the on-ramp?,calm,calm_14,train
+Did we just pass the next corner?,calm,calm_10,test
+Is the SUV in front of us going the same way as us after the intersection?,calm,calm_35,test
+"Um, is that truck going to wait at the on-ramp?",calm,calm_32,train
+Is the car merging in waiting for us to go?,calm,calm_13,train
+Did we just pass the four-way stop?,calm,calm_10,test
+"Wait, how fast are we going right now?",calm,calm_16,train
+"Um, how long will we wait at the merge?",calm,calm_34,train
+Are we turning at the construction zone?,calm,calm_14,train
+"Hey, is the light at the merge red?",calm,calm_04,train
+What are we waiting for at the on-ramp?,calm,calm_12,train
+Do we usually slow down at the on-ramp?,calm,calm_37,train
+"Um, did the car on our right cross at the merge?",calm,calm_36,train
+"So, which way are we going at the bridge?",calm,calm_02,test
+Is the truck in front of us going the same way as us after the four-way stop?,calm,calm_35,test
+Is the motorcycle going to cross?,calm,calm_26,test
+Is the van ahead going the same way as us after the bridge?,calm,calm_35,test
+Did the taxi pulling out cross at the tunnel exit?,calm,calm_36,train
+"Um, do we usually stop at the intersection?",calm,calm_37,train
+Did the motorcycle cross at the stop sign?,calm,calm_36,train
+Are we turning at the four-way stop?,calm,calm_14,train
+Did we just pass the bridge?,calm,calm_10,test
+Is the car on our left going to cross?,calm,calm_26,test
+Which lane will we be in after the light?,calm,calm_23,train
+Which lane will we be in after the roundabout?,calm,calm_23,train
+What are we waiting for at the next corner?,calm,calm_12,train
+"Hey, is the kid on the scooter waiting for us to go?",calm,calm_13,train
+"Hey, did we just pass the tunnel exit?",calm,calm_10,test
+"So, what are we waiting for at the light?",calm,calm_12,train
+Did the car see the jogger back there?,calm,calm_17,train
+Is the car we're following going the same way as us after the school zone?,calm,calm_35,test
+Did the cyclist cross at the on-ramp?,calm,calm_36,train
+Is the bus going to wait at the parking lot exit?,calm,calm_32,train
+"Wait, is the jogger going to cross?",calm,calm_26,test
+What are we waiting for at the tunnel exit?,calm,calm_12,train
+Is the bus waiting for us to go?,calm,calm_13,train
+What are we waiting for at the crosswalk?,calm,calm_12,train
+Did the car see the dog on the sidewalk back there?,calm,calm_17,train
+Is the van ahead going the same way as us after the light?,calm,calm_35,test
+How long will we wait at the tunnel exit?,calm,calm_34,train
+Is the SUV next to us going to wait at the roundabout?,calm,calm_32,train
+"Okay, is the car behind us going to cross?",calm,calm_26,test
+Are we turning at the crosswalk?,calm,calm_14,train
+"Hey, is that truck going to wait at the stop sign?",calm,calm_32,train
+How long will we wait at the construction zone?,calm,calm_34,train
+Is the bus ahead going the same way as us after the merge?,calm,calm_35,test
+Is the van ahead turning too?,calm,calm_18,train
+Which way are we going at the light?,calm,calm_02,test
+Is the truck in front of us turning too?,calm,calm_18,train
+Do we usually slow down at the school zone?,calm,calm_37,train
+How long will we wait at the stop sign?,calm,calm_34,train
+Is the car on our right waiting for us to go?,calm,calm_13,train
+"So, is the kid on the scooter going to cross?",calm,calm_26,test
+How long will we wait at the crosswalk?,calm,calm_34,train
+Is the light at the roundabout red?,calm,calm_04,train
+Did the car see the bus back there?,calm,calm_17,train
+Is that truck going to wait at the next corner?,calm,calm_32,train
+Did the car see the person with the stroller back there?,calm,calm_17,train
+Will we merge at the four-way stop?,calm,calm_33,train
+Is the school bus going to cross?,calm,calm_26,test
+"So, did the bus cross at the school zone?",calm,calm_36,train
+Is the light at the four-way stop red?,calm,calm_04,train
+Is the light at the bridge red?,calm,calm_04,train
+"Hey, will we have to stop at the on-ramp?",calm,calm_15,train
+Which way are we going at the school zone?,calm,calm_02,test
+What are we waiting for at the construction zone?,calm,calm_12,train
+Is the jogger waiting for us to go?,calm,calm_13,train
+Which way are we going at the on-ramp?,calm,calm_02,test
+Do we usually change lanes at the merge?,calm,calm_37,train
+Which lane will we be in after the on-ramp?,calm,calm_23,train
+Is the cyclist going to cross?,calm,calm_26,test
+What are we waiting for at the parking lot exit?,calm,calm_12,train
+Did the car on our right cross at the intersection?,calm,calm_36,train
+"Um, which lane will we be in after the construction zone?",calm,calm_23,train
+"Um, do we usually change lanes at the bridge?",calm,calm_37,train
+Did the dog on the sidewalk cross at the crosswalk?,calm,calm_36,train
+Did the car see the car on our left back there?,calm,calm_17,train
+Which lane will we be in after the crosswalk?,calm,calm_23,train
+Did we just pass the stop sign?,calm,calm_10,test
+Will we have to stop at the next corner?,calm,calm_15,train
+Is the cyclist going to wait at the roundabout?,calm,calm_32,train
+Did we just pass the roundabout?,calm,calm_10,test
+"So, did the school bus cross at the construction zone?",calm,calm_36,train
+Will we wait at the next corner?,calm,calm_33,train
+"Hey, is the car we're following turning too?",calm,calm_18,train
+Is the light at the next corner red?,calm,calm_04,train
+"Wait, which way are we going at the parking lot exit?",calm,calm_02,test
+Will we turn right at the parking lot exit?,calm,calm_33,train
+Is the SUV next to us going to wait at the bridge?,calm,calm_32,train
+Do we usually turn right at the four-way stop?,calm,calm_37,train
+Did the car behind us cross at the merge?,calm,calm_36,train
+Is the car on our left waiting for us to go?,calm,calm_13,train
+Is the school bus going to wait at the next corner?,calm,calm_32,train
+Did the taxi pulling out cross at the parking lot exit?,calm,calm_36,train
+Is the SUV next to us waiting for us to go?,calm,calm_13,train
+Will we slow down at the school zone?,calm,calm_33,train
+"Um, is the bus going to wait at the school zone?",calm,calm_32,train
+What are we waiting for at the stop sign?,calm,calm_12,train
+"So, did the car see the pedestrian back there?",calm,calm_17,train
+Is the school bus going to wait at the school zone?,calm,calm_32,train
+Is the light at the parking lot exit red?,calm,calm_04,train
+Which lane will we be in after the stop sign?,calm,calm_23,train
+"Wait, is the SUV next to us going to wait at the stop sign?",calm,calm_32,train
+Is that truck going to cross?,calm,calm_26,test
+Will we have to stop at the intersection?,calm,calm_15,train
+What are we waiting for at the bridge?,calm,calm_12,train
+Is the dog on the sidewalk waiting for us to go?,calm,calm_13,train
+"Um, which lane will we be in after the four-way stop?",calm,calm_23,train
+Did the car backing out cross at the tunnel exit?,calm,calm_36,train
+Is the car ahead going the same way as us after the intersection?,calm,calm_35,test
+"Um, will we slow down at the merge?",calm,calm_33,train
+Which lane will we be in after the next corner?,calm,calm_23,train
+Is the bus ahead going the same way as us after the roundabout?,calm,calm_35,test
+Is the car merging in going to cross?,calm,calm_26,test
+Is the car merging in going to wait at the school zone?,calm,calm_32,train
+Do we usually turn right at the light?,calm,calm_37,train
+Is the bus ahead going the same way as us after the tunnel exit?,calm,calm_35,test
+"Um, will we wait at the school zone?",calm,calm_33,train
+Is the light at the crosswalk red?,calm,calm_04,train
+Did the school bus cross at the next corner?,calm,calm_36,train
+Is the car ahead turning too?,calm,calm_18,train
+Which lane will we be in after the tunnel exit?,calm,calm_23,train
+Did that truck cross at the stop sign?,calm,calm_36,train
+Is the car merging in going to wait at the next corner?,calm,calm_32,train
+Is the school bus going to wait at the parking lot exit?,calm,calm_32,train
+"Wait, are we turning at the school zone?",calm,calm_14,train
+Do we usually stop at the stop sign?,calm,calm_37,train
+Is the school bus going to wait at the light?,calm,calm_32,train
+Will we slow down at the tunnel exit?,calm,calm_33,train
+Do we usually change lanes at the tunnel exit?,calm,calm_37,train
+Which lane will we be in after the school zone?,calm,calm_23,train
+Is the car we're following going the same way as us after the construction zone?,calm,calm_35,test
+"Okay, which way are we going at the four-way stop?",calm,calm_02,test
+Will we have to stop at the parking lot exit?,calm,calm_15,train
+Are we turning at the light?,calm,calm_14,train
+How long will we wait at the school zone?,calm,calm_34,train
+Which way are we going at the intersection?,calm,calm_02,test
+"Okay, is the truck in front of us going the same way as us after the school zone?",calm,calm_35,test
+"So, did the bus cross at the parking lot exit?",calm,calm_36,train
+Do we usually turn right at the next corner?,calm,calm_37,train
+Do we usually turn right at the merge?,calm,calm_37,train
+Is the van ahead going the same way as us after the next corner?,calm,calm_35,test
+Do we usually turn left at the crosswalk?,calm,calm_37,train
+How long will we wait at the parking lot exit?,calm,calm_34,train
+Did that truck cross at the crosswalk?,calm,calm_36,train
+Is the school bus waiting for us to go?,calm,calm_13,train
+"Okay, is the motorcycle going to wait at the stop sign?",calm,calm_32,train
+Will we turn left at the construction zone?,calm,calm_33,train
+Will we slow down at the parking lot exit?,calm,calm_33,train
+"Um, do we usually stop at the bridge?",calm,calm_37,train
+Is the kid on the scooter going to wait at the school zone?,calm,calm_32,train
+Is the car ahead going the same way as us after the four-way stop?,calm,calm_35,test
+What are we waiting for at the merge?,calm,calm_12,train
+Did we just pass the parking lot exit?,calm,calm_10,test
+Is the bus ahead turning too?,calm,calm_18,train
+Do we usually merge at the on-ramp?,calm,calm_37,train
+"Um, will we slow down at the on-ramp?",calm,calm_33,train
+Will we wait at the stop sign?,calm,calm_33,train
+Will we slow down at the light?,calm,calm_33,train
+Are we turning at the intersection?,calm,calm_14,train
+Did the car merging in cross at the bridge?,calm,calm_36,train
+Is the delivery van going to wait at the parking lot exit?,calm,calm_32,train
+Will we stop at the four-way stop?,calm,calm_33,train
+How long will we wait at the roundabout?,calm,calm_34,train
+Did we just pass the merge?,calm,calm_10,test
+Did the delivery van cross at the next corner?,calm,calm_36,train
+Is the van ahead going the same way as us after the construction zone?,calm,calm_35,test
+Will we have to stop at the light?,calm,calm_15,train
+Is the kid on the scooter going to wait at the parking lot exit?,calm,calm_32,train
+"Okay, did the car see the delivery van back there?",calm,calm_17,train
+Is the truck in front of us going the same way as us after the tunnel exit?,calm,calm_35,test
+How long will we wait at the intersection?,calm,calm_34,train
+Is the bus ahead going the same way as us after the bridge?,calm,calm_35,test
+Is the bus ahead going the same way as us after the crosswalk?,calm,calm_35,test
+Which way are we going at the roundabout?,calm,calm_02,test
+"So, is the motorcycle waiting for us to go?",calm,calm_13,train
+Did we just pass the construction zone?,calm,calm_10,test
+"So, is the bus ahead going the same way as us after the on-ramp?",calm,calm_35,test
+"Wait, do we usually turn left at the on-ramp?",calm,calm_37,train
+Is the pedestrian going to cross?,calm,calm_26,test
+Will we have to stop at the roundabout?,calm,calm_15,train
+Is the school bus going to wait at the stop sign?,calm,calm_32,train
+"So, is the taxi pulling out waiting for us to go?",calm,calm_13,train
+Is the truck in front of us going the same way as us after the next corner?,calm,calm_35,test
+Is the car we're following going the same way as us after the merge?,calm,calm_35,test
+Will we stop at the intersection?,calm,calm_33,train
+"Okay, are we turning at the tunnel exit?",calm,calm_14,train
+Is the kid on the scooter going to wait at the on-ramp?,calm,calm_32,train
+Will we merge at the school zone?,calm,calm_33,train
+Is the pedestrian going to wait at the next corner?,calm,calm_32,train
+"Wait, is the car on our left going to wait at the intersection?",calm,calm_32,train
+Do we usually turn right at the parking lot exit?,calm,calm_37,train
+Is the truck in front of us going the same way as us after the stop sign?,calm,calm_35,test
+Did the SUV next to us cross at the stop sign?,calm,calm_36,train
+Will we slow down at the crosswalk?,calm,calm_33,train
+Did the delivery van cross at the intersection?,calm,calm_36,train
+Is the cyclist going to wait at the school zone?,calm,calm_32,train
+"Wait, did we just pass the light?",calm,calm_10,test
+Is the car backing out going to wait at the merge?,calm,calm_32,train
+"Okay, did the car see that truck back there?",calm,calm_17,train
+Did the car see the car backing out back there?,calm,calm_17,train
+Will we stop at the merge?,calm,calm_33,train
+Will we turn right at the merge?,calm,calm_33,train
+Is the dog on the sidewalk going to cross?,calm,calm_26,test
+"Okay, which way are we going at the crosswalk?",calm,calm_02,test
+Do we usually change lanes at the on-ramp?,calm,calm_37,train
+Is the SUV in front of us going the same way as us after the crosswalk?,calm,calm_35,test
+Is the car backing out going to cross?,calm,calm_26,test
+"Okay, did we just pass the on-ramp?",calm,calm_10,test
+"Hey, is the cyclist waiting for us to go?",calm,calm_13,train
+"Hey, will we have to stop at the bridge?",calm,calm_15,train
+Is the taxi pulling out going to cross?,calm,calm_26,test
+Is the van ahead going the same way as us after the merge?,calm,calm_35,test
+Did the car see the SUV next to us back there?,calm,calm_17,train
+Is the car on our right going to wait at the bridge?,calm,calm_32,train
+"Wait, is the car ahead going the same way as us after the construction zone?",calm,calm_35,test
+Which way are we going at the construction zone?,calm,calm_02,test
+Did the jogger cross at the intersection?,calm,calm_36,train
+Is the van ahead going the same way as us after the parking lot exit?,calm,calm_35,test
+Did the pedestrian cross at the merge?,calm,calm_36,train
+Did the kid on the scooter cross at the bridge?,calm,calm_36,train
+Did the cyclist cross at the stop sign?,calm,calm_36,train
+Will we have to stop at the tunnel exit?,calm,calm_15,train
+"Okay, do we usually turn left at the tunnel exit?",calm,calm_37,train
+Is the bus ahead going the same way as us after the school zone?,calm,calm_35,test
+Is the car ahead going the same way as us after the bridge?,calm,calm_35,test
+Did the car behind us cross at the bridge?,calm,calm_36,train
+Do we usually merge at the tunnel exit?,calm,calm_37,train
+"Hey, did the car merging in cross at the school zone?",calm,calm_36,train
+"So, is the SUV in front of us going the same way as us after the four-way stop?",calm,calm_35,test
+Did the car on our right cross at the stop sign?,calm,calm_36,train
+Will we turn right at the next corner?,calm,calm_33,train
+Did that truck cross at the on-ramp?,calm,calm_36,train
+How long will we wait at the four-way stop?,calm,calm_34,train
+Do we usually turn right at the school zone?,calm,calm_37,train
+"Hey, did the pedestrian cross at the on-ramp?",calm,calm_36,train
+Did the bus cross at the four-way stop?,calm,calm_36,train
+"Okay, is the car behind us waiting for us to go?",calm,calm_13,train
+"Um, did the car on our right cross at the tunnel exit?",calm,calm_36,train
+Is the jogger going to wait at the roundabout?,calm,calm_32,train
+Did the car on our left cross at the light?,calm,calm_36,train
+Is the car backing out going to wait at the crosswalk?,calm,calm_32,train
+"Um, is the SUV next to us going to cross?",calm,calm_26,test
+"Hey, did the taxi pulling out cross at the stop sign?",calm,calm_36,train
+Is the taxi pulling out going to wait at the light?,calm,calm_32,train
+"Wait, which way are we going at the merge?",calm,calm_02,test
+Is the truck in front of us going the same way as us after the crosswalk?,calm,calm_35,test
+"Um, will we turn left at the next corner?",calm,calm_33,train
+Did the car see the school bus back there?,calm,calm_17,train
+"So, is the cyclist going to wait at the light?",calm,calm_32,train
+Is the SUV next to us going to wait at the parking lot exit?,calm,calm_32,train
+"Hey, did the dog on the sidewalk cross at the parking lot exit?",calm,calm_36,train
+Is the bus ahead going the same way as us after the four-way stop?,calm,calm_35,test
+"So, is the SUV in front of us going the same way as us after the tunnel exit?",calm,calm_35,test
+Did the car behind us cross at the four-way stop?,calm,calm_36,train
+Will we wait at the merge?,calm,calm_33,train
+Is the dog on the sidewalk going to wait at the merge?,calm,calm_32,train
+"Um, did the motorcycle cross at the merge?",calm,calm_36,train
+"Hey, will we turn left at the light?",calm,calm_33,train
+Is the car on our left going to wait at the tunnel exit?,calm,calm_32,train
+Why did the car pick this lane instead of the other one?,curious,curious_32,train
+Why did the car's prediction for the bus change just now?,curious,curious_29,train
+"So, why did the planner decide to swerve back there?",curious,curious_03,train
+Why did the car's prediction for the person with the stroller change?,curious,curious_29,train
+"Hey, why does the car leave more room for the jogger than for the truck in front of us?",curious,curious_28,train
+Why do you pull over earlier at the on-ramp than a person would?,curious,curious_30,train
+Why did the car's prediction for the car behind us change near the bridge?,curious,curious_29,train
+Why did the car's prediction for the taxi pulling out change near the bridge?,curious,curious_29,train
+Why do you pull over earlier at the next corner than a person would?,curious,curious_30,train
+Why does the car leave more room for that truck than for the bus ahead?,curious,curious_28,train
+Why does the car care where the motorcycle is looking?,curious,curious_31,test
+"Um, why did you turn right instead of waiting?",curious,curious_20,train
+Why does the car care where the person with the stroller is looking?,curious,curious_31,test
+"So, why did the planner decide to stop a second ago?",curious,curious_03,train
+Why does the car leave more room for the taxi pulling out than for the car ahead?,curious,curious_28,train
+"Um, why did the car's prediction for the kid on the scooter change at the last light?",curious,curious_29,train
+Why do you stop earlier at the school zone than a person would?,curious,curious_30,train
+Why do you turn right earlier at the intersection than a person would?,curious,curious_30,train
+"Um, why did you speed up instead of waiting?",curious,curious_20,train
+Why did the planner decide to turn right?,curious,curious_03,train
+Why did you brake instead of waiting?,curious,curious_20,train
+"So, why do you turn right earlier at the parking lot exit than a person would?",curious,curious_30,train
+Why do you swerve earlier at the bridge than a person would?,curious,curious_30,train
+"Okay, why did you slow down instead of waiting?",curious,curious_20,train
+Why does the car leave more room for the motorcycle than for the car ahead?,curious,curious_28,train
+Why do you go around earlier at the crosswalk than a person would?,curious,curious_30,train
+"Wait, why did the planner decide to speed up on that curve?",curious,curious_03,train
+Why does the car care where the cyclist is looking?,curious,curious_31,test
+Why did you turn left instead of waiting?,curious,curious_20,train
+Why do you turn left earlier at the four-way stop than a person would?,curious,curious_30,train
+Why did you merge instead of waiting?,curious,curious_20,train
+"Hey, why did the car's prediction for the dog on the sidewalk change a second ago?",curious,curious_29,train
+Why did the planner decide to wait a second ago?,curious,curious_03,train
+Why did the car's prediction for the kid on the scooter change?,curious,curious_29,train
+"Hey, why did the planner decide to brake back there?",curious,curious_03,train
+Why do you turn right earlier at the light than a person would?,curious,curious_30,train
+"Okay, why did you stop instead of waiting?",curious,curious_20,train
+Why do you go around earlier at the bridge than a person would?,curious,curious_30,train
+Why does the car leave more room for that truck than for the car ahead?,curious,curious_28,train
+"Wait, why did the car's prediction for the person with the stroller change back there?",curious,curious_29,train
+Why do you swerve earlier at the tunnel exit than a person would?,curious,curious_30,train
+Why did the planner decide to merge near the bridge?,curious,curious_03,train
+Why does the car leave more room for the SUV next to us than for the car ahead?,curious,curious_28,train
+Why does the car leave more room for the car on our right than for the car ahead?,curious,curious_28,train
+Why does the car leave more room for the car on our left than for the car ahead?,curious,curious_28,train
+Why does the car care where the bus is looking?,curious,curious_31,test
+Why did you change lanes instead of waiting?,curious,curious_20,train
+"Um, why do you nudge to the right earlier at the tunnel exit than a person would?",curious,curious_30,train
+"So, why do you stop earlier at the tunnel exit than a person would?",curious,curious_30,train
+Why did the car's prediction for the dog on the sidewalk change near the bridge?,curious,curious_29,train
+Why does the car leave more room for the bus than for the bus ahead?,curious,curious_28,train
+"Wait, why does the car leave more room for the pedestrian than for the van ahead?",curious,curious_28,train
+Why did the planner decide to turn left near the bridge?,curious,curious_03,train
+Why did the car's prediction for the pedestrian change back there?,curious,curious_29,train
+Why does the car leave more room for the pedestrian than for the bus ahead?,curious,curious_28,train
+Why do you nudge to the right earlier at the four-way stop than a person would?,curious,curious_30,train
+Why did the car's prediction for the jogger change near the bridge?,curious,curious_29,train
+Why does the car leave more room for the pedestrian than for the car ahead?,curious,curious_28,train
+Why do you pull over earlier at the intersection than a person would?,curious,curious_30,train
+Why did the car's prediction for that truck change at the last light?,curious,curious_29,train
+Why did the car's prediction for the car behind us change just now?,curious,curious_29,train
+Why do you merge earlier at the next corner than a person would?,curious,curious_30,train
+"So, why did the car's prediction for the car on our right change just now?",curious,curious_29,train
+Why does the car leave more room for the bus than for the car we're following?,curious,curious_28,train
+Why does the car leave more room for the dog on the sidewalk than for the car ahead?,curious,curious_28,train
+Why do you merge earlier at the school zone than a person would?,curious,curious_30,train
+Why did the planner decide to brake at the last light?,curious,curious_03,train
+Why does the car leave more room for the car on our left than for the truck in front of us?,curious,curious_28,train
+Why do you go around earlier at the construction zone than a person would?,curious,curious_30,train
+Why did the planner decide to stop on that curve?,curious,curious_03,train
+Why do you nudge to the right earlier at the roundabout than a person would?,curious,curious_30,train
+"So, why do you pull over earlier at the stop sign than a person would?",curious,curious_30,train
+Why did you nudge to the right instead of waiting?,curious,curious_20,train
+Why did the planner decide to nudge to the right at the last light?,curious,curious_03,train
+Why did the car's prediction for the pedestrian change a second ago?,curious,curious_29,train
+Why does the car care where that truck is looking?,curious,curious_31,test
+Why does the car leave more room for the jogger than for the car ahead?,curious,curious_28,train
+"Um, why did the car's prediction for the bus change?",curious,curious_29,train
+"Okay, why did the car's prediction for the taxi pulling out change on that curve?",curious,curious_29,train
+Why do you change lanes earlier at the tunnel exit than a person would?,curious,curious_30,train
+"Um, why did the planner decide to slow down a second ago?",curious,curious_03,train
+Why did the planner decide to pull over near the bridge?,curious,curious_03,train
+Why did the planner decide to turn left back there?,curious,curious_03,train
+Why does the car leave more room for the car on our left than for the bus ahead?,curious,curious_28,train
+Why does the car leave more room for that truck than for the van ahead?,curious,curious_28,train
+Why do you speed up earlier at the roundabout than a person would?,curious,curious_30,train
+Why did the car's prediction for the jogger change at the last light?,curious,curious_29,train
+Why does the car leave more room for the delivery van than for the car ahead?,curious,curious_28,train
+Why did the planner decide to turn right a second ago?,curious,curious_03,train
+Why does the car care where the car on our left is looking?,curious,curious_31,test
+"Hey, why does the car leave more room for the dog on the sidewalk than for the van ahead?",curious,curious_28,train
+Why does the car leave more room for the school bus than for the truck in front of us?,curious,curious_28,train
+"Hey, why did you go around instead of waiting?",curious,curious_20,train
+"Wait, why did the car's prediction for the car backing out change at the last light?",curious,curious_29,train
+"So, why does the car care where the dog on the sidewalk is looking?",curious,curious_31,test
+"Wait, why does the car care where the car merging in is looking?",curious,curious_31,test
+"Okay, why does the car leave more room for the taxi pulling out than for the van ahead?",curious,curious_28,train
+Why did the planner decide to stop just now?,curious,curious_03,train
+Why did the car's prediction for the car merging in change on that curve?,curious,curious_29,train
+Why did the planner decide to change lanes near the bridge?,curious,curious_03,train
+Why does the car leave more room for the bus than for the van ahead?,curious,curious_28,train
+"So, why did the car's prediction for the bus change at the last light?",curious,curious_29,train
+"Wait, why do you turn right earlier at the on-ramp than a person would?",curious,curious_30,train
+Why did the planner decide to change lanes?,curious,curious_03,train
+Why did the planner decide to wait back there?,curious,curious_03,train
+Why did the car's prediction for the car behind us change at the last light?,curious,curious_29,train
+Why does the car care where the kid on the scooter is looking?,curious,curious_31,test
+Why does the car care where the car behind us is looking?,curious,curious_31,test
+Why did the planner decide to change lanes on that curve?,curious,curious_03,train
+Why does the car care where the car backing out is looking?,curious,curious_31,test
+Why does the car care where the jogger is looking?,curious,curious_31,test
+Why did the planner decide to slow down at the last light?,curious,curious_03,train
+"Wait, why do you go around earlier at the parking lot exit than a person would?",curious,curious_30,train
+Why did the planner decide to change lanes just now?,curious,curious_03,train
+"Wait, why do you wait earlier at the next corner than a person would?",curious,curious_30,train
+Why does the car leave more room for the car behind us than for the car ahead?,curious,curious_28,train
+Why do you turn right earlier at the stop sign than a person would?,curious,curious_30,train
+Why did the car's prediction for the car backing out change on that curve?,curious,curious_29,train
+Why did the planner decide to slow down just now?,curious,curious_03,train
+Why do you turn left earlier at the light than a person would?,curious,curious_30,train
+"Hey, why do you pull over earlier at the light than a person would?",curious,curious_30,train
+Why did you swerve instead of waiting?,curious,curious_20,train
+Why does the car care where the SUV next to us is looking?,curious,curious_31,test
+Why did the planner decide to stop near the bridge?,curious,curious_03,train
+Why did you wait instead of waiting?,curious,curious_20,train
+Why do you go around earlier at the next corner than a person would?,curious,curious_30,train
+Why does the car care where the pedestrian is looking?,curious,curious_31,test
+Why did the car's prediction for the person with the stroller change a second ago?,curious,curious_29,train
+Why does the car leave more room for the pedestrian than for the SUV in front of us?,curious,curious_28,train
+Why did the planner decide to wait just now?,curious,curious_03,train
+Why did the planner decide to speed up a second ago?,curious,curious_03,train
+Why did the planner decide to pull over back there?,curious,curious_03,train
+"Wait, why did the car's prediction for the delivery van change on that curve?",curious,curious_29,train
+"Wait, why did the planner decide to swerve on that curve?",curious,curious_03,train
+Why do you wait earlier at the light than a person would?,curious,curious_30,train
+"Hey, why does the car leave more room for the car behind us than for the truck in front of us?",curious,curious_28,train
+"Um, why do you stop earlier at the roundabout than a person would?",curious,curious_30,train
+"So, why did the car's prediction for the person with the stroller change at the last light?",curious,curious_29,train
+Why does the car leave more room for the car on our right than for the car we're following?,curious,curious_28,train
+Why does the car leave more room for the cyclist than for the SUV in front of us?,curious,curious_28,train
+Why do you brake earlier at the stop sign than a person would?,curious,curious_30,train
+Why does the car leave more room for the pedestrian than for the car we're following?,curious,curious_28,train
+Why did the planner decide to stop?,curious,curious_03,train
+Why does the car leave more room for that truck than for the car we're following?,curious,curious_28,train
+Why did the car's prediction for the pedestrian change just now?,curious,curious_29,train
+Why did the planner decide to turn left a second ago?,curious,curious_03,train
+Why did you pull over instead of waiting?,curious,curious_20,train
+Why does the car leave more room for the cyclist than for the bus ahead?,curious,curious_28,train
+Why do you turn right earlier at the four-way stop than a person would?,curious,curious_30,train
+Why does the car leave more room for the car on our left than for the van ahead?,curious,curious_28,train
+"Hey, why did the car's prediction for the car on our right change back there?",curious,curious_29,train
+Why do you wait earlier at the roundabout than a person would?,curious,curious_30,train
+"Okay, why did the car's prediction for the pedestrian change near the bridge?",curious,curious_29,train
+Why did the car's prediction for the cyclist change near the bridge?,curious,curious_29,train
+Why does the car leave more room for the taxi pulling out than for the SUV in front of us?,curious,curious_28,train
+Why do you pull over earlier at the four-way stop than a person would?,curious,curious_30,train
+Why do you stop earlier at the stop sign than a person would?,curious,curious_30,train
+Why did the car's prediction for the motorcycle change near the bridge?,curious,curious_29,train
+Why do you go around earlier at the school zone than a person would?,curious,curious_30,train
+"Okay, why did the car's prediction for the cyclist change a second ago?",curious,curious_29,train
+Why did the planner decide to pull over just now?,curious,curious_03,train
+Why do you brake earlier at the next corner than a person would?,curious,curious_30,train
+Why does the car care where the school bus is looking?,curious,curious_31,test
+Why did the planner decide to swerve a second ago?,curious,curious_03,train
+Why did the planner decide to go around just now?,curious,curious_03,train
+"So, why did the car's prediction for the SUV next to us change?",curious,curious_29,train
+Why did the car's prediction for the bus change a second ago?,curious,curious_29,train
+Why did the car's prediction for the car on our left change at the last light?,curious,curious_29,train
+Why does the car leave more room for the car behind us than for the car we're following?,curious,curious_28,train
+Why does the car leave more room for the jogger than for the SUV in front of us?,curious,curious_28,train
+Why do you turn left earlier at the roundabout than a person would?,curious,curious_30,train
+Why do you wait earlier at the tunnel exit than a person would?,curious,curious_30,train
+"Hey, why did the planner decide to nudge to the right on that curve?",curious,curious_03,train
+Why did the car's prediction for the school bus change back there?,curious,curious_29,train
+Why does the car leave more room for the SUV next to us than for the bus ahead?,curious,curious_28,train
+"Um, how quickly can you react if the delivery van changes direction?",curious,curious_17,train
+What made the car pull over at the last light?,curious,curious_24,train
+What did your sensors pick up on the car backing out?,curious,curious_01,train
+Do you use the traffic lights or the other cars to decide when to go?,curious,curious_10,train
+What would you have done if that truck had moved into our path?,curious,curious_09,test
+What did you predict the jogger would do next?,curious,curious_04,train
+How would the car handle the parking lot exit at night?,curious,curious_27,train
+How do you tell the kid on the scooter apart from a parked car?,curious,curious_25,test
+How do you tell the car on our left apart from a parked car?,curious,curious_25,test
+"Hey, what did your sensors pick up on the bus?",curious,curious_01,train
+What did your sensors pick up on that truck?,curious,curious_01,train
+Which inputs made the car change lanes back there?,curious,curious_05,train
+"Okay, does the car learn anything from drives like this one?",curious,curious_14,train
+How quickly can you react if the car backing out changes direction?,curious,curious_17,train
+How would the car handle the school zone at night?,curious,curious_27,train
+What did you predict the motorcycle would do next?,curious,curious_04,train
+"Um, how do you tell whether the jogger is about to move?",curious,curious_06,test
+How does the car decide how much space to leave for the car ahead?,curious,curious_22,test
+How do you tell the car merging in apart from a parked car?,curious,curious_25,test
+How would the car handle the construction zone at night?,curious,curious_27,train
+How sure were you that the car behind us would stay put?,curious,curious_08,train
+How does the car decide how much space to leave for the truck in front of us?,curious,curious_22,test
+How sure were you that that truck would stay put?,curious,curious_08,train
+"So, how do you tell whether the car on our left is about to move?",curious,curious_06,test
+"Wait, how much did the motorcycle matter when the car decided to change lanes?",curious,curious_16,train
+What did your sensors pick up on the school bus?,curious,curious_01,train
+Which part of the system decided to merge near the bridge?,curious,curious_23,train
+How many objects are you tracking right now?,curious,curious_13,train
+What would make you choose to merge here?,curious,curious_19,train
+How much did the SUV next to us matter when the car decided to turn right?,curious,curious_16,train
+What is the car paying attention to right now?,curious,curious_26,test
+How does the car decide how much space to leave for the SUV in front of us?,curious,curious_22,test
+How does the car decide how much space to leave for the bus ahead?,curious,curious_22,test
+"So, how do you tell that truck apart from a parked car?",curious,curious_25,test
+How do you decide when to swerve?,curious,curious_00,train
+"Okay, how quickly can you react if the jogger changes direction?",curious,curious_17,train
+What would you have done if the bus had moved into our path?,curious,curious_09,test
+How does the car know where the lanes are at the light?,curious,curious_15,train
+How do you keep track of the motorcycle when it's hidden behind the truck in front of us?,curious,curious_11,train
+What does the car think that truck is going to do?,curious,curious_21,test
+Is your prediction for the car backing out based on its speed or its heading?,curious,curious_18,train
+"Um, how much did the car behind us matter when the car decided to wait?",curious,curious_16,train
+How do you tell whether the kid on the scooter is about to move?,curious,curious_06,test
+What would you have done if the person with the stroller had moved into our path?,curious,curious_09,test
+What's the most important thing you check before you nudge to the right?,curious,curious_12,train
+What does the car think the cyclist is going to do?,curious,curious_21,test
+How much did the kid on the scooter matter when the car decided to speed up?,curious,curious_16,train
+What's the most important thing you check before you stop?,curious,curious_12,train
+"Wait, what made the car turn right on that curve?",curious,curious_24,train
+What's the most important thing you check before you brake?,curious,curious_12,train
+What does the car pay the most attention to at the four-way stop?,curious,curious_07,test
+From how far away can you detect the motorcycle?,curious,curious_02,test
+What would you have done if the pedestrian had moved into our path?,curious,curious_09,test
+How do you tell the person with the stroller apart from a parked car?,curious,curious_25,test
+"Um, how does the car know where the lanes are at the intersection?",curious,curious_15,train
+How quickly can you react if the dog on the sidewalk changes direction?,curious,curious_17,train
+How sure were you that the pedestrian would stay put?,curious,curious_08,train
+How does the car know where the lanes are at the construction zone?,curious,curious_15,train
+"Wait, what did your sensors pick up on the car merging in?",curious,curious_01,train
+What's the most important thing you check before you slow down?,curious,curious_12,train
+What made the car slow down a second ago?,curious,curious_24,train
+What does the car think the bus is going to do?,curious,curious_21,test
+From how far away can you detect that truck?,curious,curious_02,test
+How do you tell the SUV next to us apart from a parked car?,curious,curious_25,test
+How would the car handle the intersection at night?,curious,curious_27,train
+"Okay, what's the most important thing you check before you go around?",curious,curious_12,train
+"Okay, how do you tell the pedestrian apart from a parked car?",curious,curious_25,test
+What did you predict the car backing out would do next?,curious,curious_04,train
+"So, which inputs made the car nudge to the right at the last light?",curious,curious_05,train
+What does the car think the car merging in is going to do?,curious,curious_21,test
+How would the car handle the roundabout at night?,curious,curious_27,train
+From how far away can you detect the jogger?,curious,curious_02,test
+What did your sensors pick up on the car on our right?,curious,curious_01,train
+How do you tell the car backing out apart from a parked car?,curious,curious_25,test
+What does the car think the jogger is going to do?,curious,curious_21,test
+"Hey, how do you tell the car behind us apart from a parked car?",curious,curious_25,test
+What does the car think the car backing out is going to do?,curious,curious_21,test
+How sure were you that the SUV next to us would stay put?,curious,curious_08,train
+"Um, which part of the system decided to slow down back there?",curious,curious_23,train
+"Wait, how sure were you that the person with the stroller would stay put?",curious,curious_08,train
+Is your prediction for the bus based on its speed or its heading?,curious,curious_18,train
+How would the car handle the light at night?,curious,curious_27,train
+"Um, what's the most important thing you check before you pull over?",curious,curious_12,train
+How do you tell whether the bus is about to move?,curious,curious_06,test
+How quickly can you react if the motorcycle changes direction?,curious,curious_17,train
+What does the car think the taxi pulling out is going to do?,curious,curious_21,test
+"Okay, what made the car speed up a second ago?",curious,curious_24,train
+How do you tell the motorcycle apart from a parked car?,curious,curious_25,test
+How sure were you that the motorcycle would stay put?,curious,curious_08,train
+"So, how do you tell whether the cyclist is about to move?",curious,curious_06,test
+How do you keep track of the cyclist when it's hidden behind the bus ahead?,curious,curious_11,train
+"Wait, what did you predict the car on our left would do next?",curious,curious_04,train
+How do you decide when to merge?,curious,curious_00,train
+What would make you choose to turn right here?,curious,curious_19,train
+How quickly can you react if the bus changes direction?,curious,curious_17,train
+"So, from how far away can you detect the taxi pulling out?",curious,curious_02,test
+"Hey, how does the car decide how much space to leave for the van ahead?",curious,curious_22,test
+"Hey, which part of the system decided to pull over just now?",curious,curious_23,train
+What would make you choose to swerve here?,curious,curious_19,train
+"So, how quickly can you react if the person with the stroller changes direction?",curious,curious_17,train
+How does the car decide how much space to leave for the car we're following?,curious,curious_22,test
+From how far away can you detect the person with the stroller?,curious,curious_02,test
+How do you keep track of the delivery van when it's hidden behind the van ahead?,curious,curious_11,train
+Is your prediction for the car on our right based on its speed or its heading?,curious,curious_18,train
+How do you tell whether the pedestrian is about to move?,curious,curious_06,test
+What made the car stop near the bridge?,curious,curious_24,train
+How much did the car backing out matter when the car decided to go around?,curious,curious_16,train
+How quickly can you react if the cyclist changes direction?,curious,curious_17,train
+How sure were you that the car merging in would stay put?,curious,curious_08,train
+How sure were you that the kid on the scooter would stay put?,curious,curious_08,train
+What did your sensors pick up on the SUV next to us?,curious,curious_01,train
+How do you keep track of the SUV next to us when it's hidden behind the SUV in front of us?,curious,curious_11,train
+How do you tell whether the school bus is about to move?,curious,curious_06,test
+How sure were you that the car backing out would stay put?,curious,curious_08,train
+How do you keep track of the dog on the sidewalk when it's hidden behind the van ahead?,curious,curious_11,train
+Is your prediction for the jogger based on its speed or its heading?,curious,curious_18,train
+What does the car pay the most attention to at the intersection?,curious,curious_07,test
+What does the car think the car on our left is going to do?,curious,curious_21,test
+What does the car pay the most attention to at the school zone?,curious,curious_07,test
+How do you keep track of the dog on the sidewalk when it's hidden behind the car ahead?,curious,curious_11,train
+"So, from how far away can you detect the cyclist?",curious,curious_02,test
+How do you tell whether the motorcycle is about to move?,curious,curious_06,test
+What made the car go around?,curious,curious_24,train
+"Okay, how do you keep track of the delivery van when it's hidden behind the car we're following?",curious,curious_11,train
+What would you have done if the car behind us had moved into our path?,curious,curious_09,test
+What does the car pay the most attention to at the light?,curious,curious_07,test
+How do you decide when to pull over?,curious,curious_00,train
+"So, from how far away can you detect the delivery van?",curious,curious_02,test
+What's the most important thing you check before you merge?,curious,curious_12,train
+"Okay, what made the car change lanes at the last light?",curious,curious_24,train
+Which inputs made the car turn left at the last light?,curious,curious_05,train
+What made the car stop just now?,curious,curious_24,train
+How much did the motorcycle matter when the car decided to swerve?,curious,curious_16,train
+From how far away can you detect the car backing out?,curious,curious_02,test
+What does the car think the person with the stroller is going to do?,curious,curious_21,test
+What did you predict the pedestrian would do next?,curious,curious_04,train
+What does the car pay the most attention to at the tunnel exit?,curious,curious_07,test
+How much did the car on our left matter when the car decided to speed up?,curious,curious_16,train
+From how far away can you detect the bus?,curious,curious_02,test
+From how far away can you detect the school bus?,curious,curious_02,test
+How would the car handle the bridge at night?,curious,curious_27,train
+From how far away can you detect the car on our left?,curious,curious_02,test
+"Um, what does the car pay the most attention to at the bridge?",curious,curious_07,test
+What did your sensors pick up on the delivery van?,curious,curious_01,train
+What did you predict the car on our right would do next?,curious,curious_04,train
+What would you have done if the school bus had moved into our path?,curious,curious_09,test
+What did your sensors pick up on the kid on the scooter?,curious,curious_01,train
+What would make you choose to turn left here?,curious,curious_19,train
+How sure were you that the delivery van would stay put?,curious,curious_08,train
+How do you keep track of the person with the stroller when it's hidden behind the truck in front of us?,curious,curious_11,train
+"So, what would you have done if the motorcycle had moved into our path?",curious,curious_09,test
+What did your sensors pick up on the car behind us?,curious,curious_01,train
+What's the most important thing you check before you swerve?,curious,curious_12,train
+How would the car handle the merge at night?,curious,curious_27,train
+How quickly can you react if the car behind us changes direction?,curious,curious_17,train
+What would make you choose to speed up here?,curious,curious_19,train
+"Okay, which part of the system decided to merge back there?",curious,curious_23,train
+"So, what did you predict the person with the stroller would do next?",curious,curious_04,train
+How sure were you that the school bus would stay put?,curious,curious_08,train
+"Wait, how much did the car backing out matter when the car decided to pull over?",curious,curious_16,train
+How do you tell whether that truck is about to move?,curious,curious_06,test
+How do you tell whether the car merging in is about to move?,curious,curious_06,test
+"Um, how do you keep track of the kid on the scooter when it's hidden behind the bus ahead?",curious,curious_11,train
+How much did the SUV next to us matter when the car decided to stop?,curious,curious_16,train
+What made the car brake just now?,curious,curious_24,train
+From how far away can you detect the car merging in?,curious,curious_02,test
+What would make you choose to pull over here?,curious,curious_19,train
+"Hey, how much did the motorcycle matter when the car decided to merge?",curious,curious_16,train
+"Hey, what does the car pay the most attention to at the parking lot exit?",curious,curious_07,test
+How do you keep track of the SUV next to us when it's hidden behind the car we're following?,curious,curious_11,train
+Which inputs made the car wait?,curious,curious_05,train
+How do you tell whether the car backing out is about to move?,curious,curious_06,test
+How do you decide when to nudge to the right?,curious,curious_00,train
+Is your prediction for the motorcycle based on its speed or its heading?,curious,curious_18,train
+How do you keep track of that truck when it's hidden behind the car ahead?,curious,curious_11,train
+How do you tell the taxi pulling out apart from a parked car?,curious,curious_25,test
+"Wait, what did your sensors pick up on the motorcycle?",curious,curious_01,train
+How much did the car on our left matter when the car decided to turn right?,curious,curious_16,train
+"So, what made the car speed up on that curve?",curious,curious_24,train
+"Um, which inputs made the car brake back there?",curious,curious_05,train
+How much did the car on our left matter when the car decided to wait?,curious,curious_16,train
+What did your sensors pick up on the dog on the sidewalk?,curious,curious_01,train
+How would the car handle the four-way stop at night?,curious,curious_27,train
+How quickly can you react if the taxi pulling out changes direction?,curious,curious_17,train
+"Hey, what did you predict that truck would do next?",curious,curious_04,train
+"Hey, how do you keep track of the kid on the scooter when it's hidden behind the car ahead?",curious,curious_11,train
+How do you tell the cyclist apart from a parked car?,curious,curious_25,test
+What does the car think the school bus is going to do?,curious,curious_21,test
+What does the car pay the most attention to at the stop sign?,curious,curious_07,test
+"So, how do you decide when to change lanes?",curious,curious_00,train
+Which inputs made the car nudge to the right near the bridge?,curious,curious_05,train
+"Okay, how do you keep track of the car merging in when it's hidden behind the van ahead?",curious,curious_11,train
+How sure were you that the car on our left would stay put?,curious,curious_08,train
+How do you keep track of the school bus when it's hidden behind the SUV in front of us?,curious,curious_11,train
+What did you predict the bus would do next?,curious,curious_04,train
+What would make you choose to wait here?,curious,curious_19,train
+What does the car think the motorcycle is going to do?,curious,curious_21,test
+What made the car stop?,curious,curious_24,train
+"Okay, is your prediction for the school bus based on its speed or its heading?",curious,curious_18,train
+How do you tell whether the delivery van is about to move?,curious,curious_06,test
+"Hey, how do you keep track of the pedestrian when it's hidden behind the truck in front of us?",curious,curious_11,train
+What's the most important thing you check before you turn right?,curious,curious_12,train
+"Um, how do you decide when to go around?",curious,curious_00,train
+Which part of the system decided to brake back there?,curious,curious_23,train
+"Okay, what does the car think the delivery van is going to do?",curious,curious_21,test
+Which part of the system decided to go around?,curious,curious_23,train
+"So, what did you predict the SUV next to us would do next?",curious,curious_04,train
+How much did the car merging in matter when the car decided to pull over?,curious,curious_16,train
+What's the most important thing you check before you turn left?,curious,curious_12,train
+What did your sensors pick up on the jogger?,curious,curious_01,train
+"Um, what would you have done if the taxi pulling out had moved into our path?",curious,curious_09,test
+How do you tell whether the taxi pulling out is about to move?,curious,curious_06,test
+How do you tell the dog on the sidewalk apart from a parked car?,curious,curious_25,test
+"Um, what would make you choose to change lanes here?",curious,curious_19,train
+Which part of the system decided to brake?,curious,curious_23,train
+What does the car think the dog on the sidewalk is going to do?,curious,curious_21,test
+How do you keep track of the car behind us when it's hidden behind the van ahead?,curious,curious_11,train
+"Wait, what would you have done if the jogger had moved into our path?",curious,curious_09,test
+Which part of the system decided to swerve at the last light?,curious,curious_23,train
+How do you tell whether the car on our right is about to move?,curious,curious_06,test
+"Um, what does the car pay the most attention to at the construction zone?",curious,curious_07,test
+From how far away can you detect the car on our right?,curious,curious_02,test
+From how far away can you detect the dog on the sidewalk?,curious,curious_02,test
+"So, what does the car think the car on our right is going to do?",curious,curious_21,test
+How would the car handle the next corner at night?,curious,curious_27,train
+Which inputs made the car wait back there?,curious,curious_05,train
+How does the car know where the lanes are at the on-ramp?,curious,curious_15,train
+Which inputs made the car turn left near the bridge?,curious,curious_05,train
+"Wait, what made the car turn left back there?",curious,curious_24,train
+Which part of the system decided to nudge to the right on that curve?,curious,curious_23,train
+What made the car pull over on that curve?,curious,curious_24,train
+How sure were you that the dog on the sidewalk would stay put?,curious,curious_08,train
+"Hey, which inputs made the car turn right just now?",curious,curious_05,train
+How much did the dog on the sidewalk matter when the car decided to wait?,curious,curious_16,train
+What would you have done if the car backing out had moved into our path?,curious,curious_09,test
+How much did the car on our right matter when the car decided to merge?,curious,curious_16,train
+"Hey, what made the car go around just now?",curious,curious_24,train
+How do you keep track of the school bus when it's hidden behind the bus ahead?,curious,curious_11,train
+What would you have done if the cyclist had moved into our path?,curious,curious_09,test
+"Okay, which part of the system decided to brake on that curve?",curious,curious_23,train
+Which inputs made the car slow down near the bridge?,curious,curious_05,train
+Is your prediction for the dog on the sidewalk based on its speed or its heading?,curious,curious_18,train
+"Wait, what would make you choose to nudge to the right here?",curious,curious_19,train
+"Wait, what does the car pay the most attention to at the next corner?",curious,curious_07,test
+"Wait, what does the car pay the most attention to at the merge?",curious,curious_07,test
+"So, which part of the system decided to turn left on that curve?",curious,curious_23,train
+Which part of the system decided to wait?,curious,curious_23,train
+How does the car know where the lanes are at the school zone?,curious,curious_15,train
+Which inputs made the car go around?,curious,curious_05,train
+"So, what would make you choose to go around here?",curious,curious_19,train
+Which inputs made the car brake at the last light?,curious,curious_05,train
+"Um, which part of the system decided to slow down?",curious,curious_23,train
+What did your sensors pick up on the taxi pulling out?,curious,curious_01,train
+Which part of the system decided to turn left just now?,curious,curious_23,train
+Which part of the system decided to nudge to the right back there?,curious,curious_23,train
+From how far away can you detect the SUV next to us?,curious,curious_02,test
+What would make you choose to brake here?,curious,curious_19,train
+Which inputs made the car swerve on that curve?,curious,curious_05,train
+"Okay, what did you predict the car behind us would do next?",curious,curious_04,train
+"So, which inputs made the car merge?",curious,curious_05,train
+What made the car pull over?,curious,curious_24,train
+"Hey, what did you predict the car merging in would do next?",curious,curious_04,train
+"Wait, how quickly can you react if the school bus changes direction?",curious,curious_17,train
+"Um, what made the car stop a second ago?",curious,curious_24,train
+How does the car know where the lanes are at the tunnel exit?,curious,curious_15,train
+How would the car handle the stop sign at night?,curious,curious_27,train
+From how far away can you detect the pedestrian?,curious,curious_02,test
+Which part of the system decided to swerve a second ago?,curious,curious_23,train
+Which inputs made the car nudge to the right?,curious,curious_05,train
+How do you keep track of the person with the stroller when it's hidden behind the car ahead?,curious,curious_11,train
+"Hey, how does the car know where the lanes are at the crosswalk?",curious,curious_15,train
+Which part of the system decided to pull over?,curious,curious_23,train
+Is your prediction for the car behind us based on its speed or its heading?,curious,curious_18,train
+How sure were you that the car on our right would stay put?,curious,curious_08,train
+What does the car pay the most attention to at the roundabout?,curious,curious_07,test
+"Um, how do you tell whether the dog on the sidewalk is about to move?",curious,curious_06,test
+"Hey, how much did the delivery van matter when the car decided to stop?",curious,curious_16,train
+How do you keep track of the motorcycle when it's hidden behind the car we're following?,curious,curious_11,train
+How do you tell the bus apart from a parked car?,curious,curious_25,test
+Which inputs made the car turn left?,curious,curious_05,train
+How do you keep track of the person with the stroller when it's hidden behind the SUV in front of us?,curious,curious_11,train
+How much did the jogger matter when the car decided to slow down?,curious,curious_16,train
+How much did the person with the stroller matter when the car decided to change lanes?,curious,curious_16,train
+What does the car think the pedestrian is going to do?,curious,curious_21,test
+How do you keep track of the car behind us when it's hidden behind the SUV in front of us?,curious,curious_11,train
+How would the car handle the tunnel exit at night?,curious,curious_27,train
+"So, which part of the system decided to stop on that curve?",curious,curious_23,train
+"So, how do you tell the car on our right apart from a parked car?",curious,curious_25,test
+What would you have done if the car on our left had moved into our path?,curious,curious_09,test
+How much did the dog on the sidewalk matter when the car decided to stop?,curious,curious_16,train
+What does the car pay the most attention to at the on-ramp?,curious,curious_07,test
+How much did the motorcycle matter when the car decided to go around?,curious,curious_16,train
+What made the car swerve at the last light?,curious,curious_24,train
+"Okay, what would make you choose to stop here?",curious,curious_19,train
+"So, which inputs made the car go around just now?",curious,curious_05,train
+How much did the bus matter when the car decided to stop?,curious,curious_16,train
+Which inputs made the car turn right a second ago?,curious,curious_05,train
+Which inputs made the car speed up on that curve?,curious,curious_05,train
+Which part of the system decided to pull over on that curve?,curious,curious_23,train
+How do you decide when to turn left?,curious,curious_00,train
+"Um, what made the car go around back there?",curious,curious_24,train
+"Okay, which inputs made the car speed up just now?",curious,curious_05,train
+How much did the car on our right matter when the car decided to nudge to the right?,curious,curious_16,train
+How do you decide when to brake?,curious,curious_00,train
+Which part of the system decided to brake just now?,curious,curious_23,train
+"Wait, how sure were you that the cyclist would stay put?",curious,curious_08,train
+What did you predict the dog on the sidewalk would do next?,curious,curious_04,train
+Is your prediction for the person with the stroller based on its speed or its heading?,curious,curious_18,train
+What did you predict the kid on the scooter would do next?,curious,curious_04,train
+"Hey, how much did the bus matter when the car decided to turn left?",curious,curious_16,train
+How do you tell the delivery van apart from a parked car?,curious,curious_25,test
+How do you tell whether the SUV next to us is about to move?,curious,curious_06,test
+Which inputs made the car pull over on that curve?,curious,curious_05,train
+What's the most important thing you check before you speed up?,curious,curious_12,train
+Which part of the system decided to nudge to the right a second ago?,curious,curious_23,train
+What does the car think the kid on the scooter is going to do?,curious,curious_21,test
+How do you keep track of the taxi pulling out when it's hidden behind the car we're following?,curious,curious_11,train
+How do you keep track of the kid on the scooter when it's hidden behind the SUV in front of us?,curious,curious_11,train
+How quickly can you react if the car on our right changes direction?,curious,curious_17,train
+"Wait, which inputs made the car speed up a second ago?",curious,curious_05,train
+How sure were you that the taxi pulling out would stay put?,curious,curious_08,train
+How quickly can you react if the SUV next to us changes direction?,curious,curious_17,train
+Which part of the system decided to turn left at the last light?,curious,curious_23,train
+How much did the bus matter when the car decided to pull over?,curious,curious_16,train
+How do you keep track of the cyclist when it's hidden behind the truck in front of us?,curious,curious_11,train
+Why are we heading away from my destination?,confused,confused_13,train
+Why didn't we change lanes like the other cars did?,confused,confused_09,train
+"So, why did we merge at the last light if the car on our right wasn't even moving?",confused,confused_14,train
+"Hey, why did we brake twice at the bridge?",confused,confused_07,test
+How come we let the car behind us go first when it was our turn?,confused,confused_22,train
+"Hey, why did we take this exit when the route said the next one?",confused,confused_17,train
+Why did we go past the next corner instead of turning?,confused,confused_05,train
+Why did the car stop when the light was green?,confused,confused_25,test
+Why are we stopped if the light is green?,confused,confused_01,train
+"So, why are we in the turn lane if we're going straight?",confused,confused_20,train
+Why are we still waiting when the cyclist already went?,confused,confused_08,train
+"Um, why did we nudge to the right twice at the stop sign?",confused,confused_07,test
+"So, why did we stop if we weren't turning?",confused,confused_27,train
+Why are we still waiting when the car on our left already went?,confused,confused_08,train
+Why did we stop so far back from the construction zone?,confused,confused_16,test
+Why did we brake twice at the parking lot exit?,confused,confused_07,test
+Why did we start moving and then stop again?,confused,confused_21,train
+"So, why didn't we turn left like the other cars did?",confused,confused_09,train
+Why did we speed up twice at the parking lot exit?,confused,confused_07,test
+Why did we go past the parking lot exit instead of turning?,confused,confused_05,train
+"Hey, why didn't we turn right like the other cars did?",confused,confused_09,train
+"Hey, why is the screen showing the car behind us when there isn't one?",confused,confused_03,train
+Why did we speed up twice at the school zone?,confused,confused_07,test
+"So, why did we nudge to the right when nothing was in the way?",confused,confused_00,test
+Why did we go past the intersection instead of turning?,confused,confused_05,train
+How come we let the SUV next to us go first when it was our turn?,confused,confused_22,train
+"Wait, why didn't we nudge to the right like the other cars did?",confused,confused_09,train
+Why is the speed on the screen different from the sign?,confused,confused_23,train
+Why did the car say we're arriving when we're not there yet?,confused,confused_19,train
+Why did we sped up and then go right back?,confused,confused_02,train
+"Um, how come we let the dog on the sidewalk go first when it was our turn?",confused,confused_22,train
+Why didn't we brake like the other cars did?,confused,confused_09,train
+"Um, why did we turn left if we weren't turning?",confused,confused_27,train
+How come we let the delivery van go first when it was our turn?,confused,confused_22,train
+"Wait, why did we turned left and then go right back?",confused,confused_02,train
+Why didn't we speed up like the other cars did?,confused,confused_09,train
+Why does the map show a different route from the one we're on?,confused,confused_10,test
+Why are we stopping when the road is clear?,confused,confused_24,train
+Why did we slow down on an empty road?,confused,confused_11,test
+Why did we stop at the last light if the car behind us wasn't even moving?,confused,confused_14,train
+Why did we stop if the school bus wasn't even moving?,confused,confused_14,train
+"Wait, why did we swerve when nothing was in the way?",confused,confused_00,test
+"Hey, why are we going around when the road is clear?",confused,confused_24,train
+"Wait, why are we braking when the road is clear?",confused,confused_24,train
+How come we let the car on our left go first when it was our turn?,confused,confused_22,train
+How come we let the cyclist go first when it was our turn?,confused,confused_22,train
+"Okay, why did we brake when nothing was in the way?",confused,confused_00,test
+Why are we merging when the road is clear?,confused,confused_24,train
+Why did we went around and then go right back?,confused,confused_02,train
+Why did we speed up if we weren't turning?,confused,confused_27,train
+Why did the car go around when the light was green?,confused,confused_25,test
+Why did the car nudge to the right when the light was green?,confused,confused_25,test
+How come we let the person with the stroller go first when it was our turn?,confused,confused_22,train
+Why did we go past the four-way stop instead of turning?,confused,confused_05,train
+Why did we pull over if we weren't turning?,confused,confused_27,train
+Why did we go around twice at the on-ramp?,confused,confused_07,test
+Why did we slow down twice at the school zone?,confused,confused_07,test
+"Wait, why are we still waiting when the car on our right already went?",confused,confused_08,train
+Why did we wait if the car behind us wasn't even moving?,confused,confused_14,train
+Why did we swerved and then go right back?,confused,confused_02,train
+"Um, why didn't we pull over like the other cars did?",confused,confused_09,train
+Why did we merge if we weren't turning?,confused,confused_27,train
+Why are we still waiting when the car behind us already went?,confused,confused_08,train
+Why did we go past the bridge instead of turning?,confused,confused_05,train
+Why are we changing lanes when the road is clear?,confused,confused_24,train
+Why did we speed up when nothing was in the way?,confused,confused_00,test
+Why did we nudge to the right if we weren't turning?,confused,confused_27,train
+How come we let that truck go first when it was our turn?,confused,confused_22,train
+Why did we stop so far back from the merge?,confused,confused_16,test
+"Wait, why is the screen showing the kid on the scooter when there isn't one?",confused,confused_03,train
+Why did the car merge when the light was green?,confused,confused_25,test
+Why is the screen showing the school bus when there isn't one?,confused,confused_03,train
+Why did we brake if we weren't turning?,confused,confused_27,train
+Why is the screen showing the delivery van when there isn't one?,confused,confused_03,train
+"Wait, why did we stop near the bridge if the school bus wasn't even moving?",confused,confused_14,train
+"Wait, why did we stop when nothing was in the way?",confused,confused_00,test
+"Wait, why did we stop so far back from the next corner?",confused,confused_16,test
+Why did the car brake when the light was green?,confused,confused_25,test
+Why did we pulled over and then go right back?,confused,confused_02,train
+Why did we go past the stop sign instead of turning?,confused,confused_05,train
+Why are we still waiting when the motorcycle already went?,confused,confused_08,train
+"Hey, why did we change lanes just now if the delivery van wasn't even moving?",confused,confused_14,train
+Why did we brake twice at the merge?,confused,confused_07,test
+Why did we wait if we weren't turning?,confused,confused_27,train
+Why did we stopped and then go right back?,confused,confused_02,train
+"Wait, why are we turning right when the road is clear?",confused,confused_24,train
+"Um, why did we go past the on-ramp instead of turning?",confused,confused_05,train
+"Um, why did we go around if we weren't turning?",confused,confused_27,train
+Why did we pull over a second ago if the car merging in wasn't even moving?,confused,confused_14,train
+"So, how come we let the taxi pulling out go first when it was our turn?",confused,confused_22,train
+Why is the screen showing the car backing out when there isn't one?,confused,confused_03,train
+Why did we pull over twice at the roundabout?,confused,confused_07,test
+Why didn't we go around like the other cars did?,confused,confused_09,train
+Why is the screen showing the person with the stroller when there isn't one?,confused,confused_03,train
+Why are we still waiting when the car backing out already went?,confused,confused_08,train
+Why did we change lanes if we weren't turning?,confused,confused_27,train
+"Um, why did we nudged to the right and then go right back?",confused,confused_02,train
+"So, why did we go past the roundabout instead of turning?",confused,confused_05,train
+Why did we go past the construction zone instead of turning?,confused,confused_05,train
+Why did we stop so far back from the roundabout?,confused,confused_16,test
+Why didn't we swerve like the other cars did?,confused,confused_09,train
+Why didn't we wait like the other cars did?,confused,confused_09,train
+Why did we nudge to the right a second ago if the kid on the scooter wasn't even moving?,confused,confused_14,train
+Why did we go around when nothing was in the way?,confused,confused_00,test
+Why did we brake a second ago if the bus wasn't even moving?,confused,confused_14,train
+Why did we pull over when nothing was in the way?,confused,confused_00,test
+"So, why did the car change lanes when the light was green?",confused,confused_25,test
+Why did we wait twice at the school zone?,confused,confused_07,test
+Why did the car slow down when the light was green?,confused,confused_25,test
+Why is the screen showing the bus when there isn't one?,confused,confused_03,train
+Why did we merged and then go right back?,confused,confused_02,train
+Why did we turn left when nothing was in the way?,confused,confused_00,test
+Why is the screen showing the jogger when there isn't one?,confused,confused_03,train
+Why is the screen showing the car on our right when there isn't one?,confused,confused_03,train
+Why did we stop a second ago if the cyclist wasn't even moving?,confused,confused_14,train
+Why did we wait near the bridge if the car on our left wasn't even moving?,confused,confused_14,train
+"Wait, how come we let the car merging in go first when it was our turn?",confused,confused_22,train
+"Um, why did we slow down twice at the four-way stop?",confused,confused_07,test
+"Okay, why did we stop so far back from the stop sign?",confused,confused_16,test
+Why did we go past the tunnel exit instead of turning?,confused,confused_05,train
+How come we let the pedestrian go first when it was our turn?,confused,confused_22,train
+Why is the screen showing the dog on the sidewalk when there isn't one?,confused,confused_03,train
+Why did the car wait when the light was green?,confused,confused_25,test
+Why are we still waiting when the SUV next to us already went?,confused,confused_08,train
+Why is the screen showing the taxi pulling out when there isn't one?,confused,confused_03,train
+"Hey, why did we slow down when nothing was in the way?",confused,confused_00,test
+"Wait, why are we turning left when the road is clear?",confused,confused_24,train
+How come we let the motorcycle go first when it was our turn?,confused,confused_22,train
+Why did we go around just now if the car behind us wasn't even moving?,confused,confused_14,train
+Why did the car turn left when the light was green?,confused,confused_25,test
+Why is the screen showing the SUV next to us when there isn't one?,confused,confused_03,train
+"So, how come we let the school bus go first when it was our turn?",confused,confused_22,train
+"Wait, why are we still waiting when the kid on the scooter already went?",confused,confused_08,train
+Why did we change lanes when nothing was in the way?,confused,confused_00,test
+"Um, why did we change lanes twice at the construction zone?",confused,confused_07,test
+Why did we turn left twice at the construction zone?,confused,confused_07,test
+Why did we wait twice at the tunnel exit?,confused,confused_07,test
+"Wait, why are we speeding up when the road is clear?",confused,confused_24,train
+Why did we turn right when nothing was in the way?,confused,confused_00,test
+"So, why are we still waiting when the delivery van already went?",confused,confused_08,train
+Why did we stop so far back from the parking lot exit?,confused,confused_16,test
+Why didn't we slow down like the other cars did?,confused,confused_09,train
+"So, why did we stop so far back from the crosswalk?",confused,confused_16,test
+Why did we turn left twice at the light?,confused,confused_07,test
+Why did we pull over twice at the stop sign?,confused,confused_07,test
+Why did we speed up twice at the roundabout?,confused,confused_07,test
+Why did we stop near the bridge if the cyclist wasn't even moving?,confused,confused_14,train
+Why did we merge twice at the parking lot exit?,confused,confused_07,test
+Why did we braked and then go right back?,confused,confused_02,train
+How come we let the car backing out go first when it was our turn?,confused,confused_22,train
+Why did we turn right twice at the crosswalk?,confused,confused_07,test
+Why did we swerve twice at the light?,confused,confused_07,test
+Why did we stop so far back from the bridge?,confused,confused_16,test
+Why did we go around just now if that truck wasn't even moving?,confused,confused_14,train
+"So, why did we changed lanes and then go right back?",confused,confused_02,train
+"Um, why are we still waiting when the pedestrian already went?",confused,confused_08,train
+"Um, why did we swerve twice at the bridge?",confused,confused_07,test
+"Wait, why did we wait when nothing was in the way?",confused,confused_00,test
+Why are we waiting when the road is clear?,confused,confused_24,train
+Why did we stop so far back from the four-way stop?,confused,confused_16,test
+Why did we wait at the last light if the kid on the scooter wasn't even moving?,confused,confused_14,train
+Why did the car speed up when the light was green?,confused,confused_25,test
+Why did we waited and then go right back?,confused,confused_02,train
+Why did we stop so far back from the school zone?,confused,confused_16,test
+How come we let the jogger go first when it was our turn?,confused,confused_22,train
+Why did we go past the crosswalk instead of turning?,confused,confused_05,train
+Why did we stop so far back from the light?,confused,confused_16,test
+"Hey, why did we turn right if we weren't turning?",confused,confused_27,train
+"Wait, why are we nudging to the right when the road is clear?",confused,confused_24,train
+Why are we still waiting when the car merging in already went?,confused,confused_08,train
+Why did we go past the merge instead of turning?,confused,confused_05,train
+Why did we speed up twice at the light?,confused,confused_07,test
+Why did we slow down if we weren't turning?,confused,confused_27,train
+Why did the car swerve when the light was green?,confused,confused_25,test
+Why is the screen showing the motorcycle when there isn't one?,confused,confused_03,train
+"Hey, is the jogger on the screen supposed to be flashing?",confused,confused_38,train
+"Hey, was there something at the parking lot exit that I didn't see?",confused,confused_34,test
+"Hey, did the car mistake the school bus for something else?",confused,confused_33,train
+Shouldn't we have turned at the parking lot exit?,confused,confused_28,train
+What does the car think is at the four-way stop?,confused,confused_39,train
+What does it mean when the SUV next to us turns red on the screen?,confused,confused_15,train
+"Hey, is the car waiting on purpose?",confused,confused_32,test
+What does the car think is at the roundabout?,confused,confused_39,train
+Is the bus on the screen supposed to be flashing?,confused,confused_38,train
+"Um, shouldn't we have turned at the roundabout?",confused,confused_28,train
+"Um, what does it mean when the bus turns red on the screen?",confused,confused_15,train
+Did the car mistake the motorcycle for something else?,confused,confused_33,train
+"Hey, is the screen showing the right place for that truck?",confused,confused_36,test
+"Wait, is the car going around on purpose?",confused,confused_32,test
+"Okay, didn't we already pass the school zone?",confused,confused_37,train
+Was there something at the crosswalk that I didn't see?,confused,confused_34,test
+Is that the SUV next to us on the screen the same one I see outside?,confused,confused_26,train
+"So, what does it mean when the jogger turns red on the screen?",confused,confused_15,train
+Are we supposed to be changing lanes here?,confused,confused_31,train
+Didn't we already pass the stop sign?,confused,confused_37,train
+Is that the jogger on the screen the same one I see outside?,confused,confused_26,train
+Didn't the route say to merge at the bridge?,confused,confused_30,train
+Was there something at the tunnel exit that I didn't see?,confused,confused_34,test
+"Okay, didn't we already pass the roundabout?",confused,confused_37,train
+What does it mean when the car on our left turns red on the screen?,confused,confused_15,train
+Is the car supposed to swerve here?,confused,confused_06,train
+"Wait, wasn't the light at the crosswalk green?",confused,confused_29,train
+"Um, what does the yellow line on the display mean?",confused,confused_04,train
+Wasn't the light at the on-ramp green?,confused,confused_29,train
+Was there something at the next corner that I didn't see?,confused,confused_34,test
+Are we supposed to be turning right here?,confused,confused_31,train
+Shouldn't we have turned at the construction zone?,confused,confused_28,train
+"Okay, is the car supposed to go around here?",confused,confused_06,train
+"So, do I need to do something, or is the car handling this?",confused,confused_12,train
+Is the screen showing the right place for the dog on the sidewalk?,confused,confused_36,test
+What does the car think is at the parking lot exit?,confused,confused_39,train
+"Hey, is the car turning right on purpose?",confused,confused_32,test
+Is the school bus on the screen supposed to be flashing?,confused,confused_38,train
+Is the screen showing the right place for the car behind us?,confused,confused_36,test
+Didn't the route say to slow down at the roundabout?,confused,confused_30,train
+"Okay, was there something at the school zone that I didn't see?",confused,confused_34,test
+"Wait, didn't we already pass the parking lot exit?",confused,confused_37,train
+Didn't the route say to merge at the light?,confused,confused_30,train
+"Wait, didn't the route say to wait at the on-ramp?",confused,confused_30,train
+Didn't we already pass the light?,confused,confused_37,train
+Is that the bus on the screen the same one I see outside?,confused,confused_26,train
+"Wait, was there something at the four-way stop that I didn't see?",confused,confused_34,test
+Wasn't the light at the four-way stop green?,confused,confused_29,train
+What does it mean when the dog on the sidewalk turns red on the screen?,confused,confused_15,train
+Didn't we already pass the four-way stop?,confused,confused_37,train
+What does the car think is at the construction zone?,confused,confused_39,train
+Is the car supposed to wait here?,confused,confused_06,train
+"Um, is the motorcycle on the screen supposed to be flashing?",confused,confused_38,train
+Which of these cars are we supposed to be following?,confused,confused_18,train
+Is the car supposed to stop here?,confused,confused_06,train
+"Hey, shouldn't we have turned at the next corner?",confused,confused_28,train
+"Hey, are we supposed to be stopping here?",confused,confused_31,train
+Are we supposed to be speeding up here?,confused,confused_31,train
+Wasn't the light at the stop sign green?,confused,confused_29,train
+Was there something at the on-ramp that I didn't see?,confused,confused_34,test
+Is that the pedestrian on the screen the same one I see outside?,confused,confused_26,train
+Is the car braking on purpose?,confused,confused_32,test
+"So, did the car mistake the car on our right for something else?",confused,confused_33,train
+"Wait, is the screen showing the right place for the delivery van?",confused,confused_36,test
+Is the screen showing the right place for the car on our left?,confused,confused_36,test
+Is that the car on our left on the screen the same one I see outside?,confused,confused_26,train
+"Okay, are we supposed to be turning left here?",confused,confused_31,train
+Is the screen showing the right place for the pedestrian?,confused,confused_36,test
+Didn't the route say to wait at the light?,confused,confused_30,train
+Is the car turning left on purpose?,confused,confused_32,test
+Is the person with the stroller on the screen supposed to be flashing?,confused,confused_38,train
+What was the car reacting to back there if nothing was there?,confused,confused_35,train
+"Okay, was there something at the roundabout that I didn't see?",confused,confused_34,test
+Wasn't the light at the parking lot exit green?,confused,confused_29,train
+Is that the person with the stroller on the screen the same one I see outside?,confused,confused_26,train
+Didn't the route say to slow down at the parking lot exit?,confused,confused_30,train
+What does the car think is at the stop sign?,confused,confused_39,train
+What does the car think is at the on-ramp?,confused,confused_39,train
+"Hey, what does the car think is at the bridge?",confused,confused_39,train
+What does it mean when that truck turns red on the screen?,confused,confused_15,train
+Shouldn't we have turned at the bridge?,confused,confused_28,train
+"Hey, what does it mean when the car merging in turns red on the screen?",confused,confused_15,train
+"Okay, is that truck on the screen supposed to be flashing?",confused,confused_38,train
+"Um, is the car supposed to pull over here?",confused,confused_06,train
+Did the car mistake the car behind us for something else?,confused,confused_33,train
+What was the car reacting to if nothing was there?,confused,confused_35,train
+"So, are we supposed to be nudging to the right here?",confused,confused_31,train
+Are we supposed to be merging here?,confused,confused_31,train
+Didn't we already pass the intersection?,confused,confused_37,train
+Are we supposed to be slowing down here?,confused,confused_31,train
+"Wait, is the car supposed to nudge to the right here?",confused,confused_06,train
+Shouldn't we have turned at the merge?,confused,confused_28,train
+Didn't the route say to change lanes at the light?,confused,confused_30,train
+Is the car supposed to brake here?,confused,confused_06,train
+Wasn't the light at the light green?,confused,confused_29,train
+Did the car mistake the car merging in for something else?,confused,confused_33,train
+Didn't the route say to slow down at the intersection?,confused,confused_30,train
+"So, didn't we already pass the merge?",confused,confused_37,train
+What does the car think is at the intersection?,confused,confused_39,train
+"Wait, is the car on our right on the screen supposed to be flashing?",confused,confused_38,train
+Did the car mistake the taxi pulling out for something else?,confused,confused_33,train
+What does it mean when the cyclist turns red on the screen?,confused,confused_15,train
+Did the car mistake the person with the stroller for something else?,confused,confused_33,train
+"Um, is the car stopping on purpose?",confused,confused_32,test
+"Wait, is the car supposed to merge here?",confused,confused_06,train
+"Hey, wasn't the light at the next corner green?",confused,confused_29,train
+Shouldn't we have turned at the on-ramp?,confused,confused_28,train
+Shouldn't we have turned at the tunnel exit?,confused,confused_28,train
+Is the car nudging to the right on purpose?,confused,confused_32,test
+What does it mean when the car backing out turns red on the screen?,confused,confused_15,train
+"Hey, what does the car think is at the merge?",confused,confused_39,train
+Are we supposed to be swerving here?,confused,confused_31,train
+Are we supposed to be pulling over here?,confused,confused_31,train
+Is the screen showing the right place for the car on our right?,confused,confused_36,test
+What was the car reacting to just now if nothing was there?,confused,confused_35,train
+"Okay, is that the car on our right on the screen the same one I see outside?",confused,confused_26,train
+"Wait, shouldn't we have turned at the intersection?",confused,confused_28,train
+Did the car mistake the SUV next to us for something else?,confused,confused_33,train
+Shouldn't we have turned at the school zone?,confused,confused_28,train
+"Okay, is the delivery van on the screen supposed to be flashing?",confused,confused_38,train
+"Hey, is the car merging on purpose?",confused,confused_32,test
+"Wait, is the cyclist on the screen supposed to be flashing?",confused,confused_38,train
+Is the car on our left on the screen supposed to be flashing?,confused,confused_38,train
+Didn't the route say to merge at the intersection?,confused,confused_30,train
+"Wait, didn't the route say to wait at the school zone?",confused,confused_30,train
+Is the screen showing the right place for the kid on the scooter?,confused,confused_36,test
+"Okay, wasn't the light at the bridge green?",confused,confused_29,train
+Was there something at the bridge that I didn't see?,confused,confused_34,test
+Didn't we already pass the on-ramp?,confused,confused_37,train
+Didn't we already pass the next corner?,confused,confused_37,train
+Did the car mistake the car backing out for something else?,confused,confused_33,train
+Is the car backing out on the screen supposed to be flashing?,confused,confused_38,train
+Didn't the route say to merge at the next corner?,confused,confused_30,train
+Is the car supposed to speed up here?,confused,confused_06,train
+"Okay, didn't we already pass the bridge?",confused,confused_37,train
+Are we supposed to be waiting here?,confused,confused_31,train
+Didn't the route say to stop at the crosswalk?,confused,confused_30,train
+Was there something at the merge that I didn't see?,confused,confused_34,test
+Was there something at the stop sign that I didn't see?,confused,confused_34,test
+Is the car merging in on the screen supposed to be flashing?,confused,confused_38,train
+Was there something at the intersection that I didn't see?,confused,confused_34,test
+Did the car mistake the jogger for something else?,confused,confused_33,train
+What was the car reacting to on that curve if nothing was there?,confused,confused_35,train
+"Um, what does the car think is at the tunnel exit?",confused,confused_39,train
+Is that that truck on the screen the same one I see outside?,confused,confused_26,train
+Didn't the route say to turn right at the light?,confused,confused_30,train
+Are we supposed to be going around here?,confused,confused_31,train
+What does the car think is at the school zone?,confused,confused_39,train
+What does the car think is at the light?,confused,confused_39,train
+"Um, what does it mean when the motorcycle turns red on the screen?",confused,confused_15,train
+"Hey, did the car mistake the cyclist for something else?",confused,confused_33,train
+Is that the school bus on the screen the same one I see outside?,confused,confused_26,train
+Is the car behind us on the screen supposed to be flashing?,confused,confused_38,train
+Is the screen showing the right place for the car merging in?,confused,confused_36,test
+"Wait, did the car mistake the car on our left for something else?",confused,confused_33,train
+"So, did the car mistake the kid on the scooter for something else?",confused,confused_33,train
+Is the screen showing the right place for the person with the stroller?,confused,confused_36,test
+"Hey, is the car changing lanes on purpose?",confused,confused_32,test
+Didn't the route say to wait at the merge?,confused,confused_30,train
+Is that the delivery van on the screen the same one I see outside?,confused,confused_26,train
+Shouldn't we have turned at the four-way stop?,confused,confused_28,train
+What was the car reacting to at the last light if nothing was there?,confused,confused_35,train
+"So, is the screen showing the right place for the jogger?",confused,confused_36,test
+What does it mean when the person with the stroller turns red on the screen?,confused,confused_15,train
+Didn't the route say to merge at the stop sign?,confused,confused_30,train
+Is the car supposed to slow down here?,confused,confused_06,train
+Is the car speeding up on purpose?,confused,confused_32,test
+"Um, what was the car reacting to a second ago if nothing was there?",confused,confused_35,train
+Is the car slowing down on purpose?,confused,confused_32,test
+Didn't the route say to turn right at the merge?,confused,confused_30,train
+Didn't the route say to turn left at the parking lot exit?,confused,confused_30,train
+Shouldn't we have turned at the crosswalk?,confused,confused_28,train
+Is that the taxi pulling out on the screen the same one I see outside?,confused,confused_26,train
+"So, what does it mean when the car behind us turns red on the screen?",confused,confused_15,train
+What was the car reacting to near the bridge if nothing was there?,confused,confused_35,train
+"Hey, is the car pulling over on purpose?",confused,confused_32,test
+"Okay, wasn't the light at the merge green?",confused,confused_29,train
+Didn't the route say to merge at the roundabout?,confused,confused_30,train
+Are we supposed to be braking here?,confused,confused_31,train
+"So, is that the car behind us on the screen the same one I see outside?",confused,confused_26,train
+"Wait, is the screen showing the right place for the motorcycle?",confused,confused_36,test
+What does it mean when the pedestrian turns red on the screen?,confused,confused_15,train
+Wasn't the light at the tunnel exit green?,confused,confused_29,train
+Didn't the route say to wait at the bridge?,confused,confused_30,train
+Didn't we already pass the construction zone?,confused,confused_37,train
+Is the car supposed to turn right here?,confused,confused_06,train
+Is the screen showing the right place for the bus?,confused,confused_36,test
+What does it mean when the kid on the scooter turns red on the screen?,confused,confused_15,train
+Didn't the route say to turn left at the construction zone?,confused,confused_30,train
+Is the car swerving on purpose?,confused,confused_32,test
+Didn't the route say to merge at the school zone?,confused,confused_30,train
+Shouldn't we have turned at the light?,confused,confused_28,train
+"Okay, shouldn't we have turned at the stop sign?",confused,confused_28,train
+Wasn't the light at the school zone green?,confused,confused_29,train
+Is that the car merging in on the screen the same one I see outside?,confused,confused_26,train
+Didn't the route say to change lanes at the merge?,confused,confused_30,train
+"So, is the screen showing the right place for the car backing out?",confused,confused_36,test
+Is that the motorcycle on the screen the same one I see outside?,confused,confused_26,train
+Is the taxi pulling out on the screen supposed to be flashing?,confused,confused_38,train
+Was there something at the construction zone that I didn't see?,confused,confused_34,test
+Is the screen showing the right place for the taxi pulling out?,confused,confused_36,test
+Is the car supposed to change lanes here?,confused,confused_06,train
+Did the car mistake that truck for something else?,confused,confused_33,train
+Did the car mistake the pedestrian for something else?,confused,confused_33,train
+"Okay, did the car mistake the dog on the sidewalk for something else?",confused,confused_33,train
+What does it mean when the school bus turns red on the screen?,confused,confused_15,train
+Is the screen showing the right place for the SUV next to us?,confused,confused_36,test
+"Okay, didn't the route say to change lanes at the stop sign?",confused,confused_30,train
+"So, didn't the route say to turn left at the crosswalk?",confused,confused_30,train
+Didn't the route say to turn right at the tunnel exit?,confused,confused_30,train
+Didn't the route say to turn left at the stop sign?,confused,confused_30,train
+Did the car mistake the delivery van for something else?,confused,confused_33,train
+"Wait, wasn't the light at the intersection green?",confused,confused_29,train
+Didn't the route say to merge at the on-ramp?,confused,confused_30,train
+Didn't the route say to slow down at the on-ramp?,confused,confused_30,train
+Is that the car backing out on the screen the same one I see outside?,confused,confused_26,train
+"Um, didn't the route say to change lanes at the crosswalk?",confused,confused_30,train
+Is the dog on the sidewalk on the screen supposed to be flashing?,confused,confused_38,train
+What does it mean when the delivery van turns red on the screen?,confused,confused_15,train
+Didn't the route say to slow down at the merge?,confused,confused_30,train
+Didn't the route say to wait at the parking lot exit?,confused,confused_30,train
+Didn't the route say to merge at the crosswalk?,confused,confused_30,train
+"Um, didn't the route say to stop at the light?",confused,confused_30,train
+Didn't the route say to turn right at the four-way stop?,confused,confused_30,train
+Didn't the route say to stop at the school zone?,confused,confused_30,train
+"Hey, didn't the route say to slow down at the four-way stop?",confused,confused_30,train
+"Hey, didn't we already pass the tunnel exit?",confused,confused_37,train
+Is the screen showing the right place for the school bus?,confused,confused_36,test
+"Hey, didn't the route say to change lanes at the parking lot exit?",confused,confused_30,train
+What does the car think is at the next corner?,confused,confused_39,train
+Is that the dog on the sidewalk on the screen the same one I see outside?,confused,confused_26,train
+Didn't the route say to turn right at the bridge?,confused,confused_30,train
+Is the kid on the scooter on the screen supposed to be flashing?,confused,confused_38,train
+Is the pedestrian on the screen supposed to be flashing?,confused,confused_38,train
+"Okay, didn't the route say to slow down at the stop sign?",confused,confused_30,train
+Is the SUV next to us on the screen supposed to be flashing?,confused,confused_38,train
+Is the screen showing the right place for the cyclist?,confused,confused_36,test
+What does the car think is at the crosswalk?,confused,confused_39,train
+"Hey, was there something at the light that I didn't see?",confused,confused_34,test
+Didn't the route say to wait at the tunnel exit?,confused,confused_30,train
+Didn't we already pass the crosswalk?,confused,confused_37,train
+Is the car supposed to turn left here?,confused,confused_06,train
+Did the car mistake the bus for something else?,confused,confused_33,train
+Is that the kid on the scooter on the screen the same one I see outside?,confused,confused_26,train
+Is that the cyclist on the screen the same one I see outside?,confused,confused_26,train
+Wasn't the light at the construction zone green?,confused,confused_29,train
+"Wait, what does it mean when the car on our right turns red on the screen?",confused,confused_15,train
+What does it mean when the taxi pulling out turns red on the screen?,confused,confused_15,train
+Wasn't the light at the roundabout green?,confused,confused_29,train

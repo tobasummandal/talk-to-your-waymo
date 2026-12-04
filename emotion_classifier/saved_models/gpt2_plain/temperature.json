@@ -1,0 +1,7 @@
+{
+ "temperature": 4.0675,
+ "fitted_on": "Kate's 400 test questions + the plain set's test rows",
+ "made": "2026-12-04",
+ "by": "tools/calibrate_temperature.py",
+ "use": "divide the logits by this before the softmax"
+}

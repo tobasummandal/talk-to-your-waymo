@@ -142,3 +142,21 @@ def test_gpt2_uses_its_transcript_matrix_for_speech(estimator):
     assert e.speech_text_sensor == "asr"
     assert e.observe_speech(turn(bin_=None))["channels"]["text"]["sensor"] == "asr"
     assert e.hmm.sensor_models["speech_text"] != e.hmm.sensor_models["text"]
+
+
+def test_typed_question_is_soft_evidence_when_the_model_is_calibrated():
+    e = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
+    assert e.text_evidence == "probabilities" and e.text_temperature > 1
+    r = e.observe_text("What's our ETA?")
+    obs = r["observations"]["text"]
+    assert isinstance(obs, dict) and obs == r["channels"]["text"]["probabilities"]
+    assert max(obs, key=obs.get) == "calm" and obs["calm"] < 0.97 and sum(obs.values()) == pytest.approx(1)
+    assert r["channels"]["text"]["evidence"] == "probabilities"
+    # a spoken question still observes a label, with the transcript matrix
+    s = e.observe_speech(turn(bin_=None))
+    assert s["observations"]["speech_text"] == "calm" and s["channels"]["text"]["evidence"] == "label"
+
+
+def test_uncalibrated_model_keeps_the_label(estimator):
+    assert estimator.text_evidence == "label" and estimator.text_temperature == 1.0
+    assert estimator.observe_text("What's our ETA?")["channels"]["text"]["probabilities"]["calm"] == pytest.approx(0.97)

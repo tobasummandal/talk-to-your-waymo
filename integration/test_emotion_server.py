@@ -70,7 +70,7 @@ def wav_b64(seconds=1.0):
 
 
 def new_estimator():
-    return EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor(), audio_sensor=SENSOR / "confusion_matrix_baseline.json")
+    return EmotionEstimator(SAVED / "gpt2_plain", predictor=FakePredictor(), audio_sensor=SENSOR / "confusion_matrix_baseline.json")
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def fakes(monkeypatch):
     speech.pipeline, speech.state = SpeechPipeline(transcriber=asr, prosody=pro), "ready"
     H = es.EmotionHandler
     monkeypatch.setattr(H, "estimator", new_estimator())
-    monkeypatch.setattr(H, "model_info", {"requested": "gpt2", "fallback_reason": None})
+    monkeypatch.setattr(H, "model_info", {"requested": "gpt2_plain", "fallback_reason": None})
     monkeypatch.setattr(H, "speech", speech)
     srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -125,8 +125,9 @@ def test_typed_step_is_the_estimators_result_replayed_over_the_history(url):
                     "channels", "observations", "weights", "incongruent", "needs_confirmation"):
             assert r[key] == pytest.approx(expected[key]) if key in ("belief", "prior", "expected_costs") \
                 else r[key] == expected[key], key
-        assert r["obs"] == {"observations": {"text": expected["channels"]["text"]["label"]}, "weights": {}}
-        assert r["timings_ms"]["estimator"] >= 0 and r["text_model"] == "gpt2"
+        assert r["obs"] == {"observations": expected["observations"], "weights": {}}
+        assert isinstance(r["observations"]["text"], dict)  # gpt2_plain has temperature.json: soft evidence
+        assert r["timings_ms"]["estimator"] >= 0 and r["text_model"] == "gpt2_plain"
         history.append(r["obs"])
 
 
@@ -155,6 +156,8 @@ def test_pinned_state_wins_and_is_not_kept_by_the_server(url):
     {"text": "q", "history": [{"observations": {"audio": "loud"}}]},
     {"text": "q", "history": [{"observations": {"audio": "high"}, "weights": {"audio": 3}}]},
     {"text": "q", "history": [42]},
+    {"text": "q", "history": [{"observations": {"text": {"anxious": 1.0}}}]},
+    {"text": "q", "history": [{"observations": {"text": {"anxious": 2, "calm": 0, "curious": 0, "confused": 0}}}]},
 ])
 def test_bad_requests_are_400(url, body):
     status, r = call(url + "/api/emotion/text", body)
@@ -267,12 +270,12 @@ def test_speech_while_loading_or_off_is_503(url, monkeypatch):
 def test_info_matrices_are_the_files_on_disk(url):
     info = call(url + "/api/emotion/info")[1]
     for kind, name in (("typed", "confusion_matrix.json"), ("asr", "confusion_matrix_asr.json")):
-        on_disk = json.loads((SAVED / "gpt2" / name).read_text())
+        on_disk = json.loads((SAVED / "gpt2_plain" / name).read_text())
         assert info["text_sensor"][kind]["counts"] == on_disk["counts"]
         assert info["text_sensor"][kind]["accuracy"] == on_disk["accuracy"]
     audio = json.loads((SENSOR / "confusion_matrix_baseline.json").read_text())
     assert info["audio_sensor"]["counts"] == audio["counts"] and info["observation_names"]["audio"] == ["low", "mid", "high"]
-    assert info["text_model"]["key"] == "gpt2" and info["text_model"]["speech_text_sensor"] == "asr"
+    assert info["text_model"]["key"] == "gpt2_plain" and info["text_model"]["speech_text_sensor"] == "asr"
     assert info["style_directives"]["anxious"].startswith("At most 2 short sentences")
     assert info["speech"]["state"] == "ready" and info["speech"]["mode"] == "baseline"
     row = info["sensor_models"]["text"]["anxious"]
@@ -301,19 +304,19 @@ def test_only_files_inside_mocks_are_served(url, path):
 
 
 # ---------------------------------------------------------------- start-up
-def test_text_model_is_gpt2_with_no_fallback(monkeypatch):
+def test_text_model_is_gpt2_plain_with_no_fallback(monkeypatch):
     loaded = []
 
     def fake_load(path):
         loaded.append(path.name)
-        if path.name == "gpt2":
+        if path.name == "gpt2_plain":
             raise es.emotion_predictor.WeightsMismatchError("not the pinned file")
         return FakePredictor()
 
     monkeypatch.setattr(es.emotion_predictor, "load_predictor", fake_load)
     with pytest.raises(SystemExit) as e:
         es.load_text_model()
-    assert loaded == ["gpt2"] and "pinned" in str(e.value) and "install.py" in str(e.value)
+    assert loaded == ["gpt2_plain"] and "pinned" in str(e.value) and "install.py" in str(e.value)
 
 
 def test_finite_turns_infinities_into_null():

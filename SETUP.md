@@ -12,7 +12,7 @@ The setup script downloads everything else.
 | What | Size | From | Where it goes |
 |---|---|---|---|
 | The code | ~200 MB | `git clone --recursive https://github.com/tobasummandal/talk-to-your-waymo` | anywhere; you get a folder `talk-to-your-waymo` |
-| `ttyw-data.zip` | ~520 MB | the team's Box folder: https://vanderbilt.box.com/s/f4xx3hg5xt6ab4rghu6wb8w5ki2k3qhj (Vanderbilt sign-in may be needed) | inside that `talk-to-your-waymo` folder, **still zipped**. Leaving it in Downloads also works. |
+| `ttyw-data.zip` | ~1.0 GB | the team's Box folder: https://vanderbilt.box.com/s/f4xx3hg5xt6ab4rghu6wb8w5ki2k3qhj (Vanderbilt sign-in may be needed) | inside that `talk-to-your-waymo` folder, **still zipped**. Leaving it in Downloads also works. |
 
 About the code:
 - `--recursive` also fetches X-CPS (`external/xcps-shared`, from
@@ -23,7 +23,8 @@ About the code:
 - the four nuPlan drives, already built, with X-CPS's planner and predictor outputs and their
   traffic lights;
 - the Las Vegas road map;
-- the GPT-2 emotion classifier's weights (about 500 MB of the 520).
+- the weights of the two GPT-2 emotion classifiers, about 500 MB each: the one the system uses
+  (retrained without helper cues) and Kate's original, kept for comparison on the emotion dashboard.
 
 You do **not** need the nuPlan logs or maps. The nuPlan data is non-commercial: keep the Box folder
 shared with the team only.
@@ -144,5 +145,5 @@ python -m integration.make_bundles      # writes bundles/ttyw-data.zip (git igno
    Direct link, ending in `.zip`). This needs a link open to "people with the link"; a folder link
    cannot be downloaded by a script. Until then, `install.py` points people to the folder.
 
-Make it again only when a drive, its traffic lights, the map or the GPT-2 weights change. Code
+Make it again only when a drive, its traffic lights, the map or a classifier's weights change. Code
 changes go through git.

@@ -24,7 +24,7 @@ Each question goes through four parts:
 question (typed, or spoken: push-to-talk, transcribed by faster-whisper)
    |
    +--> emotion           how the passenger seems to feel, and so how to answer
-   |                      (GPT-2 question classifier + HMM over the ride + voice tension -> style)
+   |                      (GPT-2 question classifier, calibrated + HMM over the ride + voice tension -> style)
    |
    +--> conversation      which road user and which moment the question is about, what has
    |    memory            changed since, and the earlier turns

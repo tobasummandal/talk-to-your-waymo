@@ -1,0 +1,10 @@
+{
+  "model_type": "gpt2",
+  "id_to_emotion": {
+    "0": "anxious",
+    "1": "calm",
+    "2": "curious",
+    "3": "confused"
+  },
+  "trained_by": "tools/train_gpt2_plain.py"
+}

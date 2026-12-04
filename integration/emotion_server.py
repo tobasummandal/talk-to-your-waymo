@@ -1,15 +1,16 @@
 """Local emotion server for mock D: the real classifier, HMM and voice channel behind the ride dashboard.
 
 Serves `mocks/` (so mock D and its data load from the same origin, with no CORS) and answers mock D's
-emotion requests with the team's code, unchanged: Kate's text classifier and HMM, and Justin's
+emotion requests with the team's code, unchanged: Kate's text classifier (retrained) and HMM, and Justin's
 speech pipeline (recogniser + vocal arousal) and cost-based style, through
 `speech.estimator.EmotionEstimator`. X-CPS answers stay scripted in the page.
 
     python -m integration.emotion_server              # then open http://127.0.0.1:8765/
     python -m integration.emotion_server --asr-device cpu --no-speech
 
-Defaults: Kate's fine-tuned GPT-2 for the words (the server does not start without its pinned
-weights, which come with the data zip; there is no fallback model), faster-whisper small.en on the Apple GPU ("mps"; falls back
+Defaults: GPT-2 retrained with questions without helper cues (saved_models/gpt2_plain,
+tools/train_gpt2_plain.py), temperature-scaled, for the words (the server does not start without its
+pinned weights, which come with the data zip; there is no fallback model), faster-whisper small.en on the Apple GPU ("mps"; falls back
 to the CPU), the audeering arousal model in rider-baseline mode. Every model loads and runs once at
 start-up, so the first question does not pay the cold start. Speech loads in the background; the page
 can ask typed questions meanwhile.
@@ -66,7 +67,7 @@ MOCKS_DIR = ROOT / "mocks"
 PAGE = "/mocks/mock-d-dashboard.html"
 DEFAULT_PORT = 8765  # mock D's default live URL
 
-TEXT_MODEL = "gpt2"
+TEXT_MODEL = "gpt2_plain"  # GPT-2 retrained with questions without helper cues, calibrated
 NO_AUDIO = "browser/simulated speech: no audio"
 
 MAX_TEXT = 1000
@@ -109,8 +110,8 @@ def matrix_file(path):
 
 
 def load_text_model(preferred=TEXT_MODEL):
-    """(model key, predictor, None). No fallback: the system uses GPT-2 everywhere, so a missing or
-    changed GPT-2 file stops the server with the reason rather than switching models quietly. The
+    """(model key, predictor, None). No fallback: the system uses one classifier everywhere, so a missing
+    or changed weights file stops the server with the reason rather than switching models quietly. The
     third value (the page's `fallback_reason`) is always None."""
     try:
         return preferred, emotion_predictor.load_predictor(SAVED_MODELS / preferred), None
@@ -203,13 +204,15 @@ def parse_history(raw, est):
     history = []
     for t in raw:
         if not isinstance(t, dict) or not isinstance(t.get("observations"), dict):
-            raise BadRequest("Each history turn must be {observations: {channel: label}, weights: {...}}.")
+            raise BadRequest("Each history turn must be {observations: {channel: label or probabilities}, weights: {...}}.")
         obs = {}
         for ch, o in t["observations"].items():
             if ch not in est.hmm.observation_names:
                 raise BadRequest(f"Unknown channel {ch!r} in history; expected one of {list(est.hmm.observation_names)}.")
-            if o is not None and o not in est.hmm.observation_names[ch]:
-                raise BadRequest(f"Unknown observation {o!r} on channel {ch!r}.")
+            try:  # a label, or a typed question's probabilities {emotion: p}
+                est.hmm.check_observation(ch, o)
+            except (ValueError, TypeError):
+                raise BadRequest(f"Unknown observation {o!r} on channel {ch!r}.") from None
             obs[ch] = o
         weights = t.get("weights") or {}
         if not isinstance(weights, dict) or any(
@@ -336,7 +339,9 @@ class EmotionHandler(BaseHTTPRequestHandler):
         return {
             "server": "integration/emotion_server.py",
             "text_model": {**cls.model_info, "key": est.text_model_name,
-                           "speech_text_sensor": est.speech_text_sensor},
+                           "speech_text_sensor": est.speech_text_sensor,
+                           # typed questions: "probabilities" (calibrated, at this temperature) or "label"
+                           "text_evidence": est.text_evidence, "temperature": est.text_temperature},
             "emotions": hmm_parameters._emotions(),
             "transitions": hmm_parameters.TRANSITIONS,
             "initial": hmm_parameters.INITIAL,
@@ -531,7 +536,7 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--text-model", default=TEXT_MODEL,
                     help="classifier folder under emotion_classifier/saved_models (default %(default)s, "
-                         "Kate's fine-tuned GPT-2)")
+                         "GPT-2 retrained with questions without helper cues; gpt2 is Kate's original)")
     ap.add_argument("--no-speech", action="store_true", help="typed and browser-recognised questions only")
     ap.add_argument("--asr-model", default="small.en", help="faster-whisper size")
     ap.add_argument("--asr-device", default="mps", help="ctranslate2 device for the recogniser: mps (Apple GPU), "

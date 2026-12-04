@@ -734,7 +734,7 @@ if (!(window.MOCKD_DATA && window.MOCKD_DATA.live)) {
  *
  *   EST      emotion estimate, REAL when the page is served by integration/emotion_server.py
  *            (python -m integration.emotion_server, then http://127.0.0.1:8765/): the team's
- *            classifier (GPT-2 by default), HMM, voice tension and cost-based style, run by
+ *            classifier (GPT-2 retrained without helper cues, calibrated), HMM, voice tension and cost-based style, run by
  *            speech/estimator.py's EmotionEstimator. Each question is estimated before its turn
  *            starts. "Microphone, local recogniser + voice tension" sends the recording there too.
  *            Opened from file:// (or with the server down) it falls back to an offline stand-in in
@@ -785,8 +785,8 @@ const EST = (function () {
     confused: { anxious: 0.1, calm: 0.2, curious: 0.3, confused: 0.4 },
   };
   let INITIAL = { anxious: 0.25, calm: 0.25, curious: 0.25, confused: 0.25 };
-  // offline stand-in's sensor model: saved_models/gpt2/confusion_matrix.json (rows true, columns predicted), +1 smoothing
-  const STANDIN_SENSOR = { model: "gpt2", accuracy: 0.9075, counts: [[93, 3, 2, 10], [5, 86, 6, 6], [0, 5, 89, 0], [0, 0, 0, 95]] };
+  // offline stand-in's sensor model: saved_models/gpt2_plain/confusion_matrix.json (rows true, columns predicted), +1 smoothing
+  const STANDIN_SENSOR = { model: "gpt2_plain", accuracy: 0.8975, counts: [[94, 5, 2, 7], [3, 88, 6, 6], [0, 8, 86, 0], [0, 4, 0, 91]] };
   const B = {};
   EMOS.forEach((t, i) => { const row = STANDIN_SENSOR.counts[i]; const tot = row.reduce((a, b) => a + b, 0) + 4; B[t] = {}; EMOS.forEach((o, j) => (B[t][o] = (row[j] + 1) / tot)); });
   // speech/style.py STYLE_DIRECTIVES and asymmetric_cost() (replaced by the server's copy)
@@ -2170,12 +2170,15 @@ function xEmotion(t) {
     h += '<table class="t"><tr><th>Q</th><th>asked</th>' + EMOS.map((x) => '<th class="n">' + x + "</th>").join("") + "<th>observed</th><th>style</th></tr>" + X.turns.filter((x) => x.emotion.belief).map((x, i) => "<tr><td>Q" + (i + 1) + "</td><td>" + X.fmtT(x.T) + "</td>" + EMOS.map((k) => '<td class="n">' + pct(x.emotion.belief[k]) + "</td>").join("") + "<td>" + esc(x.emotion.channels.text.label || "–") + (x.emotion.channels.audio && x.emotion.channels.audio.used ? " · voice " + x.emotion.channels.audio.bin : "") + (x.emotion.source === "stand-in" ? " (stand-in)" : "") + "</td><td>" + x.state + "</td></tr>").join("") + "</table>";
   } else h += '<div class="chart">' + beliefChart(t.id) + '<div class="tip"></div></div><div class="muted" style="font-size:12px">Columns: the HMM belief after each question (hover for values, click to inspect). Dots: the style each answer used.</div>';
   const obsCh = e.observations && "speech_text" in e.observations ? "speech_text" : "text", S1 = EST.sensor(obsCh, e.source);
+  // a typed question's observation can be the classifier's calibrated probabilities (soft evidence, hmm.py)
+  const soft = e.observations && e.observations[obsCh] && typeof e.observations[obsCh] === "object" ? e.observations[obsCh] : null;
+  const like = (x) => (soft ? Math.max(soft[x], 0.01) : S1[x][lab]);
   const au = e.channels ? e.channels.audio : null, SA = au && au.used ? EST.sensor("audio", e.source) : null;
   if (e.source === "stand-in") h += '<p class="standin" style="margin:10px 0 0">Offline stand-in, not the model: the emotion server was not reachable' + (e.offline_reason ? " (" + esc(e.offline_reason) + ")" : "") + ", so lexical cues in the page stood in for the classifier. Start it with <code>python -m integration.emotion_server</code> and open http://127.0.0.1:8765/.</p>";
   h += "<h3>This question: prior → " + (SA ? "words × voice" : "classifier") + " → belief</h3>";
-  h += '<table class="t"><tr><th>emotion</th><th class="n">prior</th><th class="n">P(' + (lab ? "“" + esc(lab) + "”" : "words") + ' | emotion)</th>' + (SA ? '<th class="n">P(voice ' + esc(au.bin) + ' | emotion)<sup>w=' + au.weight + "</sup></th>" : "") + '<th>belief now</th></tr>';
-  for (const x of EMOS) h += "<tr><td>" + emoDot(x) + " " + x + '</td><td class="n">' + pct(pr[x] || 0) + '</td><td class="n">' + (lab ? (S1[x][lab] * 100).toFixed(0) + "%" : "–") + "</td>" + (SA ? '<td class="n">' + (SA[x][au.bin] * 100).toFixed(0) + "%</td>" : "") + '<td><div style="display:flex;gap:6px;align-items:center"><div class="hbar" style="flex:1"><i style="width:' + (b[x] || 0) * 100 + '%"></i></div><span style="min-width:34px;text-align:right">' + pct(b[x] || 0) + "</span></div></td></tr>";
-  h += '</table><div class="muted" style="font-size:12px;margin-top:4px">Prior: the last belief pushed through hmm_parameters.TRANSITIONS. P(label | emotion): ' + esc(EST.sensorText(obsCh, e.source)) + (SA ? ". Voice: " + esc((EST.conn.info.audio_sensor.file || "").split("/").pop()) + " (" + esc(EST.conn.info.audio_sensor.status) + "), raised to the channel weight" : "") + ".</div>";
+  h += '<table class="t"><tr><th>emotion</th><th class="n">prior</th><th class="n">P(' + (lab && !soft ? "“" + esc(lab) + "”" : "words") + ' | emotion)</th>' + (SA ? '<th class="n">P(voice ' + esc(au.bin) + ' | emotion)<sup>w=' + au.weight + "</sup></th>" : "") + '<th>belief now</th></tr>';
+  for (const x of EMOS) h += "<tr><td>" + emoDot(x) + " " + x + '</td><td class="n">' + pct(pr[x] || 0) + '</td><td class="n">' + (lab ? (like(x) * 100).toFixed(0) + "%" : "–") + "</td>" + (SA ? '<td class="n">' + (SA[x][au.bin] * 100).toFixed(0) + "%</td>" : "") + '<td><div style="display:flex;gap:6px;align-items:center"><div class="hbar" style="flex:1"><i style="width:' + (b[x] || 0) * 100 + '%"></i></div><span style="min-width:34px;text-align:right">' + pct(b[x] || 0) + "</span></div></td></tr>";
+  h += '</table><div class="muted" style="font-size:12px;margin-top:4px">Prior: the last belief pushed through hmm_parameters.TRANSITIONS. P(words | emotion): ' + (soft ? "the classifier's own probabilities at temperature " + (e.channels.text.temperature || 1).toFixed(2) + " (temperature.json), floored at 1%; the typed matrix is not used" : esc(EST.sensorText(obsCh, e.source))) + (SA ? ". Voice: " + esc((EST.conn.info.audio_sensor.file || "").split("/").pop()) + " (" + esc(EST.conn.info.audio_sensor.status) + "), raised to the channel weight" : "") + ".</div>";
   if (e.channels) {
     const tc = e.channels.text, cues = tc.cues ? EMOS.filter((k) => tc.cues[k] && tc.cues[k].length).map((k) => k + ": " + tc.cues[k].join(", ")).join("; ") : "";
     const probs = tc.probabilities ? EMOS.map((k) => k + " " + pct(tc.probabilities[k])).join(" · ") : "";

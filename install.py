@@ -10,7 +10,8 @@ and an internet connection. It
 1. installs requirements.txt into this Python, PyTorch first (the CPU build on Linux unless --gpu;
    about 2-3 GB in all);
 2. puts the data bundle in place: ttyw-data.zip from Box (the four nuPlan drives with X-CPS's model
-   outputs and traffic lights, the Las Vegas road map, the GPT-2 emotion classifier's weights). It
+   outputs and traffic lights, the Las Vegas road map, the weights of the two GPT-2 emotion
+   classifiers: the system's, retrained without helper cues, and Kate's original). It
    looks for the zip in this folder, the folder above and Downloads, else downloads it from DATA_URL
    below; every file is checked against the bundle's SHA-256 list;
 3. with --prefetch, downloads the models the system otherwise fetches from Hugging Face on first use
@@ -52,7 +53,8 @@ DATA_FILES = [
     *(f"conversation_memory/outputs/{d}/{f}" for d in DRIVES
       for f in ("planner.json", "predictor.json", "traffic_lights.json")),
     "mocks/mock-d-data/maps/nuplan_las_vegas.js",
-    "emotion_classifier/saved_models/gpt2/model.safetensors",
+    "emotion_classifier/saved_models/gpt2_plain/model.safetensors",  # the system's emotion classifier
+    "emotion_classifier/saved_models/gpt2/model.safetensors",        # Kate's original, for the dashboard
 ]
 TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 
