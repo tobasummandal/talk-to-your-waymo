@@ -252,7 +252,9 @@ table.t td.n{text-align:right}
 <body>
 <header class="top">
   <span class="brand">Ride assistant</span>
-  <span class="badge" title="The X-CPS study scenes are 12.4 s long; a longer drive is simulated by playing 6 scenes back to back. Scene 4 is synthetic.">Simulated drive · 6 scenes · 1 synthetic</span>
+  <span class="badge" id="driveBadge" title="The X-CPS study scenes are 12.4 s long; a longer drive is simulated by playing 6 scenes back to back. Scene 4 is synthetic.">Simulated drive · 6 scenes · 1 synthetic</span>
+  <select id="drivePick" class="btn" style="display:none" aria-label="Drive" title="Which recorded nuPlan drive to play (reloads the page; the session transcript is saved first)"></select>
+  <span class="emosrc" id="ansSrc" style="display:none" title="Where the answers come from"></span>
   <span class="emosrc" id="emoSrc" title="Where the emotion estimate comes from">Emotion: connecting…</span>
   <span class="clock" id="clock">0:00.0</span>
   <button class="btn primary" id="play" title="Start or pause the drive (Space)">▶ Start drive</button>
@@ -265,8 +267,8 @@ table.t td.n{text-align:right}
   <div class="menu">
     <button class="btn" id="setBtn" aria-haspopup="true" aria-expanded="false" title="Settings">⚙ Settings</button>
     <div class="pop" id="setPop" role="dialog" aria-label="Settings">
-      <h4>Scripted demo</h4>
-      <label><input type="checkbox" id="autoAsk"> <span>Auto-ask the scripted questions at their times</span></label>
+      <h4 id="autoAskH">Scripted demo</h4>
+      <label><input type="checkbox" id="autoAsk"> <span id="autoAskL">Auto-ask the scripted questions at their times</span></label>
       <h4>Simulated answer latency</h4>
       <div class="seg" role="group" aria-label="Latency"><button data-lat="1" class="on">X-CPS today (~20 s)</button><button data-lat="0.25">target (~5 s)</button><button data-lat="0.02">instant</button></div>
       <h4>Speech input</h4>
@@ -275,10 +277,10 @@ table.t td.n{text-align:right}
       <label><input type="radio" name="mic" value="browser" id="micBrowser"> <span>Microphone, browser speech recognition <span class="note" id="micNote"></span></span></label>
       <h4>Backend</h4>
       <label><input type="radio" name="be" value="mock" checked> <span>Mock (offline, scripted answers)</span></label>
-      <label><input type="radio" name="be" value="live"> <span>Live: POST each question to the URL below <span class="note">(placeholder; the API server is not built yet; expects integration.session.Session.ask's reply)</span></span></label>
-      <input type="text" id="liveUrl" value="http://127.0.0.1:8765/api/ask" aria-label="Live backend URL">
+      <label><input type="radio" name="be" value="live" id="beLive"> <span>Live: the whole system answers (integration/live_server.py: conversation memory + X-CPS + the answer model) <span class="note" id="liveNote">(start it with: python start.py)</span></span></label>
+      <input type="text" id="liveUrl" value="/api/ask" aria-label="Live backend URL">
       <h4>Session transcript</h4>
-      <label><input type="checkbox" id="autoSave" checked> <span>Download it when the session ends (Reset, reload or closing the tab), if anything was asked</span></label>
+      <label><input type="checkbox" id="autoSave"> <span>Download it when the session ends (Reset, reload or closing the tab), if anything was asked</span></label>
       <div class="row"><button class="btn" id="saveNow" type="button">⤓ Download now</button><button class="btn" id="savePrev" type="button" style="display:none">⤓ Previous session</button></div>
       <p class="note" id="saveNote" style="margin:6px 0 0"></p>
       <p class="note" style="margin:8px 0 0">Shortcuts: Space play/pause · E explain · M mute · V chat/voice</p>
@@ -354,9 +356,24 @@ table.t td.n{text-align:right}
 <div class="snap" id="snap" role="dialog" aria-modal="true" aria-labelledby="snapT"><div class="box"><strong id="snapT"></strong><canvas id="snapC"></canvas><div class="f" id="snapF"></div><button class="btn primary" id="snapClose">Back to live view</button></div></div>
 <div id="errs"></div>
 <script>window.addEventListener("error",function(e){var d=document.getElementById("errs");if(d)d.textContent+="ERR: "+e.message+" @"+e.lineno+"\n";});</script>
-<script src="mock-d-data/drive.js"></script>
+<script>
+/* [live] Served by integration/live_server.py: the drive comes from /api/drive.js (a conversation_memory
+   nuPlan drive, ?drive=nu_02 picks one). From file:// or the plain emotion server: the static drive.js. */
+(function () {
+  if (!/^https?:$/.test(location.protocol)) return;
+  var d = new URLSearchParams(location.search).get("drive") || "";
+  document.write('<script src="/api/drive.js?drive=' + encodeURIComponent(d) + '"><\/script>');
+})();
+</script>
+<script>
+if (!(window.MOCKD_DATA && window.MOCKD_DATA.live)) {
+  if (window.MOCKD_DATA && window.MOCKD_DATA.liveError) document.addEventListener("DOMContentLoaded", function () { document.body.insertAdjacentHTML("afterbegin", '<div style="padding:12px 16px;background:#c4320a;color:#fff;font:15px system-ui">Live backend: ' + window.MOCKD_DATA.liveError.replace(/</g, "&lt;") + ' Showing the scripted mock drive instead.</div>'); });
+  document.write('<script src="mock-d-data/drive.js"><\/script>');
+}
+</script>
 <script src="mock-d-data/maps/index.js"></script>
 <script src="mock-d-data/fake-backend.js"></script>
+<script src="mock-d-data/live-backend.js"></script>
 <script>
 /* talk-to-your-waymo mock engine (copied from mocks A-C; mock D's changes are marked [mock-d]).
  * No network, no LLM (mock D's page passes in the emotion, from its emotion server; see EST). Mock D reads the drive from mock-d-data/drive.js and every
@@ -371,10 +388,12 @@ table.t td.n{text-align:right}
     throw new Error("mock-d-data/drive.js or mock-d-data/fake-backend.js did not load");
   }
   const DATA = MD.drive, FAKE = MD.fake;
-  const SEG = 12.4, DT = 0.1, NF = 124;
+  const DT = 0.1; // [live] scenes of any length: each segment keeps its own frame count
   const SCENE_LABEL = FAKE.sceneLabels || {}; // [mock-d]
-  const segs = DATA.playlist.map((id, i) => ({ i, id, scene: DATA.scenes[id], t0: i * SEG, label: SCENE_LABEL[id] || id }));
-  const TOTAL = segs.length * SEG;
+  let t0acc = 0;
+  const segs = DATA.playlist.map((id, i) => { const scene = DATA.scenes[id], nf = scene.num_frames || scene.ego.length, s = { i, id, scene, nf, dur: nf * DT, t0: t0acc, label: SCENE_LABEL[id] || id }; t0acc += s.dur; return s; });
+  const TOTAL = t0acc;
+  const SEG = segs.length ? segs[0].dur : 12.4; // length of the first scene (the study scenes are all 12.4 s)
 
   // ------------------------------------------------------------------ helpers
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -384,16 +403,17 @@ table.t td.n{text-align:right}
   const mph = (v) => Math.round(v * 2.23694);
   function locate(T) {
     T = clamp(T, 0, TOTAL - 1e-6);
-    const i = clamp(Math.floor(T / SEG), 0, segs.length - 1);
-    const f = clamp(Math.round((T - segs[i].t0) / DT), 0, NF - 1);
+    let i = segs.length - 1;
+    for (let k = 0; k < segs.length; k++) if (T < segs[k].t0 + segs[k].dur) { i = k; break; }
+    const f = clamp(Math.round((T - segs[i].t0) / DT), 0, segs[i].nf - 1);
     return { seg: segs[i], f };
   }
   const tOf = (segI, f) => segs[segI].t0 + f * DT;
-  function egoRow(seg, f) { return seg.scene.ego[clamp(f, 0, NF - 1)]; }
+  function egoRow(seg, f) { return seg.scene.ego[clamp(f, 0, seg.nf - 1)]; }
   function speed(row) { return Math.hypot(row[3], row[4]); }
   function ego(seg, f) {
     const row = egoRow(seg, f);
-    const a = clamp(f - 3, 0, NF - 1), b = clamp(f + (f < 3 ? 3 : 0), 0, NF - 1);
+    const a = clamp(f - 3, 0, seg.nf - 1), b = clamp(f + (f < 3 ? 3 : 0), 0, seg.nf - 1);
     const accel = b === a ? 0 : (speed(egoRow(seg, b)) - speed(egoRow(seg, a))) / ((b - a) * DT);
     return { x: row[0], y: row[1], h: row[2], vx: row[3], vy: row[4], v: speed(row), accel };
   }
@@ -698,6 +718,7 @@ table.t td.n{text-align:right}
     facts, contextAt, estimateEmotion, ask, override, clearPin, tick, seek, reset, on, drawBEV, rendered, finalText,
     availableScript, entityList, fmtT, r1, mph, sideWord, verifyEvents, locate, STYLE_RULE, LEVEL_RULE,
     hooks, // [mock-d]
+    remember, relOf, // [live] the backend's resolved road users go into the page's memory strip
   };
 })();
 
@@ -1074,6 +1095,23 @@ function drawRoadView(canvas, T, opt) {
     }
     ctx.setLineDash([]);
     world();
+    // nuPlan's recorded traffic lights (scene.lights): each signalled lane connector's first metres
+    // from its stop line, in the colour it had at this frame; the car's own light drawn bolder
+    const LT = F.seg.scene.lights;
+    if (LT && opt.lights !== false) {
+      const mine = LT.ego_light ? LT.ego_light[F.f] : null, LC = { red: "#ff4d4f", green: "#3ddc84", yellow: "#ffc53d" };
+      ctx.lineCap = "round";
+      for (const c of LT.connectors) {
+        if (Math.abs(c.p[0] - mx) > R + 10 || Math.abs(c.p[1] - my) > R + 10) continue;
+        const run = c.runs.find((r) => r[0] <= F.f && F.f <= r[1]), st = run ? run[2] : null;
+        if (!st) continue;
+        const own = c.id === mine;
+        ctx.globalAlpha = own ? 0.95 : 0.6; ctx.strokeStyle = LC[st] || col.line; ctx.lineWidth = own ? Math.max(0.9, 5 * px) : Math.max(0.5, 3 * px);
+        path(c.p, false); ctx.stroke();
+        ctx.fillStyle = LC[st] || col.line; ctx.beginPath(); ctx.arc(c.p[0], c.p[1], own ? Math.max(0.9, 5 * px) : Math.max(0.6, 3.5 * px), 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1; ctx.lineCap = "butt";
+    }
   } else {
     // no map for this scene: a plain straight road along the view, lanes 3.5 m (illustrative)
     const ux = Math.cos(hdg), uy = Math.sin(hdg), nx = -uy, ny = ux, Lr = R + 40;
@@ -1117,8 +1155,15 @@ function drawRoadView(canvas, T, opt) {
   screen();
   const cmd = F.light.cmd, hasLight = Array.isArray(F.seg.scene.traffic_light_command);
   // the scene's signal: a fixed point on the road (see MAP.signalFor); d = metres still to go along our path
-  const sig = hasLight && onMap ? MAP.signalFor(F.seg, B) : null;
-  const nextStop = sig ? { x: sig.x, y: sig.y, id: sig.id, d: sig.s - sig.egoS[Math.min(F.f, sig.egoS.length - 1)] } : null;
+  const LTS = F.seg.scene.lights;
+  let nextStop = null;
+  if (LTS && onMap) { // nuPlan's lights: the stop line of the car's own light, metres to go along its path
+    const id = LTS.ego_light[F.f], c = id != null ? LTS.connectors.find((k) => k.id === id) : null;
+    if (c && LTS.stop_m[F.f] != null) nextStop = { x: c.p[0], y: c.p[1], id, d: LTS.stop_m[F.f] };
+  } else {
+    const sig = hasLight && onMap ? MAP.signalFor(F.seg, B) : null;
+    if (sig) nextStop = { x: sig.x, y: sig.y, id: sig.id, d: sig.s - sig.egoS[Math.min(F.f, sig.egoS.length - 1)] };
+  }
   if (nextStop) {
     const [sx0, sy0] = W2S(nextStop.x, nextStop.y), sx = sx0 + 26, sy = sy0;
     if (sx > -30 && sx < w + 30 && sy > -40 && sy < h + 40) {
@@ -1152,7 +1197,7 @@ function drawRoadView(canvas, T, opt) {
 // =========================================================================================
 const CTX = (function () {
   // integration/prompts/answer_system.md and answer_user.md, verbatim
-  const SYSTEM_T = "You are the voice of a self-driving car, answering a passenger's question about what the car did and why, while the ride goes on.\n\nFacts:\n- Use only the facts given below: X-CPS's evidence (from the car's planner, predictor, attribution and rule checks), the road users' positions, and the conversation. Never invent a cause, a distance or a safety claim.\n- If the evidence does not answer the question, say so plainly and give the closest fact you do have.\n- Place road users only with the \"Road users\" lines (ahead/behind, left/right, metres). Do not work out directions from any numbers in the evidence, and do not quote compass headings, coordinates, feature names or SHAP values; say in words what they mean (for example \"the car's own recent motion mattered most\").\n- Give times in seconds of the ride, as the passenger would (\"at 7 seconds\").\n\nConversation:\n- This is one turn of an ongoing conversation. Do not repeat what an earlier answer already said; add what is new.\n- If something changed since the last question and it matters to this answer, mention it first.\n\nStyle for this passenger: {style}\nThe style decides tone and length; it never changes the facts. No headings or bullet lists unless the style asks for the full structure.";
+  const SYSTEM_T = "You are the voice of a self-driving car, answering a passenger's question about what the car did and why, while the ride goes on.\n\nFacts:\n- Use only the facts given below: X-CPS's evidence (from the car's planner, predictor, attribution and rule checks), the road users' positions, the car's traffic light when it is given, and the conversation. Never invent a cause, a distance or a safety claim.\n- If the evidence does not answer the question, say so plainly and give the closest fact you do have.\n- Place road users only with the \"Road users\" lines (ahead/behind, left/right, metres). Do not work out directions from any numbers in the evidence, and do not quote compass headings, coordinates, feature names or SHAP values; say in words what they mean (for example \"the car's own recent motion mattered most\").\n- Give times in seconds of the ride, as the passenger would (\"at 7 seconds\").\n\nConversation:\n- This is one turn of an ongoing conversation. Do not repeat what an earlier answer already said; add what is new.\n- If something changed since the last question and it matters to this answer, mention it first.\n\nStyle for this passenger: {style}\nThe style decides tone and length; it never changes the facts. No headings or bullet lists unless the style asks for the full structure.";
   const USER_T = "Passenger's question (asked at {asked_s} s into the ride): {question}\nThe question is about the moment {about_s} s.\n\nThe car at {about_s} s: moving at {car}.\nRoad users, relative to the car at {about_s} s:\n{road_users}\n\nWhat changed since the last question: {update}\n\nEarlier in this conversation:\n{earlier}\n\nX-CPS's evidence for this question:\n{evidence}";
   const fill = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] : m));
   const AGENT_SRC = { explicit: "an id in the question", described: "a description, grounded by X-CPS", memory_pronoun: "a pronoun or 'that car': the focus road user", memory_other: "'the other one': the last other road user", none: "no road user (about our car)" };
@@ -1254,7 +1299,31 @@ const CTX = (function () {
     };
     return [{ role: "system", content: fill(SYSTEM_T, o) }, { role: "user", content: fill(USER_T, o) }];
   }
-  function prepare(t) { t.context = build(t); t.evidence = evidence(t); t.messages = messages(t); }
+  function prepare(t) {
+    if (t.live && t.reply && t.reply.context) { applyReply(t); return; } // [live] the backend's own records
+    t.context = build(t); t.evidence = evidence(t); t.messages = messages(t);
+    if (t.live) { t.evidence = { pending: "X-CPS's evidence arrives with the answer" }; t.messages = [{ role: "system", content: "(pending: the backend sends the exact prompt with its answer)" }, { role: "user", content: "" }]; }
+  }
+  // [live] the turn as integration.session.Session answered it: memory's hand-off (xtalk prompt_context),
+  // X-CPS's evidence, the exact messages sent, what the question was resolved to
+  function applyReply(t) {
+    const rep = t.reply, seg = t.F.seg, c = JSON.parse(JSON.stringify(rep.context));
+    const r = rep.resolution || {}, a = rep.about || {};
+    const seconds = a.seconds != null ? a.seconds : c.resolved && c.resolved.seconds != null ? c.resolved.seconds : sceneSec(t.F);
+    t.res = { agent_id: a.agent != null ? a.agent : r.agent_id, agent_source: r.agent_source || "none", frame: Math.round(seconds * 10), frame_source: r.frame_source || "clock", elliptical: !!r.elliptical, scene: seg.id, seconds, drive_T: seg.t0 + seconds };
+    c.resolved = Object.assign({ agent_source: "none", frame_source: "clock" }, c.resolved || {});
+    c.focus = Object.assign({ scene: seg.id }, c.focus || {});
+    const ents = {};
+    for (const [k, v] of Object.entries(c.entities || {})) ents[seg.i + ":" + k] = { agent_id: +k, scene: seg.id, labels: ["Agent " + k], mentioned_in_turns: v.mentioned_in_turns || [] };
+    c.entities = ents;
+    c.events_since_last_turn = (c.events_since_last_turn || []).map((e) => ({ drive_s: seg.t0 + (e.seconds != null ? e.seconds : (e.frame || 0) * 0.1), event: e.event || e.text || "" }));
+    c.recent_turns = c.recent_turns || []; c.earlier_turns = c.earlier_turns || [];
+    t.context = c;
+    t.evidence = rep.evidence || {};
+    t.messages = rep.messages && rep.messages.length >= 2 ? rep.messages : [{ role: "system", content: rep.system_message || "(X-CPS answered this question type directly, from its own data; our answer prompt was not used)" }, { role: "user", content: rep.messages && rep.messages[0] ? rep.messages[0].content : "" }];
+    if (a.category) { t.cat = a.category; t.sub = a.subcategory || ""; }
+    t.resolution = { trace: ["road user: " + (t.res.agent_id != null ? "Agent " + t.res.agent_id : "our car") + " (" + t.res.agent_source + ")", "moment: " + seconds + " s of " + seg.id + " (" + t.res.frame_source + ")", "X-CPS answered: " + (a.category || "?") + " · " + (a.subcategory || "") + ", status " + rep.status].concat(rep.snapped_from_s != null ? ["attribution reused from the precomputed moment " + rep.snapped_from_s + " s"] : []) };
+  }
   function reply(t) { // integration.session.Session.ask's return value, filled from the mock
     const R = X.rendered(t), tot = t.plan.reduce((a, p) => a + p[1], 0);
     const toks = Math.round((t.messages[0].content.length + t.messages[1].content.length) / 4);
@@ -1268,7 +1337,7 @@ const CTX = (function () {
       prompt_tokens: toks, ...FAKE.replyMeta(t), source: "mock",
     };
   }
-  return { prepare, reply, AGENT_SRC, FRAME_SRC, messages, summary };
+  return { prepare, reply, applyReply, AGENT_SRC, FRAME_SRC, messages, summary };
 })();
 
 // =========================================================================================
@@ -1297,7 +1366,8 @@ const EMO = { pending: 0 }; // emotion requests in flight (the turn is asked whe
 // =========================================================================================
 // BACKEND
 // =========================================================================================
-const BACKEND = { mode: "mock", url: "http://127.0.0.1:8765/api/ask" };
+const LIVE = window.MOCKD_DATA.live || null; // [live] set by integration/live_server.py's /api/drive.js
+const BACKEND = { mode: LIVE ? "live" : "mock", url: LIVE ? "/api/ask" : "http://127.0.0.1:8765/api/ask", session: Math.random().toString(36).slice(2) };
 X.hooks.autoAsk = (text, o) => ask(text, { scriptId: o.scriptId, auto: true });
 X.hooks.extraHold = () => {
   if (MIC.listening) return "car held while you ask";
@@ -1323,23 +1393,69 @@ async function ask(text, opts) {
   MIC.origin = opts.auto ? null : opts.origin || (opts.spoken ? "spoken" : "typed"); // for the transcript; auto-asked questions have none
   const o = { emotion: emo };
   if (opts.scriptId) o.scriptId = opts.scriptId;
-  if (BACKEND.mode === "live") liveAsk(text, opts, o);
+  if (BACKEND.mode === "live") liveAsk(text, opts, o); // [live] scriptId kept: a suggestion is asked once
   else X.ask(text, o);
   MIC.channel = "text"; MIC.origin = null;
 }
-async function liveAsk(text, opts, o) {
-  const t = X.ask(text, { emotion: o.emotion }); t.dueFull = Infinity; t.live = true;
-  try {
-    const r = await fetch(BACKEND.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, at_s: sceneSec(t.F), scene: t.F.seg.id, drive_time_s: +t.T.toFixed(2), channel: opts.spoken ? "speech" : "text" }) });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const rep = await r.json();
-    for (const s of EMOS) t.content[s] = rep.answer || "(" + (rep.status || "no answer") + ")";
-    t.reply = rep;
-    if (rep.emotion) { Object.assign(t.emotion, rep.emotion); if (rep.emotion.style) t.state = rep.emotion.style; }
-  } catch (err) {
-    const m = "The live backend did not answer (" + err.message + "). Its API server is not built yet; switch Backend to Mock in Settings.";
-    for (const s of EMOS) t.content[s] = m; t.reply = { status: "error", error: String(err) };
+// [live] Read the backend's NDJSON stream: status lines, the answer's pieces as they are written, the reply.
+async function liveStream(url, body, onLine) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) { let m = "HTTP " + r.status; try { const j = await r.json(); if (j.error) m = j.error; } catch (e) {} throw new Error(m); }
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "", reply = null;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) buf += dec.decode(value, { stream: true });
+    let k;
+    while ((k = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (msg.type === "error") throw new Error(msg.error);
+      if (msg.type === "reply") reply = msg.reply; else onLine(msg);
+    }
+    if (done) break;
   }
+  if (!reply) throw new Error("the backend closed the connection without an answer");
+  return reply;
+}
+function liveFinish(t, rep, ep) {
+  if (ep !== EST.epoch) return;
+  for (const s of EMOS) t.content[s] = rep.answer || "(" + (rep.status || "no answer") + ")";
+  t.reply = rep; t.streamText = null;
+  CTX.applyReply(t);
+  const stages = (rep.stages || []).map((p) => [p[0], +p[1]]);
+  t.plan = stages.length ? stages : [["answer", rep.latency_s || 0]];
+  // the road user the answer was about goes into the page's memory strip, at the moment asked about
+  if (t.res.agent_id != null) { const ag = t.F.seg.scene.agents.find((a) => a.id === t.res.agent_id); const rr = ag && X.relOf(t.F.seg, clamp(t.res.frame, 0, t.F.seg.nf - 1), ag); if (rr) X.remember(rr, "Agent " + rr.id + " (asked: " + t.text.slice(0, 40) + ")", t.res.drive_T, t.id); }
+  X.memory.lastAction = { desc: (t.cat || "?") + " · " + (t.sub || "") + " at " + t.res.seconds + " s of " + t.F.seg.id, T: t.res.drive_T };
+  t.dueFull = S.E;
+}
+async function liveAsk(text, opts, o) {
+  const t = X.ask(text, o); t.dueFull = Infinity; t.live = true; t.streamText = "";
+  const ep = EST.epoch;
+  try {
+    const rep = await liveStream(BACKEND.url, { session: BACKEND.session, drive: t.F.seg.id, text, at_s: sceneSec(t.F), drive_time_s: +t.T.toFixed(2), channel: opts.spoken ? "speech" : "text", emotion: o.emotion }, (m) => {
+      if (m.type === "token") { t.streamText += m.text; t.content.provisional = t.streamText; if (t.phase === "provisional") renderAnswer(t); }
+      else if (m.type === "status") { t.liveStatus = m; if (m.message && m.stage !== "heard") { t.content.provisional = (t.streamText || "") || m.message + " " + t.content.provisional; if (t.phase === "provisional") renderAnswer(t); } }
+    });
+    liveFinish(t, rep, ep);
+  } catch (err) {
+    if (ep !== EST.epoch) return;
+    const m = "The live backend did not answer: " + err.message;
+    for (const s of EMOS) t.content[s] = m; t.reply = { status: "error", error: String(err.message || err) };
+    t.plan = [["error", 0]]; t.dueFull = S.E;
+  }
+}
+// [live] the passenger corrected the emotion: the backend writes the same turn again for that style
+async function liveRestyle(t) {
+  if (!t.reply || t.reply.turn == null || !t.reply.messages) { t.dueFull = S.E; return; } // X-CPS answered directly: nothing to re-style
+  t.dueFull = Infinity; const ep = EST.epoch;
+  try {
+    const rep = await liveStream("/api/restyle", { session: BACKEND.session, drive: t.F.seg.id, turn: t.reply.turn, emotion: { state: t.state, style: t.state, directive: t.emotion.directive, confidence: t.emotion.confidence, reason: t.emotion.reason } }, () => {});
+    if (ep !== EST.epoch) return;
+    for (const s of EMOS) t.content[s] = rep.answer; t.reply = Object.assign({}, t.reply, { answer: rep.answer, messages: rep.messages, emotion: rep.emotion, restyle_latency_s: rep.latency_s });
+    CTX.applyReply(t);
+  } catch (err) { for (const s of EMOS) t.content[s] = "(re-styling failed: " + err.message + ") " + (t.reply.answer || ""); }
   t.dueFull = S.E;
 }
 
@@ -1386,6 +1502,30 @@ function renderEmoSrc() {
 }
 EST.onChange(renderEmoSrc); renderEmoSrc();
 document.querySelectorAll("input[name=be]").forEach((r) => (r.onchange = () => { BACKEND.mode = r.value; }));
+// [live] served by integration/live_server.py: the drive picker, where answers come from, live by default
+if (LIVE) {
+  const pick = $("drivePick"); pick.style.display = "";
+  for (const d of LIVE.drives) { const o = document.createElement("option"); o.value = d.id; o.textContent = "Drive " + d.id + (d.built ? "" : " (not built)"); o.disabled = !d.built; o.selected = d.id === LIVE.drive; pick.appendChild(o); }
+  pick.onchange = () => { const u = new URL(location.href); u.searchParams.set("drive", pick.value); location.href = u.toString(); };
+  const sc = X.segs[0].scene, src = sc.source || {};
+  $("driveBadge").textContent = "Real drive · nuPlan " + LIVE.drive + " · " + Math.round(X.TOTAL) + " s";
+  $("driveBadge").title = sc.description + (src.log ? " Log " + src.log + (src.location ? ", " + src.location : "") + "." : "") + " Recorded tracks; the planner's plan and the forecasts come from X-CPS's models run on it. No camera images, so no traffic-light scores. " + (sc.map ? "Drawn on nuPlan's HD map of the Las Vegas Strip." : "No map built (python -m integration.setup_map), so the road is illustrative.");
+  $("beLive").checked = true; $("liveUrl").value = BACKEND.url;
+  const mockRadio = document.querySelector("input[name=be][value=mock]"); mockRadio.disabled = true; mockRadio.parentNode.title = "The scripted answers belong to the X-CPS study drive (open the page from file:// for it)";
+  $("autoAskH").textContent = "Demo"; $("autoAskL").textContent = "Auto-ask the suggested questions at their times (answered live)";
+  const ans = $("ansSrc"); ans.style.display = "";
+  const showInfo = (info) => {
+    $("liveNote").textContent = info.state === "ready" ? "(answers: " + info.answer_model + "; questions read by " + info.reading + ")" : info.state === "error" ? "(" + info.error + ")" : "(loading the models…)";
+    ans.classList.toggle("off", info.state !== "ready");
+    ans.textContent = info.state === "ready" ? "Answers: " + info.answer_model.replace(/ \(.*/, "") : info.state === "error" ? "Answers: backend error" : "Answers: loading models…";
+    ans.title = info.state === "ready" ? "Every question goes to integration.session.Session: conversation memory + X-CPS (reading, grounding, attribution, evidence) + our answer prompt, written by " + info.answer_model + ". Questions are read by " + info.reading + "." + (info.openai_key ? "" : " No OpenAI key was found (conversation_memory/.env), so a free local model writes the answers.") : info.error || "The X-CPS models and the answer model are loading.";
+    return info.state;
+  };
+  (async function poll() {
+    let st = showInfo(LIVE.info || { state: "loading" });
+    while (st === "loading") { await new Promise((r) => setTimeout(r, 2000)); try { st = showInfo(await (await fetch("/api/live/info", { cache: "no-store" })).json()); } catch (e) { st = "loading"; } }
+  })();
+}
 $("liveUrl").onchange = (e) => { BACKEND.url = e.target.value.trim(); };
 $("reset").onclick = () => doReset();
 function setX(open) { ui.xOpen = open; $("app").classList.toggle("xopen", open); $("xBtn").classList.toggle("on", open); $("xBtn").setAttribute("aria-pressed", open); $("xBtn").textContent = open ? "Explain ‹" : "Explain ›"; if (open) renderX(); }
@@ -1419,7 +1559,7 @@ $("vVoice").onclick = () => setView("voice");
 // ---------- timeline
 function buildTimeline() {
   const tl = $("tl"); tl.querySelectorAll(".sb,.mk").forEach((n) => n.remove());
-  X.segs.forEach((s, i) => { const d = document.createElement("div"); d.className = "sb"; d.style.left = (s.t0 / X.TOTAL) * 100 + "%"; d.style.width = (X.SEG / X.TOTAL) * 100 + "%"; d.textContent = i + 1 + " " + s.id + (s.scene.synthetic ? " (synthetic)" : ""); d.title = s.label; tl.appendChild(d); });
+  X.segs.forEach((s, i) => { const d = document.createElement("div"); d.className = "sb"; d.style.left = (s.t0 / X.TOTAL) * 100 + "%"; d.style.width = (s.dur / X.TOTAL) * 100 + "%"; d.textContent = i + 1 + " " + s.id + (s.scene.synthetic ? " (synthetic)" : ""); d.title = s.label; tl.appendChild(d); });
   for (const ev of X.events) { if (ev.kind === "passing") continue; marker("ev", ev.T0, ev.title + " @ " + X.fmtT(ev.T0)); }
   for (const t of X.turns) marker("q", t.T, "You asked: " + t.text);
 }
@@ -1512,8 +1652,9 @@ function renderAnswer(t) {
   if (t.phase === "asked" || t.phase === "ack") { ph.textContent = "Got it, looking at " + X.fmtT(t.T) + "…"; return; }
   if (t.phase === "provisional" || t.phase === "restyling") {
     const eta = Math.max(0, t.dueFull - S.E);
-    ph.textContent = t.phase === "restyling" ? "Re-styling for '" + t.state + "'…" : t.live && !isFinite(t.dueFull) ? "Quick answer · waiting for the backend" : "Quick answer · full answer in ~" + Math.ceil(eta) + " s";
-    if (!body.querySelector(".prov") || t.phase === "restyling") { body.innerHTML = '<div class="prov"></div>'; body.querySelector(".prov").textContent = t.content.provisional; }
+    ph.textContent = t.phase === "restyling" ? "Re-styling for '" + t.state + "'…" : t.live && !isFinite(t.dueFull) ? (t.streamText ? "Answer · being written" : "Quick answer · " + ((t.liveStatus && t.liveStatus.message) || "X-CPS is working on it")) : "Quick answer · full answer in ~" + Math.ceil(eta) + " s";
+    if (!body.querySelector(".prov") || t.phase === "restyling") { body.innerHTML = '<div class="prov"></div>'; }
+    body.querySelector(".prov").textContent = t.content.provisional;
     return;
   }
   spin.style.display = "none";
@@ -1727,6 +1868,7 @@ X.on((type, p) => {
     renderX();
   } else if (type === "override") {
     EST.applyOverride(p.emotion, p.state); CTX.prepare(p);
+    if (p.live && p.phase === "restyling") liveRestyle(p); // [live]
     renderEmo(p); renderAnswer(p); renderHeard(p); renderX();
   } else if (type === "proactive") {
     proactiveMsg(p); caption(p.text, "(offered without being asked)", "", p.chips); addRecent("Offered · " + X.fmtT(p.T), p.text);
@@ -1779,10 +1921,10 @@ const LOG = (function () {
       started: { wall_time: d.toISOString(), local_time: localTime(d) },
       environment: { user_agent: navigator.userAgent, language: navigator.language, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, window: innerWidth + "x" + innerHeight },
       drive: {
-        data_pin: X.DATA.pin, total_s: X.TOTAL, scene_length_s: X.SEG, frame_s: 0.1,
+        data_pin: X.DATA.pin, total_s: X.TOTAL, scene_length_s: X.segs.map((s) => +s.dur.toFixed(1)), frame_s: 0.1,
         scenes: X.segs.map((s) => { const B = MAP.bind(s); return { number: s.i + 1, scene: s.id, label: s.label, synthetic: !!s.scene.synthetic, starts_at_drive_s: r(s.t0, 1), map: B.map ? B.map.id : null }; }),
       },
-      answers_from: "mock: scripted answers in mock-d-data/fake-backend.js, numbers computed from the drive's tracks (no LLM)",
+      answers_from: LIVE ? "live: integration/live_server.py (conversation memory + X-CPS + answer model; see each turn's answer.backend)" : "mock: scripted answers in mock-d-data/fake-backend.js, numbers computed from the drive's tracks (no LLM)",
       settings_at_start: settings(),
       conversation: [], activity: [],
     };
@@ -1846,7 +1988,7 @@ const LOG = (function () {
         wait: firstAns && m.asked ? { seconds: r(firstAns.at.session_s - m.asked.session_s, 1), drive_went_on_s: r(firstAns.at.drive_s - m.asked.drive_s, 1), car_held: m.while_asking === "pause car" } : null,
         things_changed_while_waiting: t.stale && t.stale.changed ? { changes: t.stale.changes, now: t.stale.update } : null,
         based_on: (t.content.chips || []).map((c) => ({ label: c.label, value: c.value, of_drive_s: r(c.T, 1) })),
-        backend: t.reply ? { source: t.reply.source || m.backend, status: t.reply.status, simulated_latency_s: t.reply.latency_s != null ? t.reply.latency_s : null } : null,
+        backend: t.reply ? (t.live ? { source: t.reply.source, status: t.reply.status, latency_s: t.reply.latency_s, stages: t.reply.stages, llm_calls: t.reply.llm_calls, cost_usd: t.reply.cost_usd, about: t.reply.about, error: t.reply.error } : { source: t.reply.source || m.backend, status: t.reply.status, simulated_latency_s: t.reply.latency_s != null ? t.reply.latency_s : null }) : null,
       },
     };
   }
@@ -1878,7 +2020,8 @@ const LOG = (function () {
     return o;
   }
 
-  const autoSave = () => !store || store.getItem(PREF) !== "off";
+  // automatic downloads are off until the passenger ticks the box in Settings (remembered in this browser)
+  const autoSave = () => !!store && store.getItem(PREF) === "on";
   const fileName = (o) => "mock-d-session_" + o.started.local_time.replace(" ", "_").replace(/:/g, "-") + ".json";
   function download(o) {
     const json = JSON.stringify(o, null, 2), a = document.createElement("a");
@@ -1945,6 +2088,7 @@ function doReset() {
   LOG.end("Reset button");
   TTS.stop(); if (MIC.rec) MIC.rec.discard = true; stopMic(); MIC.listening = null; MIC.processing = null; clearConfirm(null);
   X.reset(); EST.reset(); S.playing = false; S.ended = false;
+  if (LIVE) { fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session: BACKEND.session }) }).catch(() => {}); BACKEND.session = Math.random().toString(36).slice(2); } // [live] the backend's memory starts over too
   for (const k in ui.nodes) delete ui.nodes[k];
   chat.innerHTML = '<div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does. Answers are spoken aloud unless muted.</div>';
   ["capU", "vchanged", "heard"].forEach((id) => ($(id).textContent = "")); $("capS").innerHTML = ""; $("vbased").innerHTML = ""; $("recent").innerHTML = "";
@@ -2104,9 +2248,10 @@ function xEmotionTimings(t) {
 function xPipeline(t) {
   const tot = t.plan.reduce((a, p) => a + p[1], 0), mx = Math.max(...t.plan.map((p) => p[1]), 0.01);
   let h = xEmotionTimings(t);
-  h += "<h3>Where the answer's wait went (simulated, latency × " + S.latencyScale + ")</h3><table class='t'>" + t.plan.map((p) => "<tr><td style='width:46%'>" + esc(p[0]) + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i style='width:" + (p[1] / mx) * 100 + "%'></i></div><span style='min-width:46px;text-align:right'>" + p[1].toFixed(1) + " s</span></div></td></tr>").join("") + "<tr><td><b>total</b></td><td style='text-align:right'><b>" + tot.toFixed(1) + " s</b></td></tr></table>";
+  h += "<h3>Where the answer's wait went (" + (t.live ? "measured on the backend" : "simulated, latency × " + S.latencyScale) + ")</h3><table class='t'>" + t.plan.map((p) => "<tr><td style='width:46%'>" + esc(p[0]) + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i style='width:" + (p[1] / mx) * 100 + "%'></i></div><span style='min-width:46px;text-align:right'>" + p[1].toFixed(1) + " s</span></div></td></tr>").join("") + "<tr><td><b>total</b></td><td style='text-align:right'><b>" + tot.toFixed(1) + " s</b></td></tr></table>";
   h += "<h3>On the drive clock</h3><div class='kv'><div>asked</div><div>" + X.fmtT(t.T) + "</div><div>full answer</div><div>" + (t.arrivedT != null ? X.fmtT(t.arrivedT) : "pending") + "</div><div>drive went on for</div><div>" + (t.arrivedT != null ? (t.arrivedT - t.T).toFixed(1) + " s" + (S.mode === "pause" ? " (car held)" : "") : "…") + "</div><div>driving context</div><div>" + t.F.ctx.level + " · " + esc(X.LEVEL_RULE[t.F.ctx.level]) + "</div><div>staleness check</div><div>" + (t.stale ? (t.stale.changed ? esc(t.stale.changes.join("; ")) : "no material change") : "on arrival") + "</div></div>";
-  h += "<h3>Measured on the real pipeline</h3><p class='muted' style='margin-top:0'>integration/README.md (red_light, a moment not seen before): reading the question 5.6 s (two calls, sent together), X-CPS evidence 23.8 s (almost all attribution; precompute.py moves it before the demo), our answer 3.2 s; about $0.003 per answer.</p>";
+  if (t.live && t.reply && t.reply.llm_calls != null) h += "<h3>Language model</h3><div class='kv'><div>answered by</div><div>" + esc(t.reply.source || "") + "</div><div>calls</div><div>" + t.reply.llm_calls + " (" + (t.reply.cache_hits || 0) + " from cache)</div><div>tokens</div><div>" + (t.reply.prompt_tokens || 0) + " in, " + (t.reply.completion_tokens || 0) + " out</div><div>cost</div><div>$" + (+t.reply.cost_usd || 0).toFixed(4) + "</div></div>";
+  if (!t.live) h += "<h3>Measured on the real pipeline</h3><p class='muted' style='margin-top:0'>integration/README.md (red_light, a moment not seen before): reading the question 5.6 s (two calls, sent together), X-CPS evidence 23.8 s (almost all attribution; precompute.py moves it before the demo), our answer 3.2 s; about $0.003 per answer.</p>";
   return h;
 }
 
@@ -2143,7 +2288,7 @@ function frame(now) {
       lt.classList.add("show");
       lt.querySelectorAll(".lamp i").forEach((i) => i.classList.toggle("on", i.classList.contains(cmd[0])));
       $("lightT").textContent = cmd[0].toUpperCase() + cmd.slice(1) + " light" + (r.nextStop ? " · " + (r.nextStop.d > 2.4 ? Math.round(r.nextStop.d - 2.4) + " m ahead" : "passed") : "");
-      $("lightS").textContent = "commanded · detector red p " + F.light.p.toFixed(2);
+      $("lightS").textContent = F.seg.scene.lights ? "recorded in the nuPlan log" : "commanded · detector red p " + F.light.p.toFixed(2);
     } else lt.classList.remove("show");
     if (F.seg.i !== lastSeg) { lastSeg = F.seg.i; $("maptag").firstChild.textContent = r.onMap ? "Map: " + r.B.map.name + " · " : "No map for this scene: straight road (illustrative) · "; }
   }
@@ -2166,6 +2311,7 @@ function frame(now) {
 renderMute(); renderTheme(); setView("chat"); buildTimeline(); renderMem(); renderSugg(); setPlayLabel();
 if (TTS.ok) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
 LOG.recover(); LOG.start();
+{ const t0 = parseFloat(new URLSearchParams(location.search).get("t")); if (t0 > 0) X.seek(t0); } // ?t=<seconds>: start the drive there
 window.MOCKD = { EST, MAP, CTX, LOG, BACKEND, TTS, MIC, ask, drawRoadView, DATA: window.MOCKD_DATA }; // for the console and for wiring real components
 requestAnimationFrame(frame);
 })();

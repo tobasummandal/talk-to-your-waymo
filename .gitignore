@@ -9,6 +9,15 @@ __pycache__/
 build/
 outputs/
 
+# Map derived from nuPlan's HD map (non-commercial dataset terms): built on each machine by
+# integration/setup_map.py (python start.py), like the drives in conversation_memory/scenes
+mocks/mock-d-data/maps/nuplan_las_vegas.js
+
+# The Box data bundle (python -m integration.make_bundles) and install.py's record of the environment
+bundles/
+ttyw-data*.zip
+.ttyw-python
+
 # Secrets
 .env
 

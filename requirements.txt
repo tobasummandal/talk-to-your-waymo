@@ -1,0 +1,18 @@
+# What the whole system needs to run (python install.py installs it into .venv; torch first, CPU
+# build on Linux). Training-only packages of emotion_classifier (jupyter, evaluate) and the
+# recording kit (sounddevice) are left out.
+-e external/xcps-shared          # X-CPS: torch, numpy, shap, ultralytics, opencv, openai, ...
+-e conversation_memory           # xtalk: conversation memory over X-CPS
+scikit-learn>=1.7,<1.8           # emotion classifier (the pinned confusion matrices were made with 1.7)
+pandas
+nltk
+joblib
+tqdm
+transformers>=4.40               # GPT-2 emotion classifier, voice arousal, the free local answer model
+accelerate
+safetensors
+huggingface_hub
+faster-whisper>=1.2              # speech recognition (brings ctranslate2 and PyAV, no ffmpeg needed)
+soundfile
+scipy
+librosa

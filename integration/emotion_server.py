@@ -305,9 +305,10 @@ class EmotionHandler(BaseHTTPRequestHandler):
 
     # ---------------- GET
     def do_GET(self):
-        path = unquote(urlsplit(self.path).path)
-        if path in ("/", "/index.html"):
-            self._send(302, b"", "text/plain", {"Location": PAGE})
+        url = urlsplit(self.path)
+        path = unquote(url.path)
+        if path in ("/", "/index.html"):  # keeps the query (?drive=nu_02&t=30)
+            self._send(302, b"", "text/plain", {"Location": PAGE + ("?" + url.query if url.query else "")})
         elif path == "/api/emotion/info":
             self._json(200, self.info())
         elif path.startswith("/mocks/"):

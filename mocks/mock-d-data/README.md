@@ -13,9 +13,25 @@ its emotion estimate is the team's real one: see `integration/README.md`, "The e
 | `fake-backend.js` | `window.MOCKD_DATA.fake`: everything scripted or invented for the demo | fake |
 | `maps/index.js` | the list of map files to load (`MAP_FILES`) | - |
 | `maps/carla_town06.js` | CARLA Town06 lanes, shoulders, lane lines, curbs and junction outlines around the drive | real map (MIT, CVC/UAB), generated |
+| `maps/nuplan_las_vegas.js` | nuPlan's HD map of the Las Vegas Strip, cropped to the four nuPlan drives (git-ignored; built by `integration/setup_map.py`) | real map (nuPlan dataset terms, non-commercial), generated |
 | `tools/xodr_to_map.py` | OpenDRIVE (`.xodr`, e.g. any CARLA town) to a map file | tool |
 | `tools/gpkg_to_map.py` | GeoPackage (`.gpkg`, e.g. nuPlan's `map.gpkg`) to a map file | tool |
 | `tools/mapkit.py` | shared by the two converters: crop, simplify, fit report, write and list the file | tool |
+
+## Live mode (`python start.py`)
+
+Served by `integration/live_server.py`, the page loads its drive from `/api/drive.js?drive=nu_0X`
+(conversation_memory's nuPlan drives, with events and suggested questions found by
+`integration/drives.py`) instead of `drive.js`, and `live-backend.js` replaces every key of
+`fake-backend.js` with real values: answers come from `/api/ask`, re-styled answers from
+`/api/restyle`. From `file://`, or behind the plain emotion server, the page is the scripted mock as
+before. See `integration/README.md`, "Live mock D".
+
+On nuPlan drives with recorded lights (`lights` in the drive: each signalled connector's first metres
+from its stop line, `runs` of [first frame, last frame, state], and per frame the car's own light,
+`ego_light`, and metres to its stop line, `stop_m`), the road view colours every connector by its
+state at that frame and puts the signal head at the car's own stop line, instead of guessing it from
+the junctions. `?t=<seconds>` in the URL starts the drive there.
 
 ## Maps
 
@@ -53,8 +69,10 @@ python mocks/mock-d-data/tools/xodr_to_map.py Town06.xodr --id carla_town06 --na
 axes. Only line and arc geometry is read (all CARLA towns); spirals and cubic curves would need
 adding to `parse`.
 
-**nuPlan** (GeoPackage). Get the maps from the nuPlan dataset (`nuplan-maps-v1.0/<city>/<version>/map.gpkg`),
-then link the scene and convert:
+**nuPlan** (GeoPackage). For the four live drives this is done for you: `python -m integration.setup_map`
+(run by `python start.py`) finds `nuplan-maps-v1.0/maps/us-nv-las-vegas-strip/<version>/map.gpkg`, crops
+it to the drives, writes `maps/nuplan_las_vegas.js`, and `integration/drives.py` links each drive with
+its `provenance.source.origin_xy` as the offset. By hand, for another scene, link it and convert:
 
 ```
 # in drive.js, on each nuPlan scene: "map": {"id": "nuplan_las_vegas", "offset": [origin_x, origin_y]}
@@ -64,12 +82,15 @@ python mocks/mock-d-data/tools/gpkg_to_map.py map.gpkg --id nuplan_las_vegas --n
 
 `--list` shows the file's layers and how each is used; `--layer NAME=KIND:TYPE[:J]` changes one
 (KIND `lane`, `area`, `mark` or `skip`). The default table (`LAYERS` in the script) uses nuPlan's
-layer names (lanes, intersections, crosswalks, walkways, car parks, stop lines, boundaries). Tested on a
-small GeoPackage built to the same structure, not yet on a real nuPlan file. Two things to know:
+layer names (lanes, intersections, crosswalks, walkways, car parks, stop lines, boundaries). Things to know:
 
-- `xtalk/nuplan.py` does not save the origin it subtracts, so the offset is not in the scene file
-  yet. Adding `"origin_xy": [x, y]` to its `provenance.source` would make the link one line.
-- nuPlan's map licence is the dataset's (non-commercial) one, unlike Town06's MIT.
+- nuPlan's `map.gpkg` stores lon/lat (EPSG:4326), while its logs (and so the converted scenes) are in UTM
+  metres (EPSG:32611 for Las Vegas). The converter projects lon/lat layers to UTM (`--utm-zone`, default
+  the map centre's zone); checked on all four drives: the ego is on a mapped lane at 100% of its samples,
+  other vehicles at 94-100%.
+- `xtalk/nuplan.py` saves the origin it subtracts in `provenance.source.origin_xy`: that is the offset.
+- nuPlan's map licence is the dataset's (non-commercial) one, unlike Town06's MIT, so the generated file
+  is git-ignored like the drives.
 
 **Anything else**: write a file that pushes an object of this shape, and list it in `maps/index.js`:
 
@@ -103,22 +124,25 @@ agrees with the answers' "left" and "right"; drawn this way, Town06 appears mirr
 
 ## Session transcript
 
-The page records the session as it goes and downloads it as one JSON file,
+The page records the session as it goes. When the box in Settings → Session transcript is ticked
+(off by default; the choice is remembered in this browser), it downloads it as one JSON file,
 `mock-d-session_<start time>.json`, when the session ends:
 - Reset;
 - reload;
 - closing the tab;
 - navigating away.
 
-It only does this if at least one question was asked.
+It only does this if at least one question was asked. With the box unticked, nothing is downloaded
+automatically.
 
 Settings → Session transcript has:
-- a switch for the automatic download;
+- the switch for the automatic download (off by default);
 - **Download now**, which saves the current session without ending it;
 - **Previous session**, which downloads the last ended session again.
 
 While the session is open, the page keeps a copy in the browser's `localStorage`, saved every 2 s.
-If the tab crashes, the next load of the page downloads that copy, marked "not closed cleanly".
+If the tab crashes, the next load of the page keeps that copy as the previous session, marked "not
+closed cleanly", and downloads it when automatic downloads are on.
 
 Format `mock-d-session/1`:
 

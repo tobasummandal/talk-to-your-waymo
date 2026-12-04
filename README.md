@@ -31,6 +31,28 @@ talk-to-your-waymo/
   .gitignore
 ```
 
+## Start the whole system
+
+On a new computer (Windows, macOS or Linux), set it up first with **[SETUP.md](SETUP.md)**:
+clone with `--recursive`, one data zip from Box, a conda env or venv, then `python install.py`. Then:
+
+```
+python start.py          # or double-click start.bat (Windows) / start.command (macOS)
+```
+
+Opens mock D (`mocks/mock-d-dashboard.html`) at http://127.0.0.1:8765/ with nothing scripted:
+conversation_memory's real nuPlan drives (nu_01 ... nu_04, picked in the header), events found in
+their tracks, the team's emotion estimate, and every question answered by conversation memory +
+X-CPS + our answer prompt. Answers are written by gpt-4o when an OpenAI key is in
+`conversation_memory/.env` (or `OPENAI_API_KEY`), otherwise by a free model on this computer
+(Qwen2.5-1.5B-Instruct, ~3 GB download the first time). The first run builds the drives from the
+nuPlan-mini logs (`--nuplan <folder of .db files>`, default `~/Downloads/nuplan-v1.1_mini/data/cache/mini`;
+a few minutes) and the real road map under them from nuPlan's Las Vegas HD map (`--nuplan-maps`,
+default `~/Downloads/nuplan-maps-v1.0`; without it the road is drawn illustrative), with each drive's
+traffic lights as recorded in its log. Session logs (the JSON transcript of each session) are
+not downloaded unless you tick Settings → Session transcript. `?drive=nu_03&t=35` in the URL
+opens a drive at a given second. Details: `integration/README.md`, "Live mock D".
+
 ## Setup
 
 The GitHub repository is https://github.com/tobasummandal/talk-to-your-waymo (private).

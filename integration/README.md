@@ -29,9 +29,55 @@ question: typed text, or Justin's SpeechTurn (asked at t_onset, when the passeng
 | `test_integration.py` | offline tests of the whole chain (`python -m pytest integration`) |
 | `emotion_server.py` | serves UI D (`mocks/mock-d-dashboard.html`) with the real emotion estimate: classifier, HMM, voice tension, style (below) |
 | `test_emotion_server.py` | its tests, with fake models (`python -m pytest integration/test_emotion_server.py`) |
+| `live_server.py` | the whole system behind UI D: the emotion server's routes plus drives, `/api/ask` (streamed) and `/api/restyle` through `Session` |
+| `drives.py` | conversation_memory's nuPlan drives in UI D's shape, and the events found in their tracks (INTEGRATION.md 3) |
+| `setup_drives.py` | builds nu_01 ... nu_04 from the nuPlan-mini logs (convert + X-CPS's predictor and planner) |
+| `traffic_lights.py` | each drive's recorded traffic lights: nuPlan's per-connector states placed with the HD map, and which one is the car's (cached in `outputs/nu_0X/traffic_lights.json`) |
+| `setup_map.py` | the real road map under the drives, from nuPlan's Las Vegas HD map |
+| `make_bundles.py` | makes `ttyw-data.zip`, SETUP.md's one Box file: the data the system needs that git does not hold |
+| `local_llm.py` | a free local answer model (Hugging Face, default Qwen2.5-1.5B-Instruct) for when there is no OpenAI key |
 
 Run from the repository root with the environment that has X-CPS (`../xcps-shared/.venv/bin/python`).
 `--model offline` needs no API key.
+
+## Live mock D: the whole system (`python start.py`)
+
+`start.py` (repository root) finds a Python with everything installed (this one, `$TTYW_PYTHON`, or
+the conda env `cpai`), builds any missing drive (`setup_drives.py`), the map (`setup_map.py`) and
+each drive's traffic lights (`traffic_lights.py`), and runs `live_server.py`. Nothing
+in the page is scripted then (`mocks/mock-d-data/live-backend.js` replaces every key of
+`fake-backend.js`):
+
+| What the page shows | Where it comes from |
+|---|---|
+| the drive | `conversation_memory/scenes/nu_0X` + X-CPS's planner and predictor outputs, through X-CPS's `SceneContext` (`drives.py`); the header's picker chooses the drive |
+| the road | nuPlan's HD map of the Las Vegas Strip (`setup_map.py`: `map.gpkg` projected from lon/lat to the drives' UTM metres, cropped, linked by each drive's `origin_xy`); without the maps download, an illustrative straight road |
+| traffic lights | nuPlan's recorded state of every signalled lane connector (red / green per lidar sweep, `traffic_light_status`), placed at its stop line with the HD map's connector centrelines (`traffic_lights.py`). The car's light is the next connector its recorded path enters, from 80 m before the stop line until 3 m past it. The road view colours each connector's first metres; the car's own light is drawn bolder, with a signal head and the HUD. The answer prompt's car line gets "its traffic light (recorded): red (its stop line 44 m ahead)" |
+| events, context level, proactive offers | found in the tracks by `drives.detect_events` (slowing, hard braking, stopped / moving off, crossing, cut-in, pedestrian near the path, following closely) and in the car's light (`drives.light_events`: red light, turned green after a wait); each offer is one line of numbers from the tracks, no LLM |
+| suggested questions | around each event (`drives.suggestions`); asked like typed questions |
+| emotion, voice | the emotion server's routes, unchanged (GPT-2 + HMM + style; faster-whisper + voice tension) |
+| quick answer | read from the drive at the moment asked, then replaced by the answer as it is streamed |
+| answer, memory, evidence, prompt, timings | `Session.ask_with_emotion` with the page's emotion: memory resolution, X-CPS's reading, grounding, attribution and evidence, our prompt; the Explain drawer shows the backend's own `prompt_context`, evidence, messages and measured stages |
+| "not right? pick how you feel" | `Session.restyle`: the same evidence, our last stage written again for that style |
+
+Answer model: `--model auto` (default) uses gpt-4o (questions read by gpt-4o too) when an OpenAI key is
+set, otherwise `local`: Qwen2.5-1.5B-Instruct on this computer writes the answer and xtalk's rule reader
+reads the question (a small model does not keep X-CPS's strict reading format). Base GPT-2 is not an
+option: it continues text rather than following the prompt. `--model local:<hugging face id>` picks
+another local model, `--model sol` another OpenAI model, `--model offline` placeholder answers (tests).
+
+Measured on a Windows laptop (CPU, 4 Dec 2026, nu_01, no key): a moment not seen before takes ~21-25 s
+of attribution (none is precomputed; `precompute.py --scene nu_01 --step 5` moves it before a demo), a
+moment already scored ~0.1 s; the local model writes an answer in 14-27 s and its answers are
+noticeably weaker than gpt-4o's (plausible but sometimes muddled). Lights: the state is the log's
+record, not X-CPS's detector (nuPlan scenes carry no camera images, so the detector has no scores),
+and `scene.json` is left unchanged, so X-CPS's own evidence does not mention the light; only our
+prompt's car line does. Lights need the logs and the maps once (`python -m integration.traffic_lights`);
+the cached `traffic_lights.json` travels with the outputs folder.
+
+Session logs: the page downloads each session's JSON transcript when it ends only when the box in
+Settings → Session transcript is ticked (off by default, remembered in the browser); **Download
+now** saves one at any time.
 
 ## The emotion server: UI D with the real emotion estimate
 

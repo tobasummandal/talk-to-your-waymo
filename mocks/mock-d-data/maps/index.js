@@ -5,7 +5,7 @@
  * only means its scenes get the plain straight road.
  */
 (function () {
-  var MAP_FILES = ["carla_town06.js"];
+  var MAP_FILES = ["carla_town06.js", "nuplan_las_vegas.js"];
   window.MOCKD_DATA = window.MOCKD_DATA || {};
   window.MOCKD_DATA.maps = window.MOCKD_DATA.maps || [];
   // file:// pages cannot list a folder or fetch JSON, so the files are added as parser-blocking scripts.

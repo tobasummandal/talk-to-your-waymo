@@ -116,7 +116,9 @@ def _agents_in(value, found=None) -> set[int]:
 
 def build_messages(question: str, asked_s: float, about_s: float, about_agent: int | None,
                    evidence: dict, ctx, frame: int, directive: str | None,
-                   context: dict | None) -> list[dict]:
+                   context: dict | None, light: str | None = None) -> list[dict]:
+    """`light`: the car's traffic light at `frame` in a few words, when the drive records it
+    (traffic_lights.light_words); it is added to the car's line."""
     agents = _agents_in(evidence) | ({about_agent} - {None})
     ego = ctx.ego_state(frame)
     recent = (context or {}).get("recent_turns") or []
@@ -129,7 +131,7 @@ def build_messages(question: str, asked_s: float, about_s: float, about_agent: i
         "question": question,
         "asked_s": f"{asked_s:g}",
         "about_s": f"{about_s:g}",
-        "car": f"{float(ego['speed']):.1f} m/s",
+        "car": f"{float(ego['speed']):.1f} m/s" + (f"; its traffic light (recorded): {light}" if light else ""),
         "road_users": "\n".join(road_users_in_car_frame(ctx, frame, agents)) or "(none in the evidence)",
         "update": (context or {}).get("update") or "(nothing new since the last question)",
         "earlier": earlier,
