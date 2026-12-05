@@ -124,3 +124,39 @@ def test_reading_calls_can_go_to_another_model():
     client.complete([], model="", temperature=0.0, max_tokens=5)
     client.complete([], model="", temperature=0.7, max_tokens=5)
     assert (reader.n, answerer.n) == (1, 1) and client.since(mark)["llm_calls"] == 2
+
+
+def _no_answer(status, subcategory, note="x"):
+    import json
+    from types import SimpleNamespace
+
+    cls = {"category": "E" if subcategory.startswith("AGENT") else "A", "subcategory": subcategory}
+    return SimpleNamespace(answer=None, meta={"status": status, "note": note}, category=None,
+                           subcategory=None, evidence=None, evidence_minimal=None,
+                           artifacts={"grounding.json": json.dumps({"agent_id": 2, "timestamp": 80}),
+                                      "classification.json": json.dumps(cls)})
+
+
+@pytest.mark.parametrize("status,subcategory,expected", [
+    ("needs_carla", "AGENT_ACTION", "simulator"),
+    ("error", "TRAFFIC_LIGHT_STATUS", "camera images"),
+    ("error", "AGENT_PREDICTED", "couldn't work that one out"),
+])
+def test_live_ui_hears_why_xcps_could_not_answer(monkeypatch, status, subcategory, expected):
+    import integration.session as session_mod
+
+    session = Session("red_light", llm=Recorder(), fast=True, emotion=False, explain_failures=True)
+    session.light_at = None  # no recorded light either, as on a drive without one
+    monkeypatch.setattr(session_mod, "explain_question", lambda *a, **k: _no_answer(status, subcategory))
+    streamed = []
+    reply = session.ask("What if agent 2 sped up?", 8.0, on_token=streamed.append)
+    assert expected in reply["answer"] and streamed == [reply["answer"]]
+    assert reply["status"] == status and reply["xcps_note"] == "x"  # still counted as no answer
+
+
+def test_benchmarks_keep_no_answer_as_no_answer(monkeypatch):
+    import integration.session as session_mod
+
+    session = Session("red_light", llm=Recorder(), fast=True, emotion=False)
+    monkeypatch.setattr(session_mod, "explain_question", lambda *a, **k: _no_answer("needs_carla", "AGENT_ACTION"))
+    assert session.ask("What if agent 2 sped up?", 8.0)["answer"] is None

@@ -81,6 +81,19 @@ ACKNOWLEDGEMENTS = {
 DEFAULT_ACKNOWLEDGEMENT = "One moment."
 SLOW_NOTICE = "This moment needs a fresh analysis, about 20 seconds."
 
+# Said instead of nothing when X-CPS cannot answer (live UI only: benchmarks keep the failure).
+_CAN_DO = ("I can explain what the car did and why, what another road user was doing, or what would "
+           "change if the car lost sight of a road user or a camera failed.")
+UNAVAILABLE = {
+    # "what if agent 2 accelerated?": a new path has to be driven in CARLA, which we do not run
+    "needs_carla": "I can't work that one out here: picturing another road user driving differently "
+                   "means re-driving the scene in a simulator, which this project doesn't run. " + _CAN_DO,
+    # X-CPS reads lights from camera images; nuPlan drives have none (and no recorded light here)
+    "light": "I can't check the traffic light on this drive: the car reads lights from camera images, "
+             "and this recording has none. " + _CAN_DO,
+    "other": "Sorry, I couldn't work that one out. " + _CAN_DO,
+}
+
 # Question types X-CPS answers without attribution (facts and behaviour)
 _NO_ATTRIBUTION = ("A", "B")
 
@@ -92,7 +105,7 @@ def _no_op(*_args):
 class Session:
     def __init__(self, scene: str, model: str = "sol", *, emotion=True, fast=False, llm=None,
                  models=None, own_prompt=True, log=lambda _m: None, reading_model: str | None = None,
-                 snap_s: float = 0.0, reader=None):
+                 snap_s: float = 0.0, reader=None, explain_failures: bool = False):
         """`own_prompt`: answer with integration/prompts (X-CPS's evidence, our wording, positions
         in the car's frame); False keeps X-CPS's own templates plus one added system message.
 
@@ -101,7 +114,10 @@ class Session:
         `snap_s`: use precomputed scores up to this many seconds from the moment asked (0.3 for
         scenes precomputed every 0.5 s); never for what-ifs, whose edited scene is scored fresh.
         `reader`: a client for the two reading calls, given directly (the live server shares one).
+        `explain_failures`: when X-CPS gives no answer (a what-if that needs CARLA, a light with no
+        camera images, an error), say so in plain words (UNAVAILABLE) instead of returning none.
         """
+        self.explain_failures = explain_failures
         self.models = models or _default_models(fast)
         self.scene = open_scene(scene, self.models, log=log)
         self.ctx = self.scene.ctx
@@ -243,7 +259,9 @@ class Session:
         evidence = evidence_of(result)
         messages, answered = None, None
         at = frame if frame is not None else resolution.frame
-        light_only = (answer is None and status == "error" and "TRAFFIC_LIGHT" in (subcategory or "")
+        light_question = "TRAFFIC_LIGHT" in (subcategory or "")
+        # not for what-ifs: "what if the light had been red" needs the detector, not the log
+        light_only = (answer is None and status == "error" and light_question and category != "E"
                       and self._light(at) is not None)
         if light_only:
             # X-CPS reads lights from camera images, which nuPlan drives do not have; the drive's
@@ -264,6 +282,12 @@ class Session:
             lap(f"answer written ({writer})" if writer else "answer written")
         elif on_token is not None and answer:
             on_token(answer)
+        if not answer and self.explain_failures:
+            reason = ("needs_carla" if status == "needs_carla"
+                      else "light" if light_question and status == "error" else "other")
+            answer = UNAVAILABLE[reason]
+            if on_token is not None:
+                on_token(answer)
         turn = Turn(len(memory.turns), text, clock_frame, frame, agent, category, subcategory,
                     answer, status, ConversationMemory.cited(answer),
                     resolution.as_dict(), update)
@@ -275,6 +299,7 @@ class Session:
             "evidence": evidence,
             "about": {"agent": agent, "seconds": None if frame is None else round(frame * ctx.dt_s, 2),
                       "category": category, "subcategory": subcategory},
+            "xcps_note": result.meta.get("note") or result.meta.get("error"),
             "resolution": resolution.as_dict(), "update": update,
             "snapped_from_s": None if not getattr(self.models, "last_snap", None)
             else round(self.models.last_snap[1] * ctx.dt_s, 2),

@@ -147,7 +147,7 @@ class Backend:
             self.sessions.move_to_end(key)
             return self.sessions[key]
         s = Session(drive, self.model, emotion=False, llm=self.llm, reader=self.reader,
-                    models=self.models, snap_s=self.snap_s)
+                    models=self.models, snap_s=self.snap_s, explain_failures=True)
         self.sessions[key] = s
         while len(self.sessions) > MAX_SESSIONS:
             self.sessions.popitem(last=False)
