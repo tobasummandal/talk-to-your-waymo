@@ -53,7 +53,7 @@ button{cursor:pointer}
 .seg button{border:none;background:none;border-radius:999px;padding:3px 10px;font-size:13px}
 .seg button.on{background:var(--ink);color:var(--panel)}
 .menu{position:relative}
-.pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px;width:330px;z-index:40;display:none;font-size:13px}
+.pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px;width:330px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;z-index:40;display:none;font-size:13px}
 .pop.show{display:block}
 .pop h4{margin:10px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .pop h4:first-child{margin-top:0}
@@ -1477,7 +1477,17 @@ function renderMute() { $("mute").innerHTML = (TTS.muted ? ICON_MUTE + "Muted" :
 $("mute").onclick = () => { TTS.muted = !TTS.muted; if (TTS.muted) TTS.stop(); renderMute(); };
 function renderTheme() { const r = document.documentElement; if (ui.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", ui.theme); $("theme").textContent = "◐ " + { auto: "Auto", light: "Light", dark: "Dark" }[ui.theme]; }
 $("theme").onclick = () => { ui.theme = { auto: "light", light: "dark", dark: "auto" }[ui.theme]; renderTheme(); };
-$("setBtn").onclick = (e) => { e.stopPropagation(); const p = $("setPop"); p.classList.toggle("show"); $("setBtn").setAttribute("aria-expanded", p.classList.contains("show")); };
+// keep the settings popover inside the window: shorter than the space below the button (it scrolls), nudged back if it overflows a side
+function fitSetPop() {
+  const p = $("setPop"); if (!p.classList.contains("show")) return;
+  p.style.transform = ""; p.style.maxHeight = "";
+  const r = p.getBoundingClientRect(), pad = 8;
+  p.style.maxHeight = Math.max(160, window.innerHeight - r.top - pad) + "px";
+  const dx = r.left < pad ? pad - r.left : r.right > window.innerWidth - pad ? window.innerWidth - pad - r.right : 0;
+  if (dx) p.style.transform = "translateX(" + dx + "px)";
+}
+window.addEventListener("resize", fitSetPop);
+$("setBtn").onclick = (e) => { e.stopPropagation(); const p = $("setPop"); p.classList.toggle("show"); $("setBtn").setAttribute("aria-expanded", p.classList.contains("show")); fitSetPop(); };
 document.addEventListener("click", (e) => { if (!$("setPop").contains(e.target) && e.target !== $("setBtn")) { $("setPop").classList.remove("show"); $("setBtn").setAttribute("aria-expanded", "false"); } });
 $("autoAsk").onchange = (e) => { S.autoDemo = e.target.checked; };
 document.querySelectorAll("input[name=mic]").forEach((r) => (r.onchange = () => { MIC.mode = r.value; }));
