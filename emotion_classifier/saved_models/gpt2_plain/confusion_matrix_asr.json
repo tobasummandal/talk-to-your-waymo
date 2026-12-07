@@ -8,59 +8,59 @@
   "rows": "true emotion",
   "columns": "predicted emotion",
   "n_test": 1200,
-  "accuracy": 0.8941666666666667,
+  "accuracy": 0.91,
   "counts": [
     [
-      281,
-      15,
-      6,
-      22
+      294,
+      9,
+      9,
+      12
     ],
     [
-      9,
-      262,
-      18,
-      20
+      11,
+      258,
+      24,
+      16
     ],
     [
       0,
-      24,
-      258,
+      12,
+      270,
       0
     ],
     [
+      3,
+      12,
       0,
-      13,
-      0,
-      272
+      270
     ]
   ],
   "p_pred_given_true": [
     [
-      0.8672839506172839,
-      0.046296296296296294,
-      0.018518518518518517,
-      0.06790123456790123
+      0.9074074074074074,
+      0.027777777777777776,
+      0.027777777777777776,
+      0.037037037037037035
     ],
     [
-      0.02912621359223301,
-      0.8478964401294499,
-      0.05825242718446602,
-      0.06472491909385113
+      0.03559870550161812,
+      0.8349514563106796,
+      0.07766990291262135,
+      0.05177993527508091
     ],
     [
       0.0,
-      0.0851063829787234,
-      0.9148936170212766,
+      0.0425531914893617,
+      0.9574468085106383,
       0.0
     ],
     [
+      0.010526315789473684,
+      0.042105263157894736,
       0.0,
-      0.0456140350877193,
-      0.0,
-      0.9543859649122807
+      0.9473684210526315
     ]
   ],
-  "measured_on": "faster-whisper small.en (int8, beam 1, driving prompt=True) transcripts of the 400 test questions spoken by macOS TTS in 6 accents; conditions brown_snr0, brown_snr10, clean pooled",
-  "made_by": "tools/asr_roundtrip.py --write-asr-matrix"
+  "measured_on": "faster-whisper small.en (int8, beam 1, driving prompt=True) transcripts of the 400 test questions spoken by macOS TTS in 6 accents; conditions brown_snr0, brown_snr10, clean pooled (tts_roundtrip.jsonl)",
+  "made_by": "tools/train_gpt2_plain.py"
 }

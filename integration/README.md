@@ -113,7 +113,8 @@ python -m integration.emotion_server --asr-device cpu --no-speech
   "I heard: ... is that right?" and nothing is counted until the passenger confirms, edits or types
   it (`POST /api/emotion/confirm`). The browser's own recogniser still works as before (words only).
 - **Models.** `saved_models/gpt2_plain`: Kate's GPT-2 recipe retrained with questions that have no
-  helper cues, temperature-scaled (T = 4.07). It is the classifier used everywhere in the system
+  helper cues, on punctuation-free text (so typed and spoken questions read the same),
+  temperature-scaled (T = 3.82). It is the classifier used everywhere in the system
   (`emotion_classifier/README.md`, "The system's classifier"); `--text-model gpt2` runs Kate's original
   instead. There is no fallback: if its weights are missing or are not the pinned file, the server stops and says to run
   `python install.py --skip-packages`. The models load and are warmed up at start-up (speech in the
@@ -192,12 +193,13 @@ Found by running the parts together. Owners are suggestions.
    keep the most anxious, or try the GPT-2 model. Done since:
    - **Retrained.** Kate's GPT-2 leaned on the dataset's stock cue sentences (49.5% on questions
      without them). The system now uses GPT-2 retrained with questions that have no cues
-     (`gpt2_plain`: 89.8% with cues, 65.8% without), everywhere: the emotion server, live mock D,
+     (`gpt2_plain`: 91.3% with cues, 66.9% without; punctuation is normalised away, so it no longer
+     moves labels), everywhere: the emotion server, live mock D,
      `Session`'s own estimator (`emotion=True`, used by `demo.py` and `evaluate.py`), the speech CLI
      and mock D's offline stand-in's sensor model. Mock D's "Wait, is that car going to hit us?!",
      *confused* at 98% for Kate's model, now reads *anxious*.
    - **Calibrated.** For typed questions the HMM takes the temperature-scaled probabilities
-     (T = 4.07), so a borderline question nudges the belief instead of overriding it
+     (T = 3.82), so a borderline question nudges the belief instead of overriding it
      (emotion_classifier/README.md, "Typed questions: calibrated probabilities"). Spoken questions
      still give a label.
 

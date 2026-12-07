@@ -1,5 +1,5 @@
 {
- "made": "2026-12-04",
+ "made": "2026-12-07",
  "method": "The only questions none of the models were trained on are the two test sets (Kate's 400 with cues, the plain set's held-out frames without cues). So the measurement is cross-fitted: each test set is split in two folds (Kate's at random, the plain set by question frame, so no wording is in both), T is fitted on one fold of both sets together and measured on the other fold, then the other way round. Every number reported below is measured on questions that did not choose its T.",
  "models": {
   "gpt2 (Kate's)": {
@@ -47,46 +47,46 @@
   },
   "gpt2_plain": {
    "t_per_fold": [
-    4.447,
-    3.606
+    4.158,
+    3.453
    ],
    "with_cues": {
     "before": {
-     "accuracy": 0.8975,
-     "log_loss": 0.5502,
-     "ece": 0.0936,
-     "mean_confidence": 0.9804,
-     "median_confidence_when_wrong": 0.9795,
-     "share_at_least_99pct_sure": 0.8625
+     "accuracy": 0.9125,
+     "log_loss": 0.4891,
+     "ece": 0.0744,
+     "mean_confidence": 0.9726,
+     "median_confidence_when_wrong": 0.9751,
+     "share_at_least_99pct_sure": 0.865
     },
     "after (cross-fitted T)": {
-     "accuracy": 0.8975,
-     "log_loss": 0.3149,
-     "ece": 0.0661,
-     "mean_confidence": 0.8482,
-     "median_confidence_when_wrong": 0.637,
-     "share_at_least_99pct_sure": 0.0
+     "accuracy": 0.9125,
+     "log_loss": 0.2887,
+     "ece": 0.0655,
+     "mean_confidence": 0.8592,
+     "median_confidence_when_wrong": 0.6188,
+     "share_at_least_99pct_sure": 0.0025
     }
    },
    "without_cues": {
     "before": {
-     "accuracy": 0.6575,
-     "log_loss": 2.379,
-     "ece": 0.2847,
-     "mean_confidence": 0.9422,
-     "median_confidence_when_wrong": 0.9957,
-     "share_at_least_99pct_sure": 0.6507
+     "accuracy": 0.6689,
+     "log_loss": 2.0343,
+     "ece": 0.2702,
+     "mean_confidence": 0.9389,
+     "median_confidence_when_wrong": 0.9824,
+     "share_at_least_99pct_sure": 0.6301
     },
     "after (cross-fitted T)": {
-     "accuracy": 0.6575,
-     "log_loss": 0.9455,
-     "ece": 0.1511,
-     "mean_confidence": 0.7326,
-     "median_confidence_when_wrong": 0.6747,
+     "accuracy": 0.6689,
+     "log_loss": 0.87,
+     "ece": 0.0851,
+     "mean_confidence": 0.7399,
+     "median_confidence_when_wrong": 0.6448,
      "share_at_least_99pct_sure": 0.0
     }
    },
-   "t_saved": 4.068
+   "t_saved": 3.824
   }
  }
 }

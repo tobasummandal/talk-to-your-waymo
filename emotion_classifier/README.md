@@ -143,20 +143,29 @@ So the system uses a retrained model, `saved_models/gpt2_plain`:
   frames per emotion with shared slot fillers, so no word gives the emotion away. Whole frames are
   held out as the test rows (438 questions from 34 frames), so the test wording is never seen in
   training.
-- **Training.** [tools/train_gpt2_plain.py](tools/train_gpt2_plain.py): Kate's recipe unchanged
-  (pretrained `gpt2`, 3 epochs, learning rate 5e-5, batch 8, seed 42) on Kate's training split plus
-  the plain training rows. Scores are in `saved_models/gpt2_plain/evaluation.json`.
+- **Training.** [tools/train_gpt2_plain.py](tools/train_gpt2_plain.py): Kate's recipe (pretrained
+  `gpt2`, 3 epochs, learning rate 5e-5, batch 8, seed 42) on Kate's training split plus the plain
+  training rows, made robust to punctuation the way the
+  ASR-robust retraining ([The text channel](#the-text-channel)) does it: every question is normalised
+  (`normalize_spoken`: lower case, punctuation dropped) in training and at prediction time
+  (`"text_normalization": "spoken"`), and the training set also has the `base.en` transcripts of
+  Kate's training questions and every question with contractions toggled (4,266 examples). Without
+  this, both datasets tie punctuation to labels (every "!" and "??" in Kate's set is anxious; every
+  plain question ends in one "?"), and dropping the final "?" changed 29% of the plain test labels.
+  Scores are in `saved_models/gpt2_plain/evaluation.json`.
 - **Calibration.** [tools/calibrate_temperature.py](tools/calibrate_temperature.py) fits
-  T = 4.07 (`temperature.json`), which the HMM uses for typed questions (see
+  T = 3.82 (`temperature.json`), which the HMM uses for typed questions (see
   [Typed questions: calibrated probabilities](#typed-questions-calibrated-probabilities)).
 - **Spoken questions.** `confusion_matrix_asr.json`, measured like Kate's on the same 1,200
-  speech-recogniser transcripts of her test questions (`asr_transcripts/tts_roundtrip.jsonl`): 89.4%,
+  speech-recogniser transcripts of her test questions (`asr_transcripts/tts_roundtrip.jsonl`): 91.0%,
   against 90.3% for her model.
 
-| | With cues (Kate's 400 test questions) | Without cues (438 plain test questions) |
-|---|---|---|
-| Kate's GPT-2 | 90.8% | 49.5% |
-| **GPT-2 retrained** | **89.8%** | **65.8%** (anxious 41%, calm 92%, curious 83%, confused 42%) |
+| | With cues (Kate's 400 test questions) | Without cues (438 plain test questions) | Plain test, punctuation changed: labels moved |
+|---|---|---|---|
+| Kate's GPT-2 | 90.8% | 49.5% | 6-36% |
+| **GPT-2 retrained** | **91.3%** | **66.9%** (anxious 53%, calm 82%, curious 75%, confused 54%) | **0%** |
+
+(Punctuation changes: final "?" dropped, "?" → ".", "?!" or "??", lower case without punctuation.)
 
 Both are about 98% sure when wrong before temperature scaling and about 60–67% after. Scaled, the
 retrained model has the lower log loss: 0.95 against 1.20 without cues, and 0.31 against 0.32 with
@@ -344,9 +353,9 @@ can be used as likelihoods directly.
 (Kate's GPT-2, T = 3.78; the HMM's belief after each question of one typed conversation: "Is it going
 to hit us?", "Why are we braking so hard?", "Why did it do that?", "How far is the next stop?".)
 
-- With the system's classifier (`gpt2_plain`, T = 4.07) the same conversation reads anxious 92%,
-  then anxious 93% (it reads "Why are we braking so hard?" as anxious itself). It then wrongly reads
-  "Why did it do that?" as calm, and the belief keeps anxious at 24%, so that answer is still in the
+- With the system's classifier (`gpt2_plain`, T = 3.82) the same conversation reads anxious 96%,
+  then anxious 95% (it reads "Why are we braking so hard?" as anxious itself). It reads "Why did it
+  do that?" as confused 57%, and the belief keeps anxious at 18%, so that answer is still in the
   anxious style.
 - `EmotionEstimator` (and so the emotion server, mock D and `Session`) and the dashboard's HMM page do
   this for every model that has `temperature.json`. A model without one still gives its label, with
@@ -564,7 +573,8 @@ punctuation stripped). The bag of words ignores punctuation and barely moves. Th
 estimator uses as the text sensor model for spoken questions. GPT-2 has one too, measured the same way on the same
 transcripts (`asr_transcripts/`) with its pinned weights: 90.33% on `small.en` transcripts, conditions
 pooled, against 90.75% typed. The system's retrained GPT-2 (`gpt2_plain`) has one measured the same
-way on the same transcripts: 89.42%, against 89.75% typed. TTS speech is clear and steady, so treat
+way on the same transcripts: 91.00%, against 91.25% typed (it is trained on normalised text, so
+punctuation cannot move its labels). TTS speech is clear and steady, so treat
 the word error rates as a floor.
 
 **ASR-robust retraining.** `tools/train_asr_robust.py` trains the same two architectures with the

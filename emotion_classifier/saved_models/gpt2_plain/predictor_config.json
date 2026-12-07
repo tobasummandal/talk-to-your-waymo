@@ -6,5 +6,19 @@
     "2": "curious",
     "3": "confused"
   },
-  "trained_by": "tools/train_gpt2_plain.py"
+  "text_normalization": "spoken",
+  "trained_by": "tools/train_gpt2_plain.py",
+  "training_data": {
+    "kate_questions": 1600,
+    "plain_questions": 1486,
+    "examples": 4266,
+    "by_source": {
+      "kate_typed": 1600,
+      "kate_contractions": 723,
+      "kate_transcript": 301,
+      "plain_typed": 1486,
+      "plain_contractions": 156
+    },
+    "transcripts": "base.en TTS round trip of Kate's training split (tts_roundtrip.jsonl)"
+  }
 }
