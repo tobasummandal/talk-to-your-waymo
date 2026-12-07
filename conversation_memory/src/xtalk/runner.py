@@ -36,9 +36,16 @@ from xcps.explain.query.classify import UnsupportedQuestion, classify
 from xcps.explain.query.key_info import extract_key_info
 from xcps.explain.question import Question
 
+from xtalk import fast_planner, horizon_replan
 from xtalk.memory import ConversationMemory, Turn, resolve
 from xtalk.memory import snapshot as snap
 from xtalk.memory.context import prompt_context
+
+# Same results, less work: what-if answers replan only the 2 s they read, with the road users'
+# forecasts batched (horizon_replan), and the planner's attention skips its huge intermediate
+# tensors, which made attribution ~7x slower (fast_planner).
+horizon_replan.install()
+fast_planner.install()
 
 VARIANTS = ("none", "transcript", "memory")
 
