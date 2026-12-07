@@ -26,7 +26,8 @@ Routes added to the emotion server's:
     POST /api/restyle  {session, drive, turn, emotion}         -> the same stream, one turn re-written
     POST /api/reset    {session}                               -> forget that page session's memory
 
-Listens on 127.0.0.1 only.
+Listens on 127.0.0.1 only, unless `--host` says otherwise (a server such as Railway: docs/RAILWAY.md);
+then it needs a password, from the environment variable TTYW_PASSWORD (integration/web_auth.py).
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import integration.session  # noqa: F401  (puts the project folders on sys.path)
 from integration import emotion_server as es
+from integration.web_auth import LOOPBACK, PasswordGate
 
 ROOT = es.ROOT
 DEFAULT_DRIVES = ("nu_01", "nu_02", "nu_03", "nu_04")
@@ -169,7 +171,7 @@ def _emotion(raw) -> dict | None:
     return out
 
 
-class LiveHandler(es.EmotionHandler):
+class LiveHandler(PasswordGate, es.EmotionHandler):
     backend: Backend = None
     server_version = "LiveServer/1"
 
@@ -299,7 +301,9 @@ class LiveHandler(es.EmotionHandler):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Mock D with the whole system behind it.")
-    ap.add_argument("--port", type=int, default=es.DEFAULT_PORT)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="address to listen on; anything but this computer (e.g. 0.0.0.0) needs TTYW_PASSWORD")
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT") or es.DEFAULT_PORT))
     ap.add_argument("--model", default="auto",
                     help="answer model: auto (gpt-4o with an OpenAI key, else local), gpt-4o, sol, "
                          "local, local:<hugging face id>, or offline (placeholders, for testing)")
@@ -315,20 +319,25 @@ def main(argv=None):
     ap.add_argument("--override-log", type=Path)
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args(argv)
+    password = os.environ.get("TTYW_PASSWORD") or None
+    if args.host not in LOOPBACK and not password:
+        ap.error(f"--host {args.host} lets other machines in, and every question costs OpenAI credit: "
+                 "set the environment variable TTYW_PASSWORD first")
 
     speech = None if args.no_speech else es.SpeechService(args.asr_model, args.asr_device, None, None)
     handler = es.build(args.text_model, speech, args.override_log, None, None)
 
     Handler = LiveHandler  # a subclass of `handler`: the emotion server's loaded models, our routes
     Handler.backend = Backend(args.model, args.drives, args.threads, args.snap_s)
+    Handler.password = password
     threading.Thread(target=Handler.backend.load, daemon=True).start()
     if speech:
         threading.Thread(target=speech.load, args=(handler.model_lock,), daemon=True).start()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    url = f"http://127.0.0.1:{args.port}/"
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '::') else args.host}:{args.port}/"
     print(f"Emotion text model: {handler.estimator.text_model_name}", flush=True)
-    print(f"Mock D, live: {url}  (Ctrl+C to stop)", flush=True)
-    if not args.no_browser:
+    print(f"Mock D, live: {url}  (Ctrl+C to stop)" + ("  [password required]" if password else ""), flush=True)
+    if not args.no_browser and args.host in LOOPBACK:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
