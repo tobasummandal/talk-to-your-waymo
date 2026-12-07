@@ -619,13 +619,16 @@ if (!(window.MOCKD_DATA && window.MOCKD_DATA.live)) {
   }
 
   function tick(dtWall) {
-    if (!S.playing || S.ended) return;
+    if (S.ended) return;
+    const pending = turns.filter((t) => t.phase !== "full");
+    // Paused by the passenger: the drive stays put, but a question asked meanwhile still gets its
+    // answer (its clock runs, the car's does not), or it would wait until Play.
+    if (!S.playing && !pending.length) return;
     const d = dtWall * S.speed;
     S.E += d;
-    const pending = turns.filter((t) => t.phase !== "full");
-    const extra = S.mode === "pause" && hooks.extraHold ? hooks.extraHold() : null; // [mock-d]
-    const hold = (S.mode === "pause" && pending.some((t) => t.phase !== "full")) || !!extra;
-    S.holdReason = hold ? (extra && !pending.length ? extra : "car held while answering (pause mode)") : null;
+    const extra = S.playing && S.mode === "pause" && hooks.extraHold ? hooks.extraHold() : null; // [mock-d]
+    const hold = !S.playing || (S.mode === "pause" && pending.some((t) => t.phase !== "full")) || !!extra;
+    S.holdReason = !S.playing ? null : hold ? (extra && !pending.length ? extra : "car held while answering (pause mode)") : null;
     if (!hold) {
       const prevT = S.T; S.T = Math.min(TOTAL, S.T + d);
       const prevSeg = locate(prevT).seg.i, nowSeg = locate(S.T).seg.i;

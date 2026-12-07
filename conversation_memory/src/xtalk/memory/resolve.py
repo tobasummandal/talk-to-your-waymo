@@ -52,6 +52,12 @@ _OTHER = re.compile(r"\bthe other (?:one|car|vehicle|agent|truck)\b", re.I)
 _DEMONSTRATIVE = re.compile(
     r"\b(?:that|this|the same) (?:car|vehicle|agent|truck|one|road user)\b", re.I
 )
+# A road user named by number when X-CPS's reading missed it ("is A40 going to hit me?",
+# "agent 114"): "A" + digits is case-sensitive so "a 5" never counts; a number followed by a unit
+# ("car 8 seconds") is a time or a distance, not an id.
+_SHORT_ID = re.compile(r"\bA(\d{1,4})\b")
+_NAMED_ID = re.compile(r"\b(?:agent|vehicle|car|truck|pedestrian|cyclist)\s+#?(\d{1,4})\b"
+                       r"(?!\s*(?:s|secs?|seconds?|m|metres?|meters?|mph)\b)", re.I)
 _PRONOUN = re.compile(r"\b(?:it|its|it's|they|them|their)\b", re.I)
 # "the car" with nothing after it is the passenger's own car (the ego), never a described road user
 _OUR_CAR = re.compile(r"(?:the|our|my) (?:car|vehicle|self-driving car|ego(?: car)?)|ego|we|us", re.I)
@@ -94,6 +100,9 @@ def resolve(text: str, key_info, subcategory: str | None, memory: ConversationMe
 def _agent(text, key_info, subcategory, memory, elliptical) -> tuple[int | None, str]:
     if key_info.agent_explicit_id is not None:
         return key_info.agent_explicit_id, "explicit"
+    numbered = _numbered_id(text)
+    if numbered is not None:
+        return numbered, "explicit"
     if key_info.agent_is_fuzzy and _is_our_car(key_info.reference) and subcategory not in _AGENT_TYPES:
         return None, "ego"
     if key_info.agent_is_fuzzy and not _points_back(key_info.reference):
@@ -116,6 +125,11 @@ def _agent(text, key_info, subcategory, memory, elliptical) -> tuple[int | None,
         if elliptical and about_agent:
             return focus, "memory_pronoun"
     return None, "none"
+
+
+def _numbered_id(text: str) -> int | None:
+    m = _SHORT_ID.search(text) or _NAMED_ID.search(text)
+    return int(m.group(1)) if m else None
 
 
 def _is_our_car(reference: str | None) -> bool:

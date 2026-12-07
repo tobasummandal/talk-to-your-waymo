@@ -105,3 +105,21 @@ def test_the_car_with_nothing_after_it_is_our_car():
     r = resolve("How did the car behind influence us?", behind, "AGENT_INFLUENCE",
                 memory_about(None, 70), 185, 1200)
     assert r.agent_source == "described"
+
+
+def test_a_numbered_road_user_the_reading_missed_is_still_explicit():
+    # a user-study question: gpt-4o's key info had no id for "A114" (it had one for "A40")
+    missed = KeyInfo(None, False, None, None, None, None)
+    for text, agent in (("do you think A114 is under the influence?", 114),
+                        ("is A40 going to hit me?", 40), ("what is agent 7 doing", 7),
+                        ("Did car #12 cut us off?", 12)):
+        r = resolve(text, missed, "ACTION_AT_TIME", ConversationMemory("scene"), 95, 124)
+        assert (r.agent_id, r.agent_source) == (agent, "explicit"), text
+
+
+def test_numbers_that_are_not_road_users_stay_unresolved():
+    missed = KeyInfo(None, False, None, None, None, None)
+    for text in ("what did the car do at 6 seconds", "is a 5 second gap safe", "was the car 8 m away",
+                 "why did we stop at A street"):
+        r = resolve(text, missed, "ACTION_AT_TIME", ConversationMemory("scene"), 95, 124)
+        assert r.agent_source != "explicit", text

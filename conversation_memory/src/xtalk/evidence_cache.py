@@ -14,6 +14,7 @@ run code.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import pickle
 from dataclasses import dataclass
@@ -63,7 +64,10 @@ class CachedModels(DefaultModels):
             self.hits += 1
             self.last_snap = (frame, used) if used != frame else None
             with open(self._path(ctx, used, cfg), "rb") as file:
-                return pickle.load(file)
+                result = pickle.load(file)
+            # a neighbour's scores stand in for the frame asked about: X-CPS checks that the
+            # attribution explains the question's frame, so it is labelled with that frame
+            return result if used == frame else dataclasses.replace(result, timestamp=frame)
         path = self._path(ctx, frame, cfg)
         self.misses += 1
         self.last_snap = None

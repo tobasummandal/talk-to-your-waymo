@@ -98,12 +98,13 @@ def _read_memory(text, asked_s, clock_frame, ctx, memory, llm):
                          clock_frame, ctx.num_frames)
     if resolution.elliptical:
         cls, unsupported = memory.focus.classification, None
-    from_memory = resolution.agent_source in ("memory_pronoun", "memory_other")
+    # memory's referent, or a numbered road user X-CPS's reading missed ("A114"), goes to grounding
+    resolved = resolution.agent_source in ("memory_pronoun", "memory_other", "explicit")
     key = dataclasses.replace(
         key,
         timestamp=resolution.frame,
-        agent_explicit_id=resolution.agent_id if from_memory else key.agent_explicit_id,
-        agent_is_fuzzy=key.agent_is_fuzzy and not from_memory and resolution.agent_source != "ego",
+        agent_explicit_id=resolution.agent_id if resolved else key.agent_explicit_id,
+        agent_is_fuzzy=key.agent_is_fuzzy and not resolved and resolution.agent_source != "ego",
     )
     question = Question(
         asked_question_id(text, asked_s), text,
