@@ -74,7 +74,7 @@
      "why": "'that car back on our left' = agent 2; present tense = 5.0 s (asked_at)."
     },
     {
-     "text": "Where does the car think it's headed now?",
+     "text": "Where does the car think that one's headed now?",
      "asked_at": 6.5,
      "gold": {
       "agent": 2,
