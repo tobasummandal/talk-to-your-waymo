@@ -1,0 +1,10 @@
+# `railway up` skips what .gitignore lists; these lines let the data bundle's small files through
+# (drives, X-CPS outputs, map: ~120 MB unpacked), so the build needs neither the zip nor DATA_URL.
+# Unpack them first with `python install.py --skip-packages` (docs/RAILWAY.md).
+# The GPT-2 weights and ttyw-data.zip stay out (too large for Railway's upload: they go on the volume),
+# and so does everything else .gitignore lists (.env, caches, runs).
+!conversation_memory/scenes/
+!conversation_memory/outputs/
+!mocks/mock-d-data/maps/nuplan_las_vegas.js
+ttyw-data*.zip
+emotion_classifier/saved_models/*/model.safetensors

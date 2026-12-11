@@ -25,9 +25,12 @@ RUN if [ ! -f external/xcps-shared/pyproject.toml ]; then \
       && rm -rf external/xcps-shared/.git; \
     fi
 
-# The data bundle (drives, X-CPS outputs, map, GPT-2 weights): already unpacked in the upload, or
-# ttyw-data.zip in the upload, or downloaded from DATA_URL (the zip's direct link). install.py's own
-# checks (sizes, SHA-256) apply; the zip is deleted once unpacked.
+# The data bundle (drives, X-CPS outputs, map): already unpacked in the upload (.railwayignore lets
+# those git-ignored files through), or ttyw-data.zip in the upload, or downloaded from DATA_URL (the
+# zip's direct link). install.py's own checks (sizes, SHA-256) apply; the zip is deleted once unpacked.
+# The GPT-2 weights (~1 GB) are not in the image: Railway refuses uploads that large, so they live on
+# the service's volume and integration/railway_start.py links them in at start (docs/RAILWAY.md).
+ENV TTYW_WEIGHTS_ON_VOLUME=1
 ARG DATA_URL=""
 RUN python -c "import sys, install; install.place_data(sys.argv[1] or None)" "$DATA_URL" \
     && rm -f ttyw-data.zip ttyw-data*.part
@@ -37,17 +40,24 @@ FROM python:3.12-slim
 # OpenCV (through X-CPS's detector) needs libGL and glib; PyTorch's CPU build needs libgomp
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 \
     && rm -rf /var/lib/apt/lists/*
-ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/app/.hf
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/app/.hf TTYW_WEIGHTS_ON_VOLUME=1
 WORKDIR /app
 COPY --from=source /app /app
 
+# torch and torchvision together from the CPU index: a torchvision from PyPI (ultralytics, through
+# X-CPS, asks for one) is built for a different torch, fails to import, and takes transformers' GPT-2
+# with it ("Could not import module 'GPT2ForSequenceClassification'"). The last line fails the build,
+# not the server, if that ever happens again.
 RUN pip install --upgrade pip \
-    && pip install "torch>=2.2" --index-url https://download.pytorch.org/whl/cpu \
-    && pip install -r requirements.txt
+    && pip install "torch>=2.2" torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && pip install -r requirements.txt \
+    && python -c "import torchvision; from transformers import GPT2ForSequenceClassification; print('torch stack ok')"
 # speech recogniser and voice-arousal model now, not on the first question (no 3 GB local LLM:
 # answers come from OpenAI, key in the variable OPENAI_API_KEY)
 RUN python install.py --skip-packages --force --prefetch --no-local-model
 
 # Railway sets PORT. TTYW_PASSWORD is required (the server refuses to start without it).
 # Threads: the container may report the host's cores, so a fixed number (TTYW_THREADS).
-CMD ["sh", "-c", "exec python -m integration.live_server --host 0.0.0.0 --port ${PORT:-8765} --no-browser --model ${TTYW_MODEL:-gpt-4o} --threads ${TTYW_THREADS:-4}"]
+# railway_start links the GPT-2 weights from the volume (waiting, with /healthz up, until they are
+# copied there) and then runs integration.live_server with these arguments.
+CMD ["sh", "-c", "exec python -m integration.railway_start --host 0.0.0.0 --port ${PORT:-8765} --no-browser --model ${TTYW_MODEL:-gpt-4o} --threads ${TTYW_THREADS:-4}"]
