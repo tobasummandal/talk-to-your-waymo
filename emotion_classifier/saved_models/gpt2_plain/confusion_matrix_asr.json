@@ -1,0 +1,66 @@
+{
+  "emotions": [
+    "anxious",
+    "calm",
+    "curious",
+    "confused"
+  ],
+  "rows": "true emotion",
+  "columns": "predicted emotion",
+  "n_test": 1200,
+  "accuracy": 0.91,
+  "counts": [
+    [
+      294,
+      9,
+      9,
+      12
+    ],
+    [
+      11,
+      258,
+      24,
+      16
+    ],
+    [
+      0,
+      12,
+      270,
+      0
+    ],
+    [
+      3,
+      12,
+      0,
+      270
+    ]
+  ],
+  "p_pred_given_true": [
+    [
+      0.9074074074074074,
+      0.027777777777777776,
+      0.027777777777777776,
+      0.037037037037037035
+    ],
+    [
+      0.03559870550161812,
+      0.8349514563106796,
+      0.07766990291262135,
+      0.05177993527508091
+    ],
+    [
+      0.0,
+      0.0425531914893617,
+      0.9574468085106383,
+      0.0
+    ],
+    [
+      0.010526315789473684,
+      0.042105263157894736,
+      0.0,
+      0.9473684210526315
+    ]
+  ],
+  "measured_on": "faster-whisper small.en (int8, beam 1, driving prompt=True) transcripts of the 400 test questions spoken by macOS TTS in 6 accents; conditions brown_snr0, brown_snr10, clean pooled (tts_roundtrip.jsonl)",
+  "made_by": "tools/train_gpt2_plain.py"
+}

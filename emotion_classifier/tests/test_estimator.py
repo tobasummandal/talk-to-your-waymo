@@ -34,9 +34,20 @@ def turn(text="Could you tell me how far the next stop is?", bin_="high", weight
 
 
 @pytest.fixture
-def estimator():
+def typed_only(tmp_path):
+    """GPT-2's typed-text matrix alone: a classifier without confusion_matrix_asr.json, so spoken
+    questions fall back to the typed sensor model (GPT-2 itself now has a transcript matrix)."""
+    d = tmp_path / "gpt2_typed_only"
+    d.mkdir()
+    for name in ("predictor_config.json", "confusion_matrix.json"):
+        (d / name).write_bytes((SAVED / "gpt2" / name).read_bytes())
+    return d
+
+
+@pytest.fixture
+def estimator(typed_only):
     # GPT-2's matrices are in git even without its weights; a fake predictor stands in for the model
-    return EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
+    return EmotionEstimator(typed_only, predictor=FakePredictor("calm"), audio_sensor=AUDIO)
 
 
 def test_incongruence_rule():
@@ -52,7 +63,7 @@ def test_calm_words_tense_voice(estimator):
     assert r["state"] == "calm" and r["confidence"] == r["belief"]["calm"]
     assert "keep this short" in r["reason"] and "voice sounds tense" in r["directive"]
     assert set(r) >= {"state", "confidence", "reason", "belief", "channels", "incongruent"}
-    assert r["channels"]["text"]["sensor"] == "typed"  # gpt2 has no confusion_matrix_asr.json
+    assert r["channels"]["text"]["sensor"] == "typed"  # this copy has no confusion_matrix_asr.json
 
 
 def test_text_only_turn_matches_text_hmm(estimator):
@@ -103,12 +114,12 @@ def test_override_wins_and_is_logged(tmp_path):
         e.set_override("angry")
 
 
-def test_restore_replays_history(estimator):
+def test_restore_replays_history(estimator, typed_only):
     a = estimator.observe_speech(turn())
     b = estimator.observe_text("Why did we stop?")
     history = [{"observations": a["observations"], "weights": a["weights"]},
                {"observations": b["observations"], "weights": b["weights"]}]
-    fresh = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
+    fresh = EmotionEstimator(typed_only, predictor=FakePredictor("calm"), audio_sensor=AUDIO)
     fresh.restore(history)
     assert fresh.hmm.get_current_distribution() == estimator.hmm.get_current_distribution()
 
@@ -124,3 +135,28 @@ def test_asr_matrix_is_used_when_present(tmp_path):
     r = e.observe_speech(turn(bin_=None))
     assert r["channels"]["text"]["sensor"] == "asr"
     assert e.hmm.sensor_models["speech_text"] != e.hmm.sensor_models["text"]
+
+
+def test_gpt2_uses_its_transcript_matrix_for_speech(estimator):
+    e = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
+    assert e.speech_text_sensor == "asr"
+    assert e.observe_speech(turn(bin_=None))["channels"]["text"]["sensor"] == "asr"
+    assert e.hmm.sensor_models["speech_text"] != e.hmm.sensor_models["text"]
+
+
+def test_typed_question_is_soft_evidence_when_the_model_is_calibrated():
+    e = EmotionEstimator(SAVED / "gpt2", predictor=FakePredictor("calm"), audio_sensor=AUDIO)
+    assert e.text_evidence == "probabilities" and e.text_temperature > 1
+    r = e.observe_text("What's our ETA?")
+    obs = r["observations"]["text"]
+    assert isinstance(obs, dict) and obs == r["channels"]["text"]["probabilities"]
+    assert max(obs, key=obs.get) == "calm" and obs["calm"] < 0.97 and sum(obs.values()) == pytest.approx(1)
+    assert r["channels"]["text"]["evidence"] == "probabilities"
+    # a spoken question still observes a label, with the transcript matrix
+    s = e.observe_speech(turn(bin_=None))
+    assert s["observations"]["speech_text"] == "calm" and s["channels"]["text"]["evidence"] == "label"
+
+
+def test_uncalibrated_model_keeps_the_label(estimator):
+    assert estimator.text_evidence == "label" and estimator.text_temperature == 1.0
+    assert estimator.observe_text("What's our ETA?")["channels"]["text"]["probabilities"]["calm"] == pytest.approx(0.97)

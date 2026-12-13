@@ -189,3 +189,44 @@ def test_all_channels_absent_is_a_pure_prediction_step():
     hmm.update_multi({"text": None})
     assert hmm.get_current_distribution() == pytest.approx(prior)
     assert hmm.observations == ["anxious", None]
+
+
+# ---------------------------------------------------------------- probabilities as observations (soft evidence)
+def test_probabilities_are_bayes_with_the_floor():
+    hmm = HMM(SAVED / "gpt2")
+    probs = {"anxious": 0.6, "calm": 0.0, "curious": 0.1, "confused": 0.3}
+    prior = hmm.prior()
+    belief = hmm.update(probs)
+    expected = {e: prior[e] * max(probs[e], 0.01) for e in hmm.emotions}
+    z = sum(expected.values())
+    assert belief == pytest.approx({e: v / z for e, v in expected.items()})
+    assert belief["calm"] > 0  # floored: one question never rules an emotion out
+
+
+def test_a_borderline_question_moves_the_belief_less_than_a_clear_one():
+    def after(second):
+        hmm = HMM(SAVED / "gpt2")
+        hmm.update({"anxious": 0.9, "calm": 0.04, "curious": 0.03, "confused": 0.03})
+        return hmm.update(second)
+    clear = after({"anxious": 0.02, "calm": 0.02, "curious": 0.02, "confused": 0.94})
+    borderline = after({"anxious": 0.35, "calm": 0.05, "curious": 0.05, "confused": 0.55})
+    assert clear["confused"] > borderline["confused"] and borderline["anxious"] > clear["anxious"]
+
+
+@pytest.mark.parametrize("bad", [{"anxious": 1.0}, {"anxious": 0.5, "calm": 0.5, "curious": 0, "confused": "x"},
+                                 {"anxious": 2, "calm": 0, "curious": 0, "confused": 0},
+                                 {"anxious": 0, "calm": 0, "curious": 0, "confused": 0}])
+def test_bad_probabilities_are_rejected(bad):
+    with pytest.raises(ValueError):
+        HMM(SAVED / "gpt2").update(bad)
+
+
+def test_at_temperature_matches_dividing_the_logits():
+    import torch
+
+    z = torch.tensor([2.0, -1.0, 0.5, 4.0])
+    emos = ["anxious", "calm", "curious", "confused"]
+    p1 = dict(zip(emos, torch.softmax(z, -1).tolist()))
+    p3 = dict(zip(emos, torch.softmax(z / 3.0, -1).tolist()))
+    assert emotion_predictor.at_temperature(p1, 3.0) == pytest.approx(p3)
+    assert emotion_predictor.at_temperature(p3, 3.0, applied=3.0) == pytest.approx(p3)

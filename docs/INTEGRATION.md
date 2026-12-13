@@ -19,13 +19,18 @@ behave once built.
 | `ExplanationResult.evidence`, `evidence_minimal`, `prompt`, `messages`, `meta` | `src/xcps/explain/result.py` | Everything needed for grounding chips and the console inspector is already returned [confirmed from code]. |
 | `XCPS_SHARE_ROOT` | `src/xcps/paths.py` `share_root` | Lets us run X-CPS against a share overlay in our repo so no output lands in the submodule [confirmed from code]. |
 
-**Import strategy** [inferred]: add `external/xcps-shared/src` to `PYTHONPATH` (or a `.pth` file in
-our venv); install dependencies from `external/xcps-shared/requirements/core.txt`; create
-`build/xcps-share/` with symlinks `data`, `checkpoints`, `configs`, `prompts`, `results` → the
-submodule's folders plus a real `outputs/`; export `XCPS_SHARE_ROOT=build/xcps-share`. Never run
-`pip install -e` on the submodule (it writes `src/xcps.egg-info/` there).
+**Import strategy** (as built): `python install.py` (SETUP.md) installs the root
+`requirements.txt`, which installs X-CPS editable (`-e external/xcps-shared`, with its
+dependencies), `-e conversation_memory` and the emotion and speech packages into one environment.
+The editable install writes `src/xcps.egg-info/` inside the submodule, and study-scene runs write
+its `outputs/<scene>/`. The submodule's own `.gitignore` ignores both, so its `git status` stays
+clean. The nuPlan drives' outputs go to `conversation_memory/outputs/<drive>/`
+(`xtalk.runner.scene_dirs`). A share overlay with `XCPS_SHARE_ROOT` (e.g. `build/xcps-share/`) would
+keep every output out of the submodule, but it is not used.
 
-Planned layout of our package (not built yet; the mocks are the current deliverable):
+The plan was one package with the layout below. It was not built under that name: the code lives
+in three folders (`integration/`, `conversation_memory/`, `emotion_classifier/`) joined by
+`sys.path` (`integration/session.py`; see `integration/README.md`). Planned:
 
 ```
 xcps_conversation/
@@ -41,9 +46,24 @@ xcps_conversation/
   grounding.py    # evidence → citation chips with frame links
 ```
 
-The speech front end and the `EmotionEstimator` are built (§2a), in `emotion_classifier/speech/`
-next to the classifier and HMM they wrap; `emotion.py` and the memory resolver can import them from
-there, or they can move into this package once it exists.
+Where each planned module ended up:
+
+| Planned | Built as |
+|---|---|
+| `drive.py` | `integration/drives.py`, over single long nuPlan drives (nu_01 ... nu_04) instead of stitched segments; mock D's page keeps the segment clock for the scripted drive |
+| `live_context.py` | not built (precomputed drives) |
+| `memory.py` | `conversation_memory/src/xtalk/memory/` (`state.py`, `resolve.py`, `context.py`, `snapshot.py`) |
+| `emotion.py` | `emotion_classifier/speech/estimator.py` (`EmotionEstimator`, §2a), next to the classifier and HMM it wraps |
+| `driving_ctx.py` | `integration/drives.py` (`detect_events`, `light_events`) |
+| `styled_llm.py` | `integration/styled_llm.py` (`StyledClient`) |
+| `fast_path.py` | the quick answer in `mocks/mock-d-data/live-backend.js` |
+| `answer.py` | `integration/session.py` + `integration/answer.py` (acknowledgement, streamed answer) |
+| `proactive.py` | the one-line event offers from `integration/drives.py`, shown by mock D |
+| `grounding.py` | the evidence in `Session`'s replies, shown in mock D's Explain drawer |
+
+Not in the plan: `integration/live_server.py` and `emotion_server.py` (the servers behind mock D),
+`setup_drives.py`, `setup_map.py`, `traffic_lights.py`, `local_llm.py`, `precompute.py`,
+`evaluate.py`, `make_bundles.py`, and the root `start.py`, `install.py` and `SETUP.md`.
 
 ---
 
@@ -99,10 +119,10 @@ with X-CPS's own system message) [inferred].
 
 | State | Directive |
 |---|---|
-| anxious | ≤ 2 short sentences, lead with the current safety fact (gap, speed, closing rate), no jargon, no speculation |
-| curious | full X-CPS structure: planner decision, predictor forecast, sensor evidence, top features and scores |
-| confused | plain words, one analogy, no numbers beyond one key distance/speed, define any term used |
-| calm | X-CPS default, trimmed to ~3 sentences |
+| anxious | one short, steady sentence on what the car is doing to keep us clear; no numbers; never promise safety the facts do not show |
+| curious | two or three plain sentences: what happened, why, and what the car was watching; one number at most |
+| confused | one plain sentence, like explaining to a friend; no numbers, no technical words |
+| calm | one short sentence, the way a person would say it ("Because the car in front stopped."); no numbers |
 
 Safety constraint: style may change tone and length, never the facts; anxious answers must not
 claim safety the evidence does not support (e.g. the planner ignoring a red light is stated, not
@@ -144,12 +164,14 @@ agent_id=...)` is built, so X-CPS is untouched. Code: `emotion_classifier/speech
      on JL-Corpus), so fixed raw cutoffs (`--raw`, `"baseline": false`) stay selectable but are not the default.
      Weakness: a rider already tense at the first questions sets a high baseline. Arousal only: audio
      valence re-reads the words.
-3. **Fusion.** `EmotionEstimator.observe_speech(turn)` labels the transcript with Kate's classifier
-   (an ASR-robust retrained one by default) and calls `HMM.update_multi({"speech_text": label,
+3. **Fusion.** `EmotionEstimator.observe_speech(turn)` labels the transcript with the system's
+   classifier (Kate's GPT-2 recipe retrained without helper cues, `saved_models/gpt2_plain`) and calls `HMM.update_multi({"speech_text": label,
    "audio": bin})`; each channel has its own sensor model (the classifier's confusion matrix measured on
    transcripts; for the voice, calm and anxious rows measured on open acted corpora by
    `speech/open_corpora.py`, curious and confused rows still assumed) and abstains when its input is
-   unreliable. Typed questions keep the text channel and its typed-text matrix.
+   unreliable. Typed questions keep the text channel and give the HMM the classifier's temperature-scaled
+   probabilities instead of a label (emotion_classifier/README.md, "Typed questions: calibrated
+   probabilities").
 4. **Style.** The style directive (table above) is chosen by expected cost under the belief, not by
    its argmax: answering an anxious passenger at length costs 5× any other mismatch. `incongruent`
    flags words and voice that disagree; a tense voice adds a one-line cue to the directive ("the
@@ -165,8 +187,12 @@ agent_id=...)` is built, so X-CPS is untouched. Code: `emotion_classifier/speech
    (at 10 m/s a 4 s question spans 40 m).
 
 **Needs a workaround?** No; it only produces `Question.text` and the emotion estimate. **Follow-up:**
-mock C's live mode (real "Hold to talk" posting audio to a local server running this pipeline) is not
-built yet; the dashboard's HMM page is the working demo (`POST /api/speech/step`).
+mock C's live mode is not built. Mock D is the working demo:
+- `integration/emotion_server.py` records in the browser and sends the audio to
+  `POST /api/emotion/speech` (recogniser, voice tension, HMM);
+- `python start.py` (`integration/live_server.py`) adds answers streamed from `Session`.
+
+The emotion dashboard's HMM page (`POST /api/speech/step`) still works.
 
 ## 3. Driving-context adaptation
 
@@ -190,9 +216,13 @@ sentence plus "more after this" with the full answer deferred until the event cl
 
 **Needs a workaround?** No for detection. **Data gap**: X-CPS scenes carry no map or lanes
 (`docs/data_format.md`; lanes are approximated by lateral offset in `src/xcps/explain/query/spatial.py`)
-and the shipped study scenes contain no braking or cut-in (`docs/REPO_NOTES.md` §2). Workaround:
-offset-band heuristics as above, and a synthetic test scene in the X-CPS format (as in the mocks)
-until real cut-in data is converted [inferred].
+and the shipped study scenes contain no braking or cut-in (`docs/REPO_NOTES.md` §2). Built:
+- **Real driving events.** The nuPlan drives nu_01-nu_04 (`xtalk nuplan convert`,
+  `integration/setup_drives.py`) supply them, and `integration/drives.py` (`detect_events`) finds
+  them with the offset-band rules above.
+- **Map and lights in mock D.** It draws nuPlan's Las Vegas HD map (`integration/setup_map.py`) and
+  the recorded traffic lights (`integration/traffic_lights.py`).
+- **X-CPS itself still sees no map.** The scripted drive keeps its synthetic cut-in scene.
 
 ## 4. Grounding
 
@@ -264,10 +294,12 @@ must say that the planner does not read the light (`configs/system/av_stack.yaml
   "default", outputs_dir=...)`. Questions are answered against the segment's own context. Segment
   boundaries are discontinuous (positions jump), so the UI labels the drive as simulated.
 - **One long continuous scene**: the scene format allows any `num_frames` (`validate_scene_dict`
-  only requires ≥ 1) [confirmed from code]. Longer nuPlan-mini logs can be converted into
-  `scene.json` files by our own converter (X-CPS's `tools/dev/import_training_corpus.py` needs the
-  legacy archive, which is not shipped) and run with `xcps run predictor/planner` into our overlay's
-  `outputs/` [inferred].
+  only requires ≥ 1) [confirmed from code]. Built:
+  - `xtalk nuplan convert` (`conversation_memory/src/xtalk/nuplan.py`) turns nuPlan-mini logs into
+    1-3 min `scene.json` files. X-CPS's `tools/dev/import_training_corpus.py` needs the legacy
+    archive, which is not shipped.
+  - `integration/setup_drives.py` builds nu_01 ... nu_04 and runs X-CPS's predictor and planner
+    into `conversation_memory/outputs/<drive>/`. Live mock D plays one such drive at a time.
 - **Live/online**: `ModelDrivenContext` reads precomputed outputs and "never runs a model"
   (`src/xcps/explain/context.py`) [confirmed from code].
 
@@ -291,8 +323,8 @@ call X-CPS identically, so the comparison isolates the interaction effect.
 | Streaming partial answers | `OpenAIClient.complete` is blocking | Own streaming `LLMClient` |
 | Cancelling stale answers | No cancel hook in attribution/answers | One worker process per answer, terminate on supersede |
 | Online / continuous driving | `ModelDrivenContext` needs precomputed outputs | Own `SceneContext` implementation over a growing buffer |
-| Long drives | Shipped scenes are 12.4 s | Segment sequencing (now) and own nuPlan → `scene.json` converter (later) |
-| Writing outputs outside the submodule | Outputs go to `<share root>/outputs` | Share overlay + `XCPS_SHARE_ROOT` |
-| Cut-in / braking context | No map; no such events in the data | Offset-band heuristics; synthetic scene in X-CPS format until real data is converted |
+| Long drives | Shipped scenes are 12.4 s | Own nuPlan → `scene.json` converter (built: `xtalk nuplan convert`, `integration/setup_drives.py`); segment sequencing for the scripted drive |
+| Writing outputs outside the submodule | Outputs go to `<share root>/outputs` | Share overlay + `XCPS_SHARE_ROOT` (not used: the drives write to `conversation_memory/outputs/`; the study scenes still write to the submodule's git-ignored `outputs/`) |
+| Cut-in / braking context | No map; no such events in the data | Offset-band heuristics over the converted nuPlan drives (`integration/drives.py`); the HD map is drawn in mock D only |
 
 No feature requires forking or editing X-CPS.

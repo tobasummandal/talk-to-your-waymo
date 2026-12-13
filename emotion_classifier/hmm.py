@@ -1,7 +1,12 @@
+import math
+
 import hmm_parameters as hmm_params
 import emotion_predictor
 
 TEXT_CHANNEL = "text"
+# Floor for probability observations: no single question can rule an emotion out entirely (the
+# counterpart of the add-one smoothing on the confusion matrices, whose smallest entries are ~0.01).
+SOFT_FLOOR = 0.01
 
 
 class HMM:
@@ -21,10 +26,19 @@ class HMM:
     Several sensors (channels) can observe the same question, each with its own sensor model, for
     example the text classifier and the voice's arousal when the question was spoken:
 
-        hmm = HMM("saved_models/transformer_encoder_asr",
+        hmm = HMM("saved_models/gpt2",
                   channels={"audio": "saved_models/prosody_arousal"})
         hmm.update_multi({"text": "calm", "audio": "high"})
         hmm.update_multi({"text": "curious", "audio": None})   # None: that channel abstained
+
+    An observation can also be the classifier's probabilities instead of its label (soft evidence):
+
+        hmm.update({"anxious": 0.62, "calm": 0.05, "curious": 0.03, "confused": 0.30})
+
+    Then the likelihood of each emotion is its probability (floored at SOFT_FLOOR) and that channel's
+    confusion matrix is not used. That is Bayes' rule when the probabilities are calibrated (temperature
+    scaling, tools/calibrate_temperature.py) and the classifier was trained on roughly equal numbers
+    of each emotion, so a clear question moves the belief a lot and a borderline one only a little.
     """
 
     def __init__(self, model_dir=None, smoothing=1.0, channels=None):
@@ -100,19 +114,48 @@ class HMM:
         """Update the HMM's current distribution based on the new observation.
 
         Args:
-            observation: The classifier's prediction of the passenger's emotion.
+            observation: The classifier's prediction of the passenger's emotion, or its
+                probabilities {emotion: p} (see the class docstring).
         """
         if TEXT_CHANNEL not in self.sensor_models:
             raise ValueError("This HMM has no text channel; use update_multi.")
-        if observation not in self.emotions:
+        if not isinstance(observation, dict) and observation not in self.emotions:
             raise ValueError(f"Unknown emotion {observation!r}; expected one of {self.emotions}")
-        self.update_multi({TEXT_CHANNEL: observation})
+        return self.update_multi({TEXT_CHANNEL: observation})
+
+    def check_observation(self, channel, obs):
+        """Raise ValueError unless `obs` is something `channel` can report: one of its observation
+        names, or probabilities {emotion: p} over all four emotions (None, an abstention, is fine)."""
+        if channel not in self.sensor_models:
+            raise ValueError(f"Unknown channel {channel!r}; this HMM has {self.channels}")
+        if obs is None:
+            return
+        if isinstance(obs, dict):
+            if set(obs) != set(self.emotions):
+                raise ValueError(f"Probabilities for channel {channel!r} must give exactly {self.emotions}")
+            values = list(obs.values())
+            if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1
+                   for v in values) or sum(values) <= 0:
+                raise ValueError(f"Probabilities for channel {channel!r} must be numbers between 0 and 1")
+            return
+        if obs not in self.observation_names[channel]:
+            raise ValueError(
+                f"Unknown observation {obs!r} for channel {channel!r}; "
+                f"expected one of {self.observation_names[channel]}"
+            )
+
+    def likelihood(self, channel, obs, emotion):
+        """P(channel reports obs | the passenger feels emotion), as the update uses it."""
+        if isinstance(obs, dict):
+            return max(float(obs[emotion]), SOFT_FLOOR)
+        return self.sensor_models[channel][emotion][obs]
 
     def update_multi(self, observations, weights=None):
         """One question observed by any subset of the channels.
 
         Args:
-            observations: {channel: observation}. A channel that is missing or None contributes
+            observations: {channel: observation}, where an observation is a label or probabilities
+                {emotion: p} (see the class docstring). A channel that is missing or None contributes
                 nothing (it abstained, e.g. no usable audio for a typed question).
             weights: optional {channel: w}, w >= 0 (default 1). The channel's likelihood is raised to
                 the power w, so w < 1 trusts it less (e.g. a noisy clip) and w = 0 ignores it.
@@ -129,11 +172,7 @@ class HMM:
             raise ValueError(f"Unknown channel(s) {sorted(set(unknown))}; this HMM has {self.channels}")
         present = {c: o for c, o in observations.items() if o is not None}
         for channel, obs in present.items():
-            if obs not in self.observation_names[channel]:
-                raise ValueError(
-                    f"Unknown observation {obs!r} for channel {channel!r}; "
-                    f"expected one of {self.observation_names[channel]}"
-                )
+            self.check_observation(channel, obs)
         for channel, w in weights.items():
             if not w >= 0:
                 raise ValueError(f"Weight for channel {channel!r} must be >= 0, got {w!r}")
@@ -147,7 +186,7 @@ class HMM:
         for emotion in self.emotions:
             p = prior[emotion]
             for channel, obs in present.items():
-                likelihood = self.sensor_models[channel][emotion][obs]
+                likelihood = self.likelihood(channel, obs, emotion)
                 w = weights.get(channel, 1.0)
                 p = p * (likelihood if w == 1 else likelihood ** w)
             updated_distribution[emotion] = p
@@ -163,7 +202,7 @@ class HMM:
             updated_distribution[emotion] /= total
 
         self.observations.append(observations.get(TEXT_CHANNEL))
-        self.channel_observations.append(dict(observations))
+        self.channel_observations.append({c: dict(o) if isinstance(o, dict) else o for c, o in observations.items()})
         self.current_distribution = updated_distribution
         self.history.append(dict(updated_distribution))
         return dict(updated_distribution)

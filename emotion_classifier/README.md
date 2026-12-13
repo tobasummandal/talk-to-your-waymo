@@ -11,9 +11,14 @@ Three models of increasing size are trained on the same data and compared:
 |---|---|---|---|
 | Bag of words (TF-IDF + 2-layer MLP) | [bag_of_words.ipynb](bag_of_words.ipynb) | 73.8% | ~0.6 MB |
 | Transformer encoder trained from scratch | [transformer_encoder.ipynb](transformer_encoder.ipynb) | 85.5% | ~17 MB |
-| Fine-tuned GPT-2 (124M) | [fine_tune_gpt.ipynb](fine_tune_gpt.ipynb) | 90.8% | ~480 MB |
+| Fine-tuned GPT-2 (124M) | [fine_tune_gpt.ipynb](fine_tune_gpt.ipynb) | 90.8% | ~500 MB |
 
 Accuracy is on the same held-out 400 questions for all three models (see [Data](#data)).
+
+**The system uses a fourth model**: the same GPT-2 recipe retrained with extra questions that have
+no helper cues, its probabilities temperature-scaled (`saved_models/gpt2_plain`; see
+[The system's classifier](#the-systems-classifier-gpt-2-retrained-without-helper-cues)). Kate's
+GPT-2 above is kept for comparison.
 
 A classifier labels one question at a time. To follow how the passenger's emotion changes over a
 conversation, a hidden Markov model ([hmm.py](hmm.py)) combines each new label with the earlier ones
@@ -40,9 +45,18 @@ emotion_classifier/
   saved_models/
     bag_of_words/                   model.pt, tfidf_vectorizer.joblib, predictor_config.json
     transformer_encoder/            model.pt, vocab.json, predictor_config.json
-    gpt2/                           Hugging Face config + tokenizer, predictor_config.json
-                                    (weights are gitignored; see Notes)
+    gpt2/                           Kate's GPT-2: Hugging Face config + tokenizer, predictor_config.json,
+                                    weights.sha256 (the pinned weights' hash; the weights
+                                    themselves are gitignored and come in the Box data
+                                    bundle, installed by the root install.py; see Notes)
+    gpt2_plain/                     the system's classifier, the same files plus temperature.json
+                                    and evaluation.json (weights also from the Box bundle)
     */confusion_matrix.json         every model: test-set confusion matrix (HMM sensor model)
+    temperature_calibration.json    how both GPT-2 temperatures were fitted and what they change
+  av_passenger_questions_plain.csv  1,924 questions without helper cues (train and test rows)
+  tools/make_plain_questions.py     writes that file
+  tools/train_gpt2_plain.py         trains and scores saved_models/gpt2_plain
+  tools/calibrate_temperature.py    fits each GPT-2's temperature (temperature.json)
   dashboard/
     dashboard.py                    local web server for both dashboard pages
     dashboard.html                  page 1: compare the models on one question
@@ -115,9 +129,59 @@ Per-class results (F1 on the test set):
 Calm is the hardest class for every model, and all three over-predict confused (recall for confused
 is 0.79–1.00, but some anxious and calm questions land there too). Each notebook prints the full classification report and confusion matrix.
 
+## The system's classifier: GPT-2 retrained without helper cues
+
+The dataset is built from templates, and most questions carry a stock cue sentence that gives the
+answer away ("My heart is racing.", "No rush.", "I'd love to know how you figured that out."). Real
+passengers rarely say those, and Kate's GPT-2 leans on them: on questions without them its accuracy
+falls from 90.8% to 49.5%.
+
+So the system uses a retrained model, `saved_models/gpt2_plain`:
+
+- **Extra data.** [tools/make_plain_questions.py](tools/make_plain_questions.py) writes
+  `av_passenger_questions_plain.csv`, 1,924 questions with no cue sentences, built from question
+  frames per emotion with shared slot fillers, so no word gives the emotion away. Whole frames are
+  held out as the test rows (438 questions from 34 frames), so the test wording is never seen in
+  training.
+- **Training.** [tools/train_gpt2_plain.py](tools/train_gpt2_plain.py): Kate's recipe (pretrained
+  `gpt2`, 3 epochs, learning rate 5e-5, batch 8, seed 42) on Kate's training split plus the plain
+  training rows, made robust to punctuation the way the
+  ASR-robust retraining ([The text channel](#the-text-channel)) does it: every question is normalised
+  (`normalize_spoken`: lower case, punctuation dropped) in training and at prediction time
+  (`"text_normalization": "spoken"`), and the training set also has the `base.en` transcripts of
+  Kate's training questions and every question with contractions toggled (4,266 examples). Without
+  this, both datasets tie punctuation to labels (every "!" and "??" in Kate's set is anxious; every
+  plain question ends in one "?"), and dropping the final "?" changed 29% of the plain test labels.
+  Scores are in `saved_models/gpt2_plain/evaluation.json`.
+- **Calibration.** [tools/calibrate_temperature.py](tools/calibrate_temperature.py) fits
+  T = 3.82 (`temperature.json`), which the HMM uses for typed questions (see
+  [Typed questions: calibrated probabilities](#typed-questions-calibrated-probabilities)).
+- **Spoken questions.** `confusion_matrix_asr.json`, measured like Kate's on the same 1,200
+  speech-recogniser transcripts of her test questions (`asr_transcripts/tts_roundtrip.jsonl`): 91.0%,
+  against 90.3% for her model.
+
+| | With cues (Kate's 400 test questions) | Without cues (438 plain test questions) | Plain test, punctuation changed: labels moved |
+|---|---|---|---|
+| Kate's GPT-2 | 90.8% | 49.5% | 6-36% |
+| **GPT-2 retrained** | **91.3%** | **66.9%** (anxious 53%, calm 82%, curious 75%, confused 54%) | **0%** |
+
+(Punctuation changes: final "?" dropped, "?" → ".", "?!" or "??", lower case without punctuation.)
+
+Both are about 98% sure when wrong before temperature scaling and about 60–67% after. Scaled, the
+retrained model has the lower log loss: 0.95 against 1.20 without cues, and 0.31 against 0.32 with
+cues (`saved_models/temperature_calibration.json`; T is cross-fitted, so these are measured on
+questions that did not choose it).
+
+Limits: every number above comes from generated questions, so they likely overstate how it does on
+real ones. Anxious and confused without cues are its weakest classes. Real questions from people
+would be the honest test.
+
 ## Setup
 
-Python 3 with:
+For the whole system (this folder included), follow the root [SETUP.md](../SETUP.md): Python
+3.11-3.13, a conda env or venv, then `python install.py`. That covers the dashboard, the HMM and the
+speech path, and puts both GPT-2 models' weights in place. To train with the notebooks, also install this
+folder's requirements:
 
 ```
 pip install torch pandas scikit-learn nltk joblib transformers evaluate tqdm jupyter shap
@@ -177,7 +241,8 @@ text and applies its own preprocessing. Pass `device="cuda"` to run on a GPU.
 ## Tracking emotion over a conversation (HMM)
 
 The HMM treats the passenger's true emotion at each question as a hidden state and the classifier's
-label for that question as a noisy observation of it. After every question it updates a probability
+label for that question (or, for typed questions, its calibrated probabilities: see below) as a noisy
+observation of it. After every question it updates a probability
 for each of the four emotions, using three ingredients:
 
 | Ingredient | Meaning | Where it comes from |
@@ -249,12 +314,12 @@ predictor = load_predictor("saved_models/gpt2")
 hmm = HMM("saved_models/gpt2")          # sensor model = this classifier's confusion matrix
 
 for question in ["What's our ETA?", "Why did we just slam on the brakes?"]:
-    hmm.update(predictor.predict(question))
+    hmm.update(predictor.predict(question))   # the label (see below for probabilities)
 
 hmm.most_likely_emotion()        # -> "confused"
 hmm.get_current_distribution()   # -> {"anxious": 0.06, "calm": 0.16, "curious": 0.01, "confused": 0.77}
 hmm.history                      # the distribution after each question, oldest first
-hmm.observations                 # the classifier labels it has seen
+hmm.observations                 # what it has seen on the text channel
 hmm.reset()                      # start a new conversation
 ```
 
@@ -262,9 +327,43 @@ hmm.reset()                      # start a new conversation
   `ModelNotAvailableError` if the model folder has no `confusion_matrix.json`.
 - The first `update` combines the label with `INITIAL` directly. Every later one first applies the
   transitions, then the label.
-- The observation is the classifier's single most likely label (`predict`), not its probabilities
-  (`predict_proba`). The confusion matrix measures how often that label is right, and the classifiers
-  are often overconfident, so adding their probabilities would count the same evidence twice.
+- An observation is a label (as above) or the classifier's probabilities,
+  `hmm.update({"anxious": 0.62, "calm": 0.05, "curious": 0.03, "confused": 0.30})`. With
+  probabilities, each emotion's likelihood is its probability (at least `SOFT_FLOOR` = 0.01, so no
+  single question rules an emotion out) and the confusion matrix is not used. Use one or the other
+  for a question, never both: the matrix and the probabilities describe the same evidence.
+
+### Typed questions: calibrated probabilities
+
+A label counts the same whether the classifier was sure or not, so one borderline question can swing
+the belief completely. The system therefore gives the HMM the classifier's *probabilities* for a typed
+question. That is only Bayes' rule if the probabilities are honest, and the fine-tuned classifiers are
+far too sure of themselves (Kate's GPT-2 is still about 98% sure when it is wrong). So they are
+temperature-scaled first: the logits are divided by one number T, fitted by
+[tools/calibrate_temperature.py](tools/calibrate_temperature.py) on questions the model was not
+trained on and saved as `temperature.json` in the model's folder. Accuracy does not change; only the
+confidence does. The training data has roughly equal numbers of each emotion, so the probabilities
+can be used as likelihoods directly.
+
+| | Label | Calibrated probabilities |
+|---|---|---|
+| Clear question ("How far is the next stop?") | calm 87% | calm 91% |
+| Borderline ("Why are we braking so hard?", after "Is it going to hit us?") | confused 76%, anxious 18% | confused 50%, anxious 41%: answered in the anxious style |
+
+(Kate's GPT-2, T = 3.78; the HMM's belief after each question of one typed conversation: "Is it going
+to hit us?", "Why are we braking so hard?", "Why did it do that?", "How far is the next stop?".)
+
+- With the system's classifier (`gpt2_plain`, T = 3.82) the same conversation reads anxious 96%,
+  then anxious 95% (it reads "Why are we braking so hard?" as anxious itself). It reads "Why did it
+  do that?" as confused 57%, and the belief keeps anxious at 18%, so that answer is still in the
+  anxious style.
+- `EmotionEstimator` (and so the emotion server, mock D and `Session`) and the dashboard's HMM page do
+  this for every model that has `temperature.json`. A model without one still gives its label, with
+  its confusion matrix.
+- Spoken questions still give a label, with `confusion_matrix_asr.json`: that matrix measures
+  speech-recognition errors, which a temperature fitted on typed text does not.
+- T was fitted on Kate's test questions and the plain set's test rows, so its calibration on those is
+  not an independent check: judge it on new questions.
 
 ## Dashboard
 
@@ -284,19 +383,27 @@ python dashboard/dashboard.py --asr-model base.en --arousal-backend odyssey --ra
 ```
 
 It loads whichever models exist under `saved_models/` (run each notebook's Save model section
-first). A model that can't be loaded, such as GPT-2 on a fresh clone without its weights, is
+first). The compare page lists "GPT-2 + plain questions, calibrated (the system's)" with its
+probabilities divided by its temperature; the other models show their probabilities as trained. A
+model that can't be loaded, such as either GPT-2 before `python install.py` has put its weights in place (or with weights that
+do not match `weights.sha256`), is
 skipped with a message in the terminal and a note on the page; the dashboard only refuses to start
-if no model loads at all. `load_predictor` raises `ModelNotAvailableError` with the fix in its
+if no model loads at all. The ride dashboard (mock D, `mocks/mock-d-dashboard.html`) uses the same
+classifier, HMM and voice channel through `integration/emotion_server.py` (`gpt2_plain` for the words by
+default, port 8765), which `integration/live_server.py` (the root `start.py`) extends; this page is
+the stand-alone tool for comparing the models. `load_predictor` raises `ModelNotAvailableError` with the fix in its
 message in the same situations. The dashboard uses only Python's built-in HTTP server, listens only on `127.0.0.1`, and can be started from
 either this folder or `dashboard/`. Stop it with Ctrl+C.
 
 ### Emotion over time (HMM page)
 
 `http://127.0.0.1:8000/hmm` runs a long conversation through the HMM in [hmm.py](hmm.py). Pick a
-classifier (GPT-2 by default if it loaded, otherwise the most accurate of the original three that
-loaded), then ask questions (typed or drawn at random from the test set) one after another. The
-ASR-robust models (`bag_of_words_asr`, `transformer_encoder_asr`), which the speech CLI and
-`EmotionEstimator` use by default, can also be selected. After each question the page shows:
+classifier (the system's, `gpt2_plain`, by default if it loaded, otherwise the most accurate of the
+others that loaded), then ask questions (typed or drawn at random from the test set) one after
+another. Kate's GPT-2 and the ASR-robust models (`bag_of_words_asr`, `transformer_encoder_asr`) can
+also be selected, for comparison; the speech CLI, `EmotionEstimator` and the rest of the system use
+`gpt2_plain`. Typed questions reach the HMM as calibrated probabilities for a classifier with
+`temperature.json` (both GPT-2s), and as labels for the others. After each question the page shows:
 
 - the HMM's current estimate next to the classifier's label for the last question;
 - a chart of the HMM's belief after every question (one stacked column per question), with rows
@@ -311,7 +418,8 @@ arousal and returns the HMM's updated belief through `POST /api/speech/step`. Th
 it heard, both channels, the chosen answer style and the reason; the chart gains a **Voice** row
 (▁ low, ▄ mid, █ high arousal), and the parameters list the voice channel's sensor model. Typed and
 spoken questions can be mixed in one conversation. The speech models load in the background when the
-dashboard starts (the first run downloads about 2 GB into the Hugging Face cache); until then, or
+dashboard starts (the first run downloads about 1.1 GB into the Hugging Face cache: recogniser
+~0.5 GB, voice-arousal model ~0.6 GB; the odyssey backend is larger); until then, or
 without `requirements-speech.txt`, the page says why speech is unavailable and typed questions work as
 before. Audio goes only to the local server, is processed in memory and is not saved.
 
@@ -322,13 +430,29 @@ on the server. A classifier needs its `confusion_matrix.json` to appear here, an
 
 ## Notes and limitations
 
-- **GPT-2 weights are not in git.** `saved_models/gpt2/model.safetensors` is about 480 MB, over
-  GitHub's 100 MB file limit, so it is listed in the repo's `.gitignore`. The other files in
-  `saved_models/gpt2/` are committed. After cloning, run `fine_tune_gpt.ipynb` once to regenerate
-  the weights (about 7 minutes on CPU) before loading the GPT-2 model or starting the dashboard.
+- **GPT-2 weights are not in git, and they are pinned.** Each GPT-2's `model.safetensors`
+  (`saved_models/gpt2_plain/`, the system's, and `saved_models/gpt2/`, Kate's) is about 500 MB
+  (475 MiB), over GitHub's 100 MB file limit, so both are listed in the repo's `.gitignore`. The
+  other files in those folders are committed. Each set of weights is one specific file, from one
+  training run. Both are in the team's Box data bundle `ttyw-data.zip`: `python install.py` at the repo
+  root puts them in place and checks them (see [SETUP.md](../SETUP.md)). A copy from a teammate also
+  works. Each folder's `weights.sha256` records the file's SHA-256, and `load_predictor` checks the
+  file against it before loading (`WeightsMismatchError`, which names both hashes, otherwise). The pin
+  matters because everything measured on a model (`confusion_matrix.json`,
+  `confusion_matrix_asr.json`, `temperature.json`) was measured with exactly those weights. Training
+  again (`tools/train_gpt2_plain.py`, or `fine_tune_gpt.ipynb` for Kate's) gives different weights.
+  If you replace them on purpose:
+  1. run `tools/calibrate_temperature.py`;
+  2. run `tools/asr_roundtrip.py --write-asr-matrix small.en` (it can reuse the cached transcripts);
+  3. update `weights.sha256`;
+  4. rebuild the bundle with `python -m integration.make_bundles` and upload it to Box.
+
+  Check a copy by hand with `shasum -a 256 saved_models/gpt2_plain/model.safetensors` (Windows:
+  `certutil -hashfile saved_models\gpt2_plain\model.safetensors SHA256`).
 - The classifier sees only the text of a question. Tone of voice enters only on the speech path,
   as a separate HMM channel (vocal arousal; see [Speech input](#speech-input)); what the car is doing
-  is not an input. Earlier questions reach the estimate only through the HMM, and only as their labels.
+  is not an input. Earlier questions reach the estimate only through the HMM: typed ones as their
+  calibrated probabilities, spoken ones as their labels.
 - All results come from one dataset and one split; questions phrased very differently from the
   dataset may be classified less accurately than the test numbers suggest.
 - The HMM's transition and starting probabilities are guesses, not measurements: the dataset has no
@@ -372,7 +496,7 @@ python -m speech.cli q.wav --no-audio                       # transcript only, n
 
 Each question prints what was heard, both channels, the belief, the style, the reason and the
 latency of each stage (`--json` appends the full record). Models download on first use into the
-Hugging Face cache (`HF_HOME`); about 2 GB in all. `--raw` switches the voice channel to fixed raw
+Hugging Face cache (`HF_HOME`); about 1.1 GB with the default models (more with `--arousal-backend odyssey`). `--raw` switches the voice channel to fixed raw
 cutoffs instead of the rider's own baseline. Example (default mode): three questions in macOS TTS voices.
 The first is calm-worded, but the arousal model scores the voice as tense:
 
@@ -446,7 +570,11 @@ loses 3-6 points, and most of its changed labels have exactly the same words as 
 questions with only the punctuation changed the way Whisper writes it, it drops to 77.25% (78.50% with
 punctuation stripped). The bag of words ignores punctuation and barely moves. These numbers are the
 `confusion_matrix_asr.json` files in Kate's model folders (`small.en`, conditions pooled), which the
-estimator uses as the text sensor model for spoken questions. TTS speech is clear and steady, so treat
+estimator uses as the text sensor model for spoken questions. GPT-2 has one too, measured the same way on the same
+transcripts (`asr_transcripts/`) with its pinned weights: 90.33% on `small.en` transcripts, conditions
+pooled, against 90.75% typed. The system's retrained GPT-2 (`gpt2_plain`) has one measured the same
+way on the same transcripts: 91.00%, against 91.25% typed (it is trained on normalised text, so
+punctuation cannot move its labels). TTS speech is clear and steady, so treat
 the word error rates as a floor.
 
 **ASR-robust retraining.** `tools/train_asr_robust.py` trains the same two architectures with the
@@ -468,8 +596,10 @@ typed, 81.5-82.4% on `small.en` and 81.7-82.8% on `base.en`, with no same-words 
 spoken questions it is about 2 points better on `small.en` and 4 on `base.en` on average, and far
 steadier; most of that comes from normalisation alone (typed questions only, normalised: 81.2% /
 81.0%). It costs about 3 points on typed questions, which looks like the punctuation cue it no longer
-uses, a cue speech does not carry. The speech path uses `transformer_encoder_asr` by default
-(`--text-model` to change it). It can still be wrong with full confidence on phrasings unlike the
+uses, a cue speech does not carry. The speech path, like the rest of the system, now uses the
+retrained GPT-2 by default (`saved_models/gpt2_plain`, with its own transcript sensor model
+`confusion_matrix_asr.json`); `--text-model saved_models/transformer_encoder_asr` picks this model
+instead. It can still be wrong with full confidence on phrasings unlike the
 dataset's: "How does the planner decide when to change lanes on the on-ramp? I'd love to know." comes
 out confused (other seeds and Kate's model say curious).
 
@@ -667,7 +797,7 @@ speech found even at a lower VAD threshold; now found by loudness, SNR above 30 
 abstains is mostly short or breathy fear: under 0.8 s of speech, or noisy.
 
 **Optional: measuring on the team's own microphone.** If anyone does record (with consent, on the demo's
-microphone), `python -m speech.record_kit` records acted questions with a manifest and
+microphone), `python -m speech.record_kit --speaker <name> --speaker-index <n>` records acted questions with a manifest and
 `python -m speech.build_arousal_sensor recordings/*/manifest.jsonl [--dry-run] [--refit-cutoffs]`
 measures all four rows from them for the configured backend. `recordings/` is gitignored.
 
@@ -692,7 +822,7 @@ from speech.estimator import EmotionEstimator
 from speech.audio import load_audio
 
 pipeline = SpeechPipeline()                       # small.en + audeering, rider-baseline mode
-estimator = EmotionEstimator("saved_models/transformer_encoder_asr",
+estimator = EmotionEstimator("saved_models/gpt2_plain",    # the default; any model folder works
                              audio_sensor=pipeline.prosody.sensor_file)
 turn = pipeline.process(load_audio("question.wav"), passenger_id="p1", t_start=12.0)
 result = estimator.observe_speech(turn)           # also: observe_text("..."), set_override("anxious")
@@ -716,7 +846,8 @@ Covers the HMM (exact reproduction of the original single-channel numbers, fusio
 channels), the `emotion_predictor.py` additions, the voice channel in both modes with a fake arousal
 model (baseline mode as the default, the first-question weakness, the loudness fallback), the estimator,
 the style policy, the open-corpora measurement on synthetic scores, the recording kit and sensor
-builder, the CLI and dashboard mode flags, and the dashboard routes. They need no speech models, no
+builder, the GPT-2 weight check (`weights.sha256`) and the recogniser's fall-back to the CPU, the ASR
+round-trip and retraining tools, the CLI and dashboard mode flags, and the dashboard routes. They need no speech models, no
 downloads and no microphone.
 
 ### Limitations of the speech path
@@ -732,8 +863,9 @@ downloads and no microphone.
   the recognition numbers are a floor, and TTS says nothing about the voice channel.
 - The speech-emotion models are known to be uneven across speakers, and no real (not acted) anxious
   passenger has been measured; the per-passenger override stays available.
-- `small.en` takes about 1.7-2.1 s per question on a laptop CPU (Apple silicon, 4 threads), `base.en`
-  about 0.5 s; the voice model runs in parallel (0.4-0.5 s), and the classifier, HMM and style take
+- `small.en` takes about 1.7-2.1 s per question on a laptop CPU (Apple silicon, 4 threads), and about
+  0.5 s on the Apple GPU (`SpeechPipeline(asr_device="mps")`, which falls back to the CPU on its own if
+  that device fails; the emotion server in `integration/` uses it); `base.en` about 0.5 s on the CPU; the voice model runs in parallel (0.4-0.5 s), and the classifier, HMM and style take
   under 20 ms. On a heavily loaded machine `small.en` took 3.5-4 s and `base.en` 0.8-1.3 s. A clip
   found only by the loudness fallback with no words on the first pass is transcribed a second time
   without Whisper's VAD, which adds about one more recogniser pass (`asr_without_vad` in the timings).

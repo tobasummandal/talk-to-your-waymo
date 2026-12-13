@@ -1,0 +1,220 @@
+{
+ "with_cues_kate_test": {
+  "gpt2 (Kate's)": {
+   "n": 400,
+   "accuracy": 0.9075,
+   "log_loss": 0.3946,
+   "share_at_least_99pct_sure": 0.84,
+   "median_confidence_when_wrong": 0.9622,
+   "accuracy_by_true_emotion": {
+    "anxious": 0.8611,
+    "calm": 0.835,
+    "curious": 0.9468,
+    "confused": 1.0
+   }
+  },
+  "gpt2_plain (new)": {
+   "n": 400,
+   "accuracy": 0.9125,
+   "log_loss": 0.4891,
+   "share_at_least_99pct_sure": 0.865,
+   "median_confidence_when_wrong": 0.9751,
+   "accuracy_by_true_emotion": {
+    "anxious": 0.9167,
+    "calm": 0.835,
+    "curious": 0.9574,
+    "confused": 0.9474
+   }
+  }
+ },
+ "without_cues_plain_test": {
+  "gpt2 (Kate's)": {
+   "n": 438,
+   "accuracy": 0.4954,
+   "log_loss": 2.8214,
+   "share_at_least_99pct_sure": 0.5251,
+   "median_confidence_when_wrong": 0.9827,
+   "accuracy_by_true_emotion": {
+    "anxious": 0.2136,
+    "calm": 0.4545,
+    "curious": 0.6126,
+    "confused": 0.699
+   }
+  },
+  "gpt2_plain (new)": {
+   "n": 438,
+   "accuracy": 0.6689,
+   "log_loss": 2.0343,
+   "share_at_least_99pct_sure": 0.6301,
+   "median_confidence_when_wrong": 0.9824,
+   "accuracy_by_true_emotion": {
+    "anxious": 0.534,
+    "calm": 0.8182,
+    "curious": 0.7477,
+    "confused": 0.5437
+   }
+  }
+ },
+ "spoken_kate_test_small.en_transcripts": {
+  "gpt2 (Kate's)": {
+   "n": 1200,
+   "accuracy": 0.9033,
+   "log_loss": 0.4002,
+   "share_at_least_99pct_sure": 0.825,
+   "median_confidence_when_wrong": 0.9463,
+   "accuracy_by_true_emotion": {
+    "anxious": 0.8642,
+    "calm": 0.8188,
+    "curious": 0.9468,
+    "confused": 0.9965
+   }
+  },
+  "gpt2_plain (new)": {
+   "n": 1200,
+   "accuracy": 0.91,
+   "log_loss": 0.4927,
+   "share_at_least_99pct_sure": 0.8583,
+   "median_confidence_when_wrong": 0.9594,
+   "accuracy_by_true_emotion": {
+    "anxious": 0.9074,
+    "calm": 0.835,
+    "curious": 0.9574,
+    "confused": 0.9474
+   }
+  }
+ },
+ "punctuation_probe_plain_test": {
+  "gpt2 (Kate's)": {
+   "final ? dropped": {
+    "accuracy": 0.3927,
+    "labels_changed": 0.2968
+   },
+   "? -> .": {
+    "accuracy": 0.5205,
+    "labels_changed": 0.0799
+   },
+   "? -> ?!": {
+    "accuracy": 0.5068,
+    "labels_changed": 0.1484
+   },
+   "? -> ??": {
+    "accuracy": 0.5023,
+    "labels_changed": 0.0571
+   },
+   "lower case, no punctuation": {
+    "accuracy": 0.4041,
+    "labels_changed": 0.3584
+   }
+  },
+  "gpt2_plain (new)": {
+   "final ? dropped": {
+    "accuracy": 0.6689,
+    "labels_changed": 0.0
+   },
+   "? -> .": {
+    "accuracy": 0.6689,
+    "labels_changed": 0.0
+   },
+   "? -> ?!": {
+    "accuracy": 0.6689,
+    "labels_changed": 0.0
+   },
+   "? -> ??": {
+    "accuracy": 0.6689,
+    "labels_changed": 0.0
+   },
+   "lower case, no punctuation": {
+    "accuracy": 0.6689,
+    "labels_changed": 0.0
+   }
+  }
+ },
+ "scripted_mock_questions": {
+  "gpt2 (Kate's)": {
+   "n": 6,
+   "accuracy": 0.3333,
+   "log_loss": 2.3331,
+   "share_at_least_99pct_sure": 0.1667,
+   "median_confidence_when_wrong": 0.9691,
+   "accuracy_by_true_emotion": {
+    "anxious": 0.0,
+    "calm": 0.5,
+    "curious": 0.0,
+    "confused": 1.0
+   },
+   "answers": {
+    "t1": "curious (wanted calm)",
+    "t2": "confused (wanted anxious)",
+    "t3": "calm (wanted calm)",
+    "t4": "confused (wanted confused)",
+    "t5": "confused (wanted anxious)",
+    "t6": "confused (wanted curious)"
+   }
+  },
+  "gpt2_plain (new)": {
+   "n": 6,
+   "accuracy": 0.5,
+   "log_loss": 1.7256,
+   "share_at_least_99pct_sure": 0.3333,
+   "median_confidence_when_wrong": 0.865,
+   "accuracy_by_true_emotion": {
+    "anxious": 1.0,
+    "calm": 0.0,
+    "curious": 1.0,
+    "confused": 0.0
+   },
+   "answers": {
+    "t1": "curious (wanted calm)",
+    "t2": "anxious (wanted anxious)",
+    "t3": "confused (wanted calm)",
+    "t4": "anxious (wanted confused)",
+    "t5": "anxious (wanted anxious)",
+    "t6": "curious (wanted curious)"
+   }
+  }
+ },
+ "suggested_questions": {
+  "gpt2 (Kate's)": {
+   "Are we going to hit that car?": "anxious 1.00",
+   "Aren't we too close to the car ahead?": "anxious 1.00",
+   "Did the car see that pedestrian?": "calm 0.73",
+   "Did the car see the vehicle crossing ahead?": "calm 0.77",
+   "Is that car going to hit us?": "anxious 1.00",
+   "Is that pedestrian going to cross?": "calm 0.98",
+   "Is the light red?": "calm 1.00",
+   "What are we waiting for?": "calm 1.00",
+   "What is the car paying attention to right now?": "curious 0.99",
+   "What made the car brake?": "curious 0.98",
+   "Why are we braking so hard?": "confused 0.98",
+   "Why are we going now?": "confused 0.99",
+   "Why are we going this speed?": "confused 0.97",
+   "Why are we slowing down?": "confused 0.89",
+   "Why are we stopping?": "anxious 0.63",
+   "Why did that car cut in front of us?": "confused 1.00",
+   "Why did we start moving again?": "confused 0.78",
+   "Why did we stop?": "confused 0.97"
+  },
+  "gpt2_plain (new)": {
+   "Are we going to hit that car?": "anxious 1.00",
+   "Aren't we too close to the car ahead?": "anxious 1.00",
+   "Did the car see that pedestrian?": "calm 1.00",
+   "Did the car see the vehicle crossing ahead?": "calm 1.00",
+   "Is that car going to hit us?": "anxious 1.00",
+   "Is that pedestrian going to cross?": "calm 1.00",
+   "Is the light red?": "calm 1.00",
+   "What are we waiting for?": "calm 1.00",
+   "What is the car paying attention to right now?": "curious 0.94",
+   "What made the car brake?": "curious 1.00",
+   "Why are we braking so hard?": "anxious 1.00",
+   "Why are we going now?": "calm 1.00",
+   "Why are we going this speed?": "calm 1.00",
+   "Why are we slowing down?": "calm 0.99",
+   "Why are we stopping?": "confused 0.75",
+   "Why did that car cut in front of us?": "confused 0.74",
+   "Why did we start moving again?": "calm 1.00",
+   "Why did we stop?": "confused 0.84"
+  }
+ },
+ "made": "2026-12-07",
+ "recipe": "fine_tune_gpt.ipynb's (gpt2, 3 epochs, lr 5e-5, batch 8, seed 42) on normalised text (normalize_spoken, also at prediction time); training data: Kate's training split (typed, base.en transcripts, contraction variants) plus the train rows of av_passenger_questions_plain.csv (typed, contraction variants)"
+}

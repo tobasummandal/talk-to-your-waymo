@@ -5,17 +5,22 @@ re-implementing it: her classifier labels the question text, her HMM (hmm.py) fu
 the voice's arousal bin over the ride, and the answer style is chosen from the HMM belief by expected
 cost (style.py). Every result carries {state, confidence, reason}, as the integration plan specifies.
 
-Three HMM channels, each with the sensor model measured for its kind of input:
+Three HMM channels, each with the sensor model measured for its kind of input. A typed question is
+soft evidence: the HMM weighs each emotion by the classifier's calibrated probability, so a clear
+question moves the belief a lot and a borderline one only a little. A transcript stays a label with
+the transcript matrix, which measures speech-recognition errors that the typed temperature does not.
 
 | channel       | observation                         | sensor model                                         |
 |---------------|-------------------------------------|------------------------------------------------------|
-| "text"        | classifier label of a typed question | <text model>/confusion_matrix.json                  |
+| "text"        | classifier probabilities of a typed  | the probabilities themselves, temperature-scaled     |
+|               | question (its label if the model has | (<text model>/temperature.json); without that file, |
+|               | no temperature.json)                 | <text model>/confusion_matrix.json                  |
 | "speech_text" | classifier label of a transcript    | <text model>/confusion_matrix_asr.json (typed matrix  |
 |               |                                     | if the model has none; the result says so)           |
 | "audio"       | arousal bin low / mid / high        | saved_models/prosody_arousal/ (calm and anxious rows |
 |               |                                     | measured on acted corpora; curious, confused assumed)|
 
-    estimator = EmotionEstimator()                          # text model: transformer_encoder_asr
+    estimator = EmotionEstimator()                          # text model: saved_models/gpt2_plain
     result = estimator.observe_speech(turn)                 # turn: speech.turn.SpeechTurn
     result["state"], result["style"], result["reason"]
     estimator.observe_text("Why did we stop?")              # a typed question: text channel only
@@ -37,7 +42,9 @@ from .transcriber import MAX_NO_SPEECH_PROB, MIN_ASR_LOGPROB
 
 EC_DIR = Path(__file__).resolve().parents[1]
 SAVED_MODELS = EC_DIR / "saved_models"
-DEFAULT_TEXT_MODEL = SAVED_MODELS / "transformer_encoder_asr"
+# The system's classifier: Kate's GPT-2 recipe retrained with questions without helper cues
+# (tools/train_gpt2_plain.py), temperature-scaled (temperature.json); Kate's original is saved_models/gpt2
+DEFAULT_TEXT_MODEL = SAVED_MODELS / "gpt2_plain"
 ASR_MATRIX = "confusion_matrix_asr.json"
 
 TEXT, SPEECH_TEXT, AUDIO = "text", "speech_text", "audio"
@@ -79,6 +86,9 @@ class EmotionEstimator:
         self.text_model_dir = Path(text_model_dir)
         self.predictor = predictor or emotion_predictor.load_predictor(self.text_model_dir)
         self.text_model_name = self.text_model_dir.name
+        # Typed questions: the classifier's probabilities at the model's saved temperature, if it has one
+        self.text_evidence = "probabilities" if (self.text_model_dir / "temperature.json").exists() else "label"
+        self.text_temperature = emotion_predictor.load_temperature(self.text_model_dir)
         asr_matrix = self.text_model_dir / ASR_MATRIX
         self.speech_text_sensor = "asr" if asr_matrix.exists() else "typed"
         self.audio_sensor = Path(audio_sensor) if audio_sensor else default_audio_sensor()
@@ -131,19 +141,30 @@ class EmotionEstimator:
         self.hmm.reset()
         self.turns = []
         for t in history:
-            obs = {c: o for c, o in (t.get("observations") or {}).items()}
+            obs = {c: dict(o) if isinstance(o, dict) else o for c, o in (t.get("observations") or {}).items()}
             self.hmm.update_multi(obs, t.get("weights") or None)
             self.turns.append({"observations": obs, "weights": t.get("weights") or {}})
 
     # ---------------------------------------------------------------- observing a turn
+    def text_probabilities(self, text):
+        """The classifier's probabilities for `text` at the model's saved temperature (as they are when
+        the model has none). softmax(z / T) is proportional to softmax(z) ** (1 / T), so the
+        predictor's output is rescaled here rather than changing the predictor, which callers may
+        share; a temperature the predictor already applies is taken into account."""
+        return emotion_predictor.at_temperature(self.predictor.predict_proba(text), self.text_temperature,
+                                                applied=getattr(self.predictor, "temperature", 1.0))
+
     def observe_text(self, text):
-        """A typed question: the text channel only, with the typed-text sensor model."""
-        probs = self.predictor.predict_proba(text)
+        """A typed question: the text channel only. Its observation is the calibrated probabilities
+        (or the label, with the typed-text matrix, for a model without temperature.json)."""
+        probs = self.text_probabilities(text)
         label = max(probs, key=probs.get)
         channels = {"text": {"label": label, "probabilities": probs, "used": True, "sensor": "typed",
+                             "evidence": self.text_evidence, "temperature": self.text_temperature,
                              "model": self.text_model_name, "note": None},
                     "audio": {"bin": None, "used": False, "note": "typed question: no voice"}}
-        return self._step({TEXT: label}, {}, channels, transcript=text)
+        obs = probs if self.text_evidence == "probabilities" else label
+        return self._step({TEXT: obs}, {}, channels, transcript=text)
 
     def observe_speech(self, turn):
         """A spoken question (speech.turn.SpeechTurn): transcript label on the speech_text channel,
@@ -157,7 +178,7 @@ class EmotionEstimator:
                     f"{turn.no_speech_prob:.2f}); please confirm what I heard")
             needs_confirmation = True
         else:
-            probs = self.predictor.predict_proba(turn.transcript)
+            probs = self.text_probabilities(turn.transcript)
             text_label = max(probs, key=probs.get)
         if self.speech_text_sensor == "typed" and text_label is not None:
             note = f"{self.text_model_name} has no {ASR_MATRIX}; using its typed-text sensor model"
@@ -166,7 +187,8 @@ class EmotionEstimator:
         audio_bin = turn.arousal_bin if weight > 0 else None
         channels = {
             "text": {"label": text_label, "probabilities": probs, "used": text_label is not None,
-                     "sensor": self.speech_text_sensor, "model": self.text_model_name, "note": note},
+                     "sensor": self.speech_text_sensor, "evidence": "label", "temperature": self.text_temperature,
+                     "model": self.text_model_name, "note": note},
             "audio": {"bin": audio_bin, "arousal": turn.arousal, "arousal_z": turn.arousal_z,
                       "weight": weight, "used": audio_bin is not None, "cues": list(turn.voice_cues),
                       "sensor_status": self.audio_sensor_status,

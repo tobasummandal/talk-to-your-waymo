@@ -1,4 +1,5 @@
-"""Speech recogniser for push-to-talk questions: local faster-whisper (MIT), int8 on the CPU.
+"""Speech recogniser for push-to-talk questions: local faster-whisper (MIT), int8 on the CPU or another
+ctranslate2 device (e.g. "mps", the Apple GPU).
 
 The model weights (Systran/faster-whisper-<size>, MIT) are downloaded on first use into the
 Hugging Face cache (set HF_HOME to choose where); nothing is stored in this repository.
@@ -58,22 +59,51 @@ class Transcriber:
     or None.
     model_size: any faster-whisper size ("base.en" answers in ~0.4 s on a laptop CPU, "small.en" in
     ~1.3 s with half the word errors; design doc section 5.3).
+    device: "cpu" (default), or another ctranslate2 device such as "mps" (Apple GPU: small.en in
+    ~0.5 s with the same transcripts) or "cuda". If that device cannot load the model, or later fails
+    to transcribe, the recogniser falls back to the CPU and says why in `device_note`; `device` is the
+    one in use.
     """
 
     def __init__(self, model_size=DEFAULT_MODEL_SIZE, device="cpu", compute_type="int8", cpu_threads=4,
                  beam_size=1, vad_filter=True, initial_prompt="auto", download_root=None):
-        from faster_whisper import WhisperModel
-
         self.model_size = model_size
         self.beam_size = beam_size
         self.vad_filter = vad_filter
         self.initial_prompt = default_prompt(model_size) if initial_prompt == "auto" else initial_prompt
-        self.model = WhisperModel(model_size, device=device, compute_type=compute_type,
-                                  cpu_threads=cpu_threads, download_root=download_root)
+        self.requested_device = device
+        self.device_note = None
+        self._load_args = {"compute_type": compute_type, "cpu_threads": cpu_threads, "download_root": download_root}
+        try:
+            self.model = self._load(device)
+            self.device = device
+        except Exception as e:  # e.g. a ctranslate2 build without that device
+            if device == "cpu":
+                raise
+            self._fall_back_to_cpu(f"{device} could not load the model ({type(e).__name__}: {e})")
+
+    def _load(self, device):
+        from faster_whisper import WhisperModel
+
+        return WhisperModel(self.model_size, device=device, **self._load_args)
+
+    def _fall_back_to_cpu(self, why):
+        self.model = self._load("cpu")
+        self.device = "cpu"
+        self.device_note = f"{why}; using the CPU"
 
     def transcribe(self, pcm16k, vad_filter=None):
         """vad_filter: None uses the instance's setting; False transcribes the whole clip (the
         pipeline's second pass on a loud clip in which the VAD heard no speech)."""
+        try:
+            return self._transcribe(pcm16k, vad_filter)
+        except Exception as e:
+            if self.device == "cpu":
+                raise
+            self._fall_back_to_cpu(f"{self.device} failed while transcribing ({type(e).__name__}: {e})")
+            return self._transcribe(pcm16k, vad_filter)
+
+    def _transcribe(self, pcm16k, vad_filter):
         segments, _ = self.model.transcribe(
             np.asarray(pcm16k, dtype=np.float32),
             language="en",

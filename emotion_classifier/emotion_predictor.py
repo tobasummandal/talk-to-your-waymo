@@ -17,11 +17,13 @@ and checks that the predictions match, so a mismatch shows up there.
 """
 
 import copy
+import hashlib
 import json
 import math
 import re
 from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -44,6 +46,54 @@ class ModelNotAvailableError(RuntimeError):
     The message says how to fix it. Callers that can carry on without that model (like the
     dashboard) catch this and skip it.
     """
+
+
+class WeightsMismatchError(ModelNotAvailableError):
+    """A model's weights file is not the one its folder pins in weights.sha256, so the confusion
+    matrices saved next to it (the HMM's sensor models) were not measured on it."""
+
+
+# A model folder may pin its weights: one "<sha256>  <file name>" line per file, as `shasum -a 256`
+# writes it. GPT-2's weights are not in git (too large), so the pin is how a copy is checked.
+WEIGHTS_PIN_FILE = "weights.sha256"
+
+
+def _sha256(path, chunk=1 << 22):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(chunk), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_pinned_weights(model_dir):
+    """Check every file model_dir/weights.sha256 lists against its SHA-256 (about 0.3 s for GPT-2's
+    500 MB). Raises WeightsMismatchError naming both hashes; does nothing if the folder pins nothing.
+    Returns {file name: sha256} of the files checked."""
+    model_dir = Path(model_dir)
+    pin_path = model_dir / WEIGHTS_PIN_FILE
+    if not pin_path.exists():
+        return {}
+    checked = {}
+    for line in pin_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        expected, name = line.split(maxsplit=1)
+        name = name.lstrip("*").strip()
+        path = model_dir / name
+        if not path.exists():
+            raise ModelNotAvailableError(f"{path} is missing; {pin_path} pins it (SHA-256 {expected}).")
+        actual = _sha256(path)
+        if actual != expected.lower():
+            raise WeightsMismatchError(
+                f"{path} is not the pinned file: its SHA-256 is {actual}, but {pin_path} expects {expected}. "
+                f"The confusion matrices in {model_dir} were measured on the pinned weights, so this file "
+                f"(a different or regenerated copy) would give the HMM the wrong sensor model. Get the "
+                f"pinned file from the team (see README, 'GPT-2 weights'); after a deliberate retrain, "
+                f"re-measure the confusion matrices and update {WEIGHTS_PIN_FILE}."
+            )
+        checked[name] = actual
+    return checked
 
 
 def _read_config(model_dir):
@@ -228,6 +278,9 @@ class EmotionPredictor:
         # predictor_config.json's "text_normalization" ("spoken" -> normalize_spoken). None for the
         # notebooks' models, which see the raw question exactly as before.
         self.normalize = None
+        # Logits are divided by this before the softmax (temperature scaling, tools/calibrate_temperature.py).
+        # 1.0 leaves every model exactly as trained; the winning label never depends on it.
+        self.temperature = 1.0
 
     def _logits(self, questions):
         raise NotImplementedError
@@ -240,7 +293,7 @@ class EmotionPredictor:
         single = isinstance(questions, str)
         batch = [questions] if single else list(questions)
         with torch.no_grad():
-            probs = torch.softmax(self._logits(self._prepared(batch)), dim=-1).cpu()
+            probs = torch.softmax(self._logits(self._prepared(batch)) / self.temperature, dim=-1).cpu()
         results = [
             {self.id_to_emotion[i]: float(p[i]) for i in sorted(self.id_to_emotion)}
             for p in probs
@@ -261,7 +314,7 @@ class EmotionPredictor:
         # Masked words leave extra spaces behind; collapse them so the model sees normal text.
         texts = [" ".join(str(t).split()) for t in texts]
         with torch.no_grad():
-            return torch.softmax(self._logits(self._prepared(texts)), dim=-1).cpu().numpy()
+            return torch.softmax(self._logits(self._prepared(texts)) / self.temperature, dim=-1).cpu().numpy()
 
     def _shap_explainer(self):
         # Built once and reused. The same word-level masker is used for every model so their
@@ -288,9 +341,31 @@ class EmotionPredictor:
 
         max_evals caps the number of model calls per question (more = more exact, slower).
         """
-        single = isinstance(questions, str)
-        batch = [questions] if single else list(questions)
-        return self._shap_explainer()(batch, max_evals=max_evals, batch_size=batch_size, silent=True)
+        batch = [questions] if isinstance(questions, str) else list(questions)
+        explainer = self._shap_explainer()
+        tokens = [_shap_word_tokenizer(q)["input_ids"] for q in batch]
+        # SHAP's text masker crashes on a question with fewer than two tokens ("Hi", "what"): it can't
+        # build a word clustering. With one word the Shapley value is exact and cheap -- the word gets
+        # f(question) - f(no words) -- so work those out directly and send the rest through SHAP.
+        long_rows = [i for i, t in enumerate(tokens) if len(t) >= 2]
+        if len(long_rows) == len(batch):
+            return explainer(batch, max_evals=max_evals, batch_size=batch_size, silent=True)
+
+        values, base_values, data = [None] * len(batch), [None] * len(batch), [None] * len(batch)
+        if long_rows:
+            exp = explainer([batch[i] for i in long_rows], max_evals=max_evals, batch_size=batch_size, silent=True)
+            for j, i in enumerate(long_rows):
+                values[i], base_values[i], data[i] = exp[j].values, exp[j].base_values, exp[j].data
+        short_rows = [i for i in range(len(batch)) if i not in long_rows]
+        probs = self._shap_predict([""] + [batch[i] for i in short_rows])
+        for j, i in enumerate(short_rows):
+            base_values[i] = probs[0]
+            values[i] = (probs[j + 1] - probs[0])[None, :] if tokens[i] else np.zeros((0, probs.shape[1]))
+            data[i] = np.array(tokens[i], dtype=object)
+        ragged = np.empty(len(batch), dtype=object)  # rows can have different word counts, as in SHAP's own output
+        ragged[:] = values
+        return shap.Explanation(values=ragged, base_values=np.stack(base_values), data=tuple(data),
+                                output_names=explainer.output_names)
 
     def top_words(self, question, emotion=None, k=5, max_evals=500):
         """The k words that most raised the probability of `emotion` (default: the predicted emotion).
@@ -529,7 +604,15 @@ class TransformerEncoderPredictor(EmotionPredictor):
         sequences = [[self.stoi.get(t, self.unk_idx) for t in basic_tokenizer(q)] for q in questions]
         max_len = max(len(s) for s in sequences)
         padded = [s + [self.pad_idx] * (max_len - len(s)) for s in sequences]
-        return self.model(torch.tensor(padded, dtype=torch.long, device=self.device))
+        logits = self.model(torch.tensor(padded, dtype=torch.long, device=self.device))
+        # An empty question (SHAP asks about the question with every word removed) is all padding when
+        # batched with longer ones; attention then masks every position and returns NaN. On its own it
+        # pools to the zero vector, so give it that same output here.
+        empty = torch.tensor([not s for s in sequences], device=self.device)
+        if empty.any():
+            no_words = self.model.classifier(torch.zeros(1, self.model.d_model, device=self.device))
+            logits = torch.where(empty.unsqueeze(-1), no_words, logits)
+        return logits
 
 
 # --------------------------------------------------------------------------------------------
@@ -564,11 +647,31 @@ _PREDICTORS = {
 }
 
 
+def load_temperature(model_dir):
+    """The temperature saved in model_dir/temperature.json by tools/calibrate_temperature.py (1.0 if none).
+    Opt-in: load_predictor does not apply it; set predictor.temperature to use it."""
+    path = Path(model_dir) / "temperature.json"
+    return float(json.loads(path.read_text(encoding="utf-8"))["temperature"]) if path.exists() else 1.0
+
+
+def at_temperature(probs, temperature, applied=1.0):
+    """{emotion: p} computed at temperature `applied` -> the same at `temperature`. softmax(z / T) is
+    proportional to softmax(z) ** (1 / T), so this is p ** (applied / temperature), renormalised:
+    the probabilities can be rescaled without the logits or the predictor."""
+    power = applied / temperature
+    if power == 1:
+        return dict(probs)
+    scaled = {e: p ** power for e, p in probs.items()}
+    total = sum(scaled.values())
+    return {e: v / total for e, v in scaled.items()}
+
+
 def load_predictor(model_dir, device="cpu"):
     """Load any model saved by one of the notebooks. model_dir is its folder under saved_models/.
 
     Raises ModelNotAvailableError (with instructions) if the model hasn't been saved yet, its weights
-    are missing, or a library it needs isn't installed.
+    are missing, or a library it needs isn't installed; WeightsMismatchError (a subclass) if the folder
+    pins its weights in weights.sha256 and the file there is a different one.
     """
     config = _read_config(model_dir)
     model_type = config.get("model_type")
@@ -590,10 +693,16 @@ def load_predictor(model_dir, device="cpu"):
         "gpt2": ["model.safetensors", "pytorch_model.bin"],  # either format works with from_pretrained
     }[model_type]
     if not any((Path(model_dir) / f).exists() for f in weight_files):
+        if (Path(model_dir) / WEIGHTS_PIN_FILE).exists():  # pinned: only that exact file will do
+            fix = (f"These weights are pinned ({WEIGHTS_PIN_FILE}): get the file from the team (the Box data bundle "
+                   f"ttyw-data.zip; run `python install.py` at the repo root, see SETUP.md and the README, "
+                   f"'GPT-2 weights') rather than re-running {notebook}, which gives different weights.")
+        else:
+            fix = f"Run {notebook} (including its 'Save model' section) to regenerate them."
         raise ModelNotAvailableError(
-            f"{model_type} weights not found in {model_dir} (expected {' or '.join(weight_files)}). "
-            f"Run {notebook} (including its 'Save model' section) to regenerate them."
+            f"{model_type} weights not found in {model_dir} (expected {' or '.join(weight_files)}). {fix}"
         )
+    verify_pinned_weights(model_dir)
 
     try:
         predictor = _PREDICTORS[model_type](model_dir, config, device)

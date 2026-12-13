@@ -76,8 +76,15 @@ def test_multi_channel_replay_matches_legacy_for_typed_turns(server):
         "anxious", {"observations": {"text": "calm"}, "weights": {}}]})[1]
     assert multi["belief"] == pytest.approx(legacy["belief"], abs=1e-12)
     assert multi["prior"] == pytest.approx(legacy["prior"], abs=1e-12)
-    assert multi["obs"] == {"observations": {"text": "calm"}, "weights": {}}
-    assert multi["style"] in ("calm", "anxious") and "reason" in multi
+    # gpt2 has temperature.json, so this typed question's observation is its calibrated probabilities
+    obs = multi["obs"]["observations"]["text"]
+    assert multi["obs"]["weights"] == {} and max(obs, key=obs.get) == "calm" and sum(obs.values()) == pytest.approx(1)
+    assert obs == multi["probabilities"] and multi["evidence"] == "probabilities"
+    assert obs["calm"] < 0.97  # softened from the fake predictor's 0.97
+    # replaying that observation gives the same belief as computing it again
+    again = call(server + "/api/hmm/step", {"question": "q", "model": "gpt2", "observations": ["anxious", "calm", multi["obs"]]})[1]
+    redo = call(server + "/api/hmm/step", {"question": "q", "model": "gpt2", "observations": ["anxious", "calm", "calm"]})[1]
+    assert again["prior"] != pytest.approx(redo["prior"], abs=1e-6)  # soft evidence is not the hard label
 
 
 def test_replay_with_a_voice_turn(server):
@@ -85,6 +92,7 @@ def test_replay_with_a_voice_turn(server):
     with_voice = call(server + "/api/hmm/step", {"question": "q", "model": "gpt2", "observations": [voice_turn]})[1]
     text_only = call(server + "/api/hmm/step", {"question": "q", "model": "gpt2", "observations": ["calm"]})[1]
     assert with_voice["prior"]["anxious"] > text_only["prior"]["anxious"]
+    assert with_voice["style"] in ("calm", "anxious") and "reason" in with_voice  # the multi-channel estimator answered
 
 
 @pytest.mark.parametrize("bad", [[{"observations": {"audio": "loud"}}], [42], [{"observations": {"voice": "high"}}]])

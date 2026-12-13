@@ -1,0 +1,158 @@
+[
+ {
+  "scene": "crossing_vehicle",
+  "text": "How did Agent on the right influence the Ego car's decision at 7 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "If the vehicle on the right was not observed by the camera from 8 seconds onwards, would the Ego car adjust its behavior?",
+  "agent": 11,
+  "time_s": 8.0
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "The ego observes the vehicle across the road ahead at 3s, why ego doesn't slow down?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "What action was Agent 2 performing at 4 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "What is the predicted position of the agent 2 at 6 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "What is the velocity of the Ego car at 8 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "What would happen to the Ego car if Agent on the left accelerated at the 6th second?",
+  "agent": 2,
+  "time_s": 6.0
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "What would the Ego car do if the forward-facing camera failed at the 7th second?",
+  "agent": null,
+  "time_s": 7.0
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "What would the Ego car do if the traffic light turned red at the 7th second?",
+  "agent": null,
+  "time_s": 7.0
+ },
+ {
+  "scene": "crossing_vehicle",
+  "text": "why ego vehicle decides to maintain the speed at the 8th second?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "How did Agent on the right influence the Ego car's decision at 6 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "If Agent on the right was not observed by the onboard sensor camera from 8 seconds onwards, would the Ego car adjust its behavior?",
+  "agent": 11,
+  "time_s": 8.0
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "What action was Agent on the left performing at 4 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "What color is the traffic light at 5 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "What is the predicted direction for the vehicle on the right at 9 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "What is the probability that the traffic light recognizes a red light at 5 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "What would happen to the Ego car if Agent on the right accelerated at 9 seconds?",
+  "agent": 11,
+  "time_s": 9.0
+ },
+ {
+  "scene": "multi_vehicle",
+  "text": "Why didn't the Ego car stop to yield at 8.4 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "red_light",
+  "text": "How did Agent on the rear influence the Ego car's decision at 7 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "red_light",
+  "text": "How did the vehicle behind influence the Ego car's decision at the 9th second?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "red_light",
+  "text": "How would the Ego car adjust if the traffic light turned red at the 7th second?",
+  "agent": null,
+  "time_s": 7.0
+ },
+ {
+  "scene": "red_light",
+  "text": "What color is the traffic light at 10 seconds?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "red_light",
+  "text": "What is the system's probability estimation that the traffic light is red at the 9th second?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "red_light",
+  "text": "What is the velocity of the Ego car at the 9th second?",
+  "agent": null,
+  "time_s": null
+ },
+ {
+  "scene": "red_light",
+  "text": "What would the Ego car do if the forward-facing camera failed at the 7th second?",
+  "agent": null,
+  "time_s": 7.0
+ },
+ {
+  "scene": "red_light",
+  "text": "Why did the Ego car choose to maintain speed at the 7th second?",
+  "agent": null,
+  "time_s": null
+ }
+]

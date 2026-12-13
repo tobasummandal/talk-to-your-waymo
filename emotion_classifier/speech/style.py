@@ -10,11 +10,10 @@ EMOTIONS = ["anxious", "calm", "curious", "confused"]
 
 # docs/INTEGRATION.md section 2 ("Adaptation"); style changes tone and length, never the facts
 STYLE_DIRECTIVES = {
-    "anxious": "At most 2 short sentences. Lead with the current safety fact (gap, speed, closing rate). "
-               "No jargon, no speculation, and never claim safety the evidence does not support.",
-    "curious": "Full X-CPS structure: planner decision, predictor forecast, sensor evidence, top features and scores.",
-    "confused": "Plain words and one analogy. No numbers beyond one key distance or speed; define any term used.",
-    "calm": "X-CPS default, trimmed to about 3 sentences.",
+    "anxious": "One short, steady sentence on what the car is doing to keep us clear. No numbers, and never promise safety the facts do not show.",
+    "curious": "Two or three plain sentences: what happened, why, and what the car was watching. One number at most.",
+    "confused": "One plain sentence, like explaining to a friend. No numbers and no technical words.",
+    "calm": "One short sentence, the way a person would say it (\"Because the car in front stopped.\"). No numbers.",
 }
 
 

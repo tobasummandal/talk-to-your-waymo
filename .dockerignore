@@ -1,0 +1,20 @@
+# Never in an image: secrets, environments, git, caches, run results, recordings
+**/.env
+**/.env.*
+!**/.env.example
+**/.venv*
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.DS_Store
+.git
+**/.git
+.claude
+.ttyw-python
+bundles
+# attribution and response caches: pickles stay on the machine that made them (a Railway volume)
+conversation_memory/cache
+# benchmark runs (the test set's answers and scores)
+conversation_memory/runs
+emotion_classifier/recordings
+emotion_classifier/saved_models/gpt2_plain/_trainer

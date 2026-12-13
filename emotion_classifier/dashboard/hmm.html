@@ -278,7 +278,9 @@
   </div>
 
   <footer>
-    The classifier's single most likely label is the HMM's observation; its sensor model is that classifier's test-set confusion matrix
+    For a typed question the HMM's observation is the classifier's probabilities, temperature-scaled (<code>temperature.json</code> in the
+    classifier's folder): each emotion's likelihood is its probability, so a clear question moves the belief a lot and a borderline one a little.
+    A classifier without <code>temperature.json</code> gives its single most likely label instead, with its test-set confusion matrix as the sensor model
     (with add-one smoothing). For a spoken question the label comes from the transcript and uses the matrix measured on transcripts
     (<code>confusion_matrix_asr.json</code>, when the classifier has one), and the voice's arousal bin is a second observation with its own
     sensor model (<code>saved_models/prosody_arousal/</code>). The answer style is the one with the lowest expected cost under the belief. Transition and starting probabilities come from <code>hmm_parameters.py</code>; restart
@@ -635,7 +637,11 @@
     const tables = [
       matrixTable("Transitions", "P(next emotion = column | current emotion = row), from hmm_parameters.py", "from \\ to", info.transitions),
     ];
-    if (m) tables.push(matrixTable(`Sensor model: ${m.name}`, "P(classifier says column | true emotion = row), test-set confusion matrix", "true \\ said", m.emission));
+    if (m) {
+      const t = matrixTable(`Sensor model: ${m.name}`, "P(classifier says column | true emotion = row), test-set confusion matrix", "true \\ said", m.emission);
+      if (m.text_evidence === "probabilities") t.querySelector("caption").append(el("span", "caption-sub", `spoken questions only: for typed questions the HMM takes the classifier's probabilities at temperature ${m.temperature.toFixed(2)}`));
+      tables.push(t);
+    }
     if (m?.speech_text_emission && m.speech_text_sensor === "asr") {
       tables.push(matrixTable(`Sensor model, spoken: ${m.name}`, "the same, measured on speech-recogniser transcripts (confusion_matrix_asr.json)", "true \\ said", m.speech_text_emission));
     }
@@ -818,7 +824,7 @@
     const where = speechReady ? `${s.asr_model} + ${s.arousal_backend} voice model (${s.mode === "baseline" ? "voice compared with this rider's first questions" : "raw arousal score, fixed cutoffs"})` : "";
     els.speechState.textContent = {
       ready: `Speech ready: ${where}.`,
-      loading: "Loading the speech models (the first run downloads about 2 GB)…",
+      loading: "Loading the speech models (the first run downloads about 1.1 GB)…",
       error: `Speech input unavailable: ${s.error}`,
       off: "Speech input is off (dashboard started with --no-speech).",
     }[s.state] || s.state;
@@ -852,9 +858,9 @@
       o.value = m.key;
       return o;
     }));
-    // default to the most accurate of the original classifiers that loaded (they're listed smallest
-    // to largest); the _asr ones are skipped because they're the speech default, not the typed one
-    const original = ["gpt2", "transformer_encoder", "bag_of_words"];
+    // default to the system's classifier (gpt2_plain), else the most accurate of the original ones that
+    // loaded; the _asr ones are skipped: they are kept for comparison only
+    const original = ["gpt2_plain", "gpt2", "transformer_encoder", "bag_of_words"];
     const loaded = info.models.map((m) => m.key);
     els.model.value = original.find((k) => loaded.includes(k)) ?? loaded[loaded.length - 1];
     renderLegend();

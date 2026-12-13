@@ -1,0 +1,24 @@
+# Language models the experiments can use. `api_id` is the name sent to the OpenAI API.
+# Prices are USD per 1M tokens. They come from third-party pages (Nov 2026) and are NOT
+# verified against openai.com/api/pricing: check them, and check the exact Sol model id with
+# `xtalk models` once a key is set. Spend is tracked from the token counts the API returns,
+# so a wrong price only skews the reported cost, never the budget stop below (see `budget_usd`).
+models:
+  gpt-4o:
+    api_id: gpt-4o
+    price_in: 2.50
+    price_cached_in: 1.25
+    price_out: 10.00
+  sol:
+    api_id: gpt-6.1-sol        # unverified id; `xtalk models` lists what the key can use
+    price_in: 2.00
+    price_cached_in: 0.50      # unverified
+    price_out: 10.00
+
+# Hard stop: no new API call is sent once the ledger (runs/ledger.jsonl, every run so far)
+# reaches this many dollars. Also set a limit on the OpenAI project itself.
+budget_usd: 300
+
+# The model that grades answers (`xtalk judge`). Keep it different from the answering model
+# where possible; it only grades, so its share of the spend is small.
+judge_model: sol

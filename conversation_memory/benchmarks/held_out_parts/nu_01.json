@@ -1,0 +1,71 @@
+{
+ "conversations": [
+  {
+   "id": "nu_01_h1",
+   "scene": "nu_01",
+   "mood": "nervous",
+   "turns": [
+    {
+     "text": "Wait, why did we just come to a complete stop?",
+     "asked_at": 12.0,
+     "gold": {
+      "agent": null,
+      "time_s": 12.0,
+      "category": "C"
+     },
+     "why": "about the car itself stopping at 12.0 s (speed dropped to 0.0 m/s)"
+    },
+    {
+     "text": "Was it because of the car right in front of us?",
+     "asked_at": 14.0,
+     "gold": {
+      "agent": 114,
+      "time_s": 12.0,
+      "category": "C"
+     },
+     "why": "'it' = the stop at 12.0 s from turn 1; 'the car right in front of us' = agent 114 (ahead 12 m at 12.0 s)"
+    },
+    {
+     "text": "Okay, where do you think it's heading next?",
+     "asked_at": 18.0,
+     "gold": {
+      "agent": 114,
+      "time_s": 18.0,
+      "category": "A"
+     },
+     "why": "'it' = agent 114 from turn 2; asks for predicted direction from now (18.0 s, when agent 114 is ahead-left 12 m)"
+    },
+    {
+     "text": "Whoa, that car on our right is super close, why aren't we slowing down for it?",
+     "asked_at": 24.0,
+     "gold": {
+      "agent": 1,
+      "time_s": 24.0,
+      "category": "D"
+     },
+     "why": "'that car on our right' = agent 1 (right 3 m at 24.0 s); asks about right now (24.0 s) while car keeps moving at 7.4 m/s"
+    },
+    {
+     "text": "What was it even doing a couple seconds ago?",
+     "asked_at": 26.0,
+     "gold": {
+      "agent": 1,
+      "time_s": 24.0,
+      "category": "B"
+     },
+     "why": "'it' = agent 1 from turn 4; 'a couple seconds ago' = 24.0 s (2 s before asked_at 26.0 s)"
+    },
+    {
+     "text": "Wait, going back to when we stopped earlier, what if we'd lost sight of that car in front of us back then?",
+     "asked_at": 30.0,
+     "gold": {
+      "agent": 114,
+      "time_s": 12.0,
+      "category": "E"
+     },
+     "why": "'when we stopped earlier' and 'back then' = 12.0 s from turn 1; 'that car in front of us' = agent 114 from turn 2"
+    }
+   ]
+  }
+ ]
+}
