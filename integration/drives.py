@@ -113,7 +113,8 @@ def detect_events(ctx) -> list[dict]:
     """Events in the drive, from the recorded tracks (and the planner's plan for the ego).
 
     Each: {kind, f0, f1, level, agent (or null), proactive, title, text}. `text` is the unprompted
-    explanation the page offers when the event starts (numbers from the tracks, no LLM)."""
+    explanation the page offers when the event starts: one plain sentence, no measurements (the
+    numbers are in the evidence chips and the Explain panel), no LLM."""
     scene, n, dt = ctx.scene, ctx.num_frames, ctx.dt_s
     hp = scene.history_pad
     ego, _ = _rows(scene.ego, hp, n)
@@ -132,14 +133,13 @@ def detect_events(ctx) -> list[dict]:
     # the ego: hard braking, slowing, stopping and starting again
     for f0, f1 in _runs(acc < HARD_BRAKE):
         add("braking", f0, f1, "active", "Hard braking",
-            f"We're braking hard: {v[f0]:.1f} to {v[min(f1 + w, n - 1)]:.1f} m/s, about "
-            f"{abs(acc[f0:f1 + 1].min()):.1f} m/s² at the peak.", proactive=True)
+            "We're braking hard.", proactive=True)
     for f0, f1 in _runs(acc < SLOWING, min_len=10):
         lost = v[f0] - v[min(f1 + w, n - 1)]
         if lost < SLOWING_MIN_DV or any(e["kind"] == "braking" and e["f0"] <= f1 and e["f1"] >= f0 for e in events):
             continue
         add("slowing", f0, f1, "notable", "Slowing down",
-            f"We're slowing down, from {v[f0]:.1f} to {v[min(f1 + w, n - 1)]:.1f} m/s.")
+            "We're slowing down.")
     stopped = v < STOPPED_V
     for f0, f1 in _runs(stopped, min_len=15, merge=5):
         add("stopped", f0, f1, "notable", "Stopped",
@@ -148,7 +148,7 @@ def detect_events(ctx) -> list[dict]:
         nxt = next((g for g in range(f1 + 1, n) if v[g] > MOVING_V), None)
         if nxt is not None and f1 < n - 1:
             add("starting", f1 + 1, min(nxt + 10, n - 1), "notable", "Moving off again",
-                f"We're moving again after stopping for {(f1 - f0 + 1) * dt:.0f} s.", proactive=False)
+                "We're moving again.", proactive=False)
 
     # road users: cut-in, crossing, a pedestrian near our path, following closely
     lead_gap = np.full(n, np.inf)
@@ -170,8 +170,7 @@ def detect_events(ctx) -> list[dict]:
             for f0, f1 in _runs(near, min_len=5):
                 add("pedestrian", f0, f1, "active" if v[f0] > 2 else "notable",
                     "Pedestrian near our path",
-                    f"There's a pedestrian {fwd[f0]:.0f} m ahead, {abs(left[f0]):.0f} m "
-                    f"{'left' if left[f0] > 0 else 'right'} of our path; we're at {v[f0]:.1f} m/s.",
+                    f"There's someone walking just ahead on the {'left' if left[f0] > 0 else 'right'}.",
                     agent=int(agent.id))
             continue
         with np.errstate(invalid="ignore"):
@@ -179,8 +178,7 @@ def detect_events(ctx) -> list[dict]:
                 & (fwd < CROSSING_AHEAD_M[1]) & (np.abs(left) < CROSSING_SIDE_M)
         for f0, f1 in _runs(crossing):
             add("crossing", f0, f1, "active", "Vehicle crossing ahead",
-                f"A vehicle is crossing {fwd[f0]:.0f} m ahead, moving sideways at "
-                f"{abs(v_lat[f0]):.1f} m/s; we're at {v[f0]:.1f} m/s.", agent=int(agent.id))
+                "A car is crossing ahead of us.", agent=int(agent.id))
         # cut-in: from the next lane into ours, ahead and close
         for f in range(10, n):
             if not (valid[f] and valid[f - 10]):
@@ -189,14 +187,14 @@ def detect_events(ctx) -> list[dict]:
             if ADJACENT_M[0] <= was <= ADJACENT_M[1] and now < SAME_LANE_M and 0 < fwd[f] < CUT_IN_AHEAD_M:
                 if not any(e["kind"] == "cutin" and e["agent"] == agent.id for e in events):
                     add("cutin", f - 10, min(f + 10, n - 1), "active", "Vehicle cutting in",
-                        f"A vehicle is moving into our lane {fwd[f]:.0f} m ahead; we're at {v[f]:.1f} m/s.",
+                        "A car is moving into our lane ahead.",
                         agent=int(agent.id))
                 break
     with np.errstate(divide="ignore", invalid="ignore"):
         gap_s = np.where(v > 2.0, lead_gap / np.maximum(v, 0.1), np.inf)
     for f0, f1 in _runs(gap_s < LEAD_GAP_S, min_len=10):
         add("following", f0, f1, "notable", "Following closely",
-            f"The vehicle ahead is {lead_gap[f0]:.0f} m away, {gap_s[f0]:.1f} s at our speed.",
+            "We're close behind the car ahead.",
             agent=int(lead_id[f0]), proactive=False)
 
     # keep the timeline readable: at most one event of a kind per 5 s, active ones first
@@ -232,13 +230,12 @@ def light_events(lights: dict, v: np.ndarray, dt: float) -> list[dict]:
         d = stop[f0]
         out.append({"kind": "red_light", "f0": f0, "f1": f1, "level": "active" if v[f0] > 2 else "notable",
                     "agent": None, "proactive": True, "title": "Red light",
-                    "text": f"Our light is red{f', its stop line {d:.0f} m ahead' if d and d > 1 else ''}; "
-                            f"we're at {v[f0]:.1f} m/s."})
+                    "text": "Our light is red."})
         g = next((k for k in range(f1 + 1, min(f1 + 20, n)) if cmd[k] is not None), None)
         if g is not None and cmd[g] == "green" and v[f1] < MOVING_V and (f1 - f0 + 1) * dt >= 3:
             out.append({"kind": "green_light", "f0": g, "f1": min(g + 30, n - 1), "level": "notable",
                         "agent": None, "proactive": True, "title": "Light turned green",
-                        "text": f"Our light turned green after {(f1 - f0 + 1) * dt:.0f} s on red."})
+                        "text": "Our light turned green."})
     return out
 
 

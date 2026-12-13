@@ -131,7 +131,7 @@ def build_messages(question: str, asked_s: float, about_s: float, about_agent: i
         "question": question,
         "asked_s": f"{asked_s:g}",
         "about_s": f"{about_s:g}",
-        "car": f"{float(ego['speed']):.1f} m/s" + (f"; its traffic light (recorded): {light}" if light else ""),
+        "car": f"{float(ego['speed']):.1f} m/s ({float(ego['speed']) * 2.23694:.0f} mph)" + (f"; its traffic light (recorded): {light}" if light else ""),
         "road_users": "\n".join(road_users_in_car_frame(ctx, frame, agents)) or "(none in the evidence)",
         "update": (context or {}).get("update") or "(nothing new since the last question)",
         "earlier": earlier,

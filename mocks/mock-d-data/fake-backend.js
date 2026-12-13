@@ -95,7 +95,7 @@ window.MOCKD_DATA.fake = {
         const cands = [];
         if (ev) { const ag = F.seg.scene.agents.find((a) => a.id === ev.agent); const r = relOf(F.seg, F.f, ag); cands.push({ r, why: "agent in active event '" + ev.title + "'", score: 3 }); }
         for (const ent of entityList()) cands.push({ ent, why: "remembered: " + ent.labels[0] + " (" + ent.key + (ent.seg !== F.seg.i ? ", earlier scene, not tracked now" : "") + ")", score: ent.seg === F.seg.i ? 2 : 0 });
-        cands.forEach((c) => trace.push("  · " + c.why + " → score " + c.score));
+        cands.forEach((c) => trace.push("  - " + c.why + " → score " + c.score));
         const best = cands.sort((a, b) => b.score - a.score)[0];
         const target = best && best.r ? best.r : (F.nearest || null);
         if (target) { remember(target, "the car crossing ahead", T, "t2"); trace.push("resolved to agent " + target.id + " (" + target.key + ")"); }

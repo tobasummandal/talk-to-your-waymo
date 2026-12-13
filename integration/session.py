@@ -79,18 +79,15 @@ ACKNOWLEDGEMENTS = {
     "curious": "Let me look at that.",
 }
 DEFAULT_ACKNOWLEDGEMENT = "One moment."
-SLOW_NOTICE = "This moment needs a fresh analysis, about 20 seconds."
+SLOW_NOTICE = "This one takes a bit longer, about 20 seconds."
 
 # Said instead of nothing when X-CPS cannot answer (live UI only: benchmarks keep the failure).
-_CAN_DO = ("I can explain what the car did and why, what another road user was doing, or what would "
-           "change if the car lost sight of a road user or a camera failed.")
+_CAN_DO = "Ask me what the car did and why, or what another car was doing."
 UNAVAILABLE = {
     # "what if agent 2 accelerated?": a new path has to be driven in CARLA, which we do not run
-    "needs_carla": "I can't work that one out here: picturing another road user driving differently "
-                   "means re-driving the scene in a simulator, which this project doesn't run. " + _CAN_DO,
+    "needs_carla": "I can't work out what another car would have done differently here. " + _CAN_DO,
     # X-CPS reads lights from camera images; nuPlan drives have none (and no recorded light here)
-    "light": "I can't check the traffic light on this drive: the car reads lights from camera images, "
-             "and this recording has none. " + _CAN_DO,
+    "light": "I can't see the traffic light on this drive. " + _CAN_DO,
     "other": "Sorry, I couldn't work that one out. " + _CAN_DO,
 }
 
@@ -208,6 +205,8 @@ class Session:
         if hasattr(self.models, "snap_frames"):
             self.models.snap_frames = 0 if category == "E" else self.snap_frames
             self.models.last_snap = None
+        if hasattr(self.models, "last_scored_s"):
+            self.models.last_scored_s, self.models.last_from_cache = None, False
 
     def _needs_scoring(self, category: str | None, frame: int) -> bool:
         """Whether this question will wait for attribution (about 24 s on a laptop)."""
@@ -270,7 +269,15 @@ class Session:
                         "light state for the car's lane); X-CPS's camera-based light detector has no images "
                         "on this drive"}}
             status, frame = "ok", at
-        if self.llm.deferred is not None or light_only:  # our last stage: X-CPS's evidence, our prompt
+        # X-CPS could not tell which road user the question means ("that car" with nothing earlier to
+        # point to): its note lists every road user and is not for the passenger, so our last stage
+        # asks which one they mean, from the road users the prompt already lists (live demo only)
+        unresolved = status == "unresolved_reference" and self.explain_failures
+        if unresolved:
+            note = result.meta.get("note") or ""
+            evidence = {"unresolved_reference": note.split(" Road users seen")[0].split(" No road user is seen")[0]
+                        + " Ask which road user they mean."}
+        if self.llm.deferred is not None or light_only or unresolved:  # our last stage: X-CPS's evidence, our prompt
             about_s = round(at * ctx.dt_s, 2)
             messages = build_messages(text, at_s, about_s, agent, evidence,
                                       ctx, at, directive, context, self._light(at))
@@ -303,6 +310,10 @@ class Session:
             "resolution": resolution.as_dict(), "update": update,
             "snapped_from_s": None if not getattr(self.models, "last_snap", None)
             else round(self.models.last_snap[1] * ctx.dt_s, 2),
+            # X-CPS's scoring of this moment: how long it takes from scratch, and whether this answer
+            # waited for it or reused precomputed scores (None: no scoring, or time not recorded)
+            "scoring": None if getattr(self.models, "last_scored_s", None) is None else {
+                "seconds": self.models.last_scored_s, "precomputed": self.models.last_from_cache},
             "emotion": None if emotion is None else {
                 k: emotion.get(k) for k in ("state", "confidence", "style", "directive", "reason")},
             "system_message": self.llm.last_system_message,

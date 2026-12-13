@@ -52,3 +52,20 @@ def test_a_snapped_attribution_is_labelled_with_the_frame_asked_about(tmp_path):
     got = m.attribute(ctx, 246)
     assert got.timestamp == 246 and got.slot_agent_ids == (7, None) and m.last_snap == (246, 245)
     assert m.attribute(ctx, 245).timestamp == 245
+
+
+def test_scoring_time_is_kept_with_the_entry(tmp_path, monkeypatch):
+    # the live page says what precomputing saved: a miss records how long scoring took, a later hit
+    # (or a snapped neighbour) reports that time as precomputed
+    import xtalk.evidence_cache as ec
+
+    m, ctx = models(tmp_path, snap=3), Ctx()
+    monkeypatch.setattr(ec.DefaultModels, "attribute", lambda self, c, frame, cfg=None: PlannerAttribution({}, (frame,), frame))
+    m.attribute(ctx, 20)
+    assert m.last_from_cache is False and m.last_scored_s is not None
+    seconds = m.last_scored_s
+    m.attribute(ctx, 21)  # snapped to 20
+    assert m.last_from_cache is True and m.last_scored_s == seconds
+    store(m, ctx, 40, PlannerAttribution({}, (40,), 40))  # cached before times were kept
+    m.attribute(ctx, 40)
+    assert m.last_from_cache is True and m.last_scored_s is None
