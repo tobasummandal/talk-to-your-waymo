@@ -17,6 +17,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import pickle
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,6 +36,11 @@ class CachedModels(DefaultModels):
     # as every benchmark run uses.
     snap_frames: int = 0
     last_snap: tuple[int, int] | None = None  # (frame asked, frame used) of the last snapped call
+    # Seconds the last call's scores took to compute (now, or when they were cached: each entry keeps
+    # its time in a `.seconds` file beside it), and whether they came from the cache. Lets the live
+    # page say what precomputing saved. None for entries cached before times were kept.
+    last_scored_s: float | None = None
+    last_from_cache: bool = False
 
     def _path(self, ctx, frame, cfg) -> Path | None:
         try:
@@ -63,6 +69,8 @@ class CachedModels(DefaultModels):
         if used is not None:
             self.hits += 1
             self.last_snap = (frame, used) if used != frame else None
+            self.last_from_cache = True
+            self.last_scored_s = self._seconds(self._path(ctx, used, cfg))
             with open(self._path(ctx, used, cfg), "rb") as file:
                 result = pickle.load(file)
             # a neighbour's scores stand in for the frame asked about: X-CPS checks that the
@@ -71,8 +79,18 @@ class CachedModels(DefaultModels):
         path = self._path(ctx, frame, cfg)
         self.misses += 1
         self.last_snap = None
+        start = time.perf_counter()
         result = super().attribute(ctx, frame, cfg)
+        self.last_scored_s, self.last_from_cache = round(time.perf_counter() - start, 1), False
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as file:
             pickle.dump(result, file)
+        path.with_suffix(".seconds").write_text(f"{self.last_scored_s}\n", encoding="utf-8")
         return result
+
+    @staticmethod
+    def _seconds(path: Path) -> float | None:
+        try:
+            return float(path.with_suffix(".seconds").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None

@@ -119,10 +119,10 @@ with X-CPS's own system message) [inferred].
 
 | State | Directive |
 |---|---|
-| anxious | ≤ 2 short sentences, lead with the current safety fact (gap, speed, closing rate), no jargon, no speculation |
-| curious | full X-CPS structure: planner decision, predictor forecast, sensor evidence, top features and scores |
-| confused | plain words, one analogy, no numbers beyond one key distance/speed, define any term used |
-| calm | X-CPS default, trimmed to ~3 sentences |
+| anxious | one short, steady sentence on what the car is doing to keep us clear; no numbers; never promise safety the facts do not show |
+| curious | two or three plain sentences: what happened, why, and what the car was watching; one number at most |
+| confused | one plain sentence, like explaining to a friend; no numbers, no technical words |
+| calm | one short sentence, the way a person would say it ("Because the car in front stopped."); no numbers |
 
 Safety constraint: style may change tone and length, never the facts; anxious answers must not
 claim safety the evidence does not support (e.g. the planner ignoring a red light is stated, not

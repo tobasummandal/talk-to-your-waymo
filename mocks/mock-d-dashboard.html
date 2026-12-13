@@ -55,7 +55,7 @@ button{cursor:pointer}
 .menu{position:relative}
 .pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px;width:330px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;z-index:40;display:none;font-size:13px}
 .pop.show{display:block}
-.pop h4{margin:10px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pop h4{margin:12px 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .pop h4:first-child{margin-top:0}
 .pop label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
 .pop input[type=text]{width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:12px var(--mono)}
@@ -70,20 +70,20 @@ button{cursor:pointer}
 .stage{position:relative;flex:1;min-height:300px;background:var(--bev-ground)}
 #bev{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;left:14px;top:12px;right:14px;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
-.hud .spd{background:var(--panel);border-radius:14px;padding:6px 12px;box-shadow:var(--shadow);line-height:1.1}
+.hud .spd{flex:none;white-space:nowrap;background:var(--panel);border-radius:14px;padding:6px 12px;box-shadow:var(--shadow);line-height:1.1}
 .hud .spd b{font-size:28px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .hud .spd span{font-size:12px;color:var(--muted);display:block}
-.hud .ctx{background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted);box-shadow:var(--shadow);max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .ctx{flex:0 1 auto;min-width:0;background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted);box-shadow:var(--shadow);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud .ctx.active{color:var(--warn);font-weight:600}
-.light{margin-left:auto;display:none;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px 10px;box-shadow:var(--shadow);font-size:13px}
+.light{flex:none;max-width:46%;margin-left:auto;display:none;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px 10px;box-shadow:var(--shadow);font-size:13px}
 .light.show{display:flex}
 .light .lamp{display:flex;flex-direction:column;gap:3px;background:#1d2229;border-radius:6px;padding:4px}
 .light .lamp i{width:11px;height:11px;border-radius:50%;background:#3a4048;display:block}
 .light .lamp i.r.on{background:#ff4d4f;box-shadow:0 0 8px #ff4d4f}
 .light .lamp i.y.on{background:#ffc53d;box-shadow:0 0 8px #ffc53d}
 .light .lamp i.g.on{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
-.light b{display:block;font-size:14px}
-.light small{color:var(--muted)}
+.light b{display:block;font-size:14px;line-height:1.25}
+.light small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
 .hold{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--warn);color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;font-size:13px;display:none;box-shadow:var(--shadow)}
 .hold.show{display:block}
 .toast{position:absolute;left:50%;top:110px;transform:translateX(-50%);width:min(520px,88%);background:var(--panel);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);display:none;gap:10px;align-items:flex-start;border-left:4px solid var(--warn)}
@@ -103,22 +103,23 @@ button{cursor:pointer}
 .legendbox .k{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .roadinfo{border:none;background:none;color:var(--accent);padding:0;font-size:12px;text-decoration:underline}
 .timeline{position:relative;padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--panel)}
-.tl{position:relative;height:28px;cursor:pointer}
-.tl .bar{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:var(--chip)}
+.tl{position:relative;height:34px;cursor:pointer}
+.tl .bar{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:var(--chip)}
 .tl .prog{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent)}
-.tl .sb{position:absolute;top:0;height:10px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;border-left:1px solid var(--line);padding-left:3px}
+.tl .sb{position:absolute;top:0;height:16px;line-height:16px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--line);padding:0 6px 0 4px}
 .tl .mk{position:absolute;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--panel);padding:0}
-.mk.ev{top:9px;background:var(--warn)} .mk.q{top:9px;background:var(--accent)} .mk.p{top:9px;background:var(--ok)}
-.tlcap{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.mk.ev{top:17px;background:var(--warn)} .mk.q{top:17px;background:var(--accent)} .mk.p{top:17px;background:var(--ok)}
+.tlcap{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted)}
 
 /* ---------- conversation panel */
 .phead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.phead h2{font-size:14px;margin:0}
-.mem{padding:6px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phead h2{font-size:14px;margin:0;white-space:nowrap}
+.mem{padding:7px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mem b{color:var(--ink);font-weight:600}
 .view{flex:1;min-height:0;display:none;flex-direction:column}
 .view.show{display:flex}
 .chat{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.chat>*{flex-shrink:0}
 .chat .empty{color:var(--muted);font-size:14px;text-align:center;margin:auto;max-width:300px}
 .msg{max-width:94%}
 .msg.user{align-self:flex-end;text-align:right}
@@ -164,6 +165,7 @@ button{cursor:pointer}
 
 /* ---------- voice view */
 .voice{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 18px 8px;overflow:auto;text-align:center}
+.voice>*{flex-shrink:0}
 .orb{width:116px;height:116px;flex:none;border-radius:50%;position:relative;display:grid;place-items:center;margin-top:6px}
 .orb .core{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),transparent 60%),var(--ringc,var(--emo-calm));box-shadow:0 0 50px var(--ringc,var(--emo-calm));transition:background .4s,box-shadow .4s}
 .orb .ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--ringc,var(--emo-calm));opacity:.5}
@@ -174,15 +176,18 @@ button{cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes talk{from{transform:scale(.92)}to{transform:scale(1.05)}}
 .vstatus{font-size:14px;color:var(--muted);min-height:20px}
-.heard{font-size:12px;color:var(--muted);min-height:18px}
+.heard{font-size:12px;line-height:1.6;color:var(--muted);min-height:18px}
 .capU{font-size:15px;color:var(--muted);min-height:22px}
-.capS{font-size:22px;line-height:1.35;font-weight:500;min-height:60px;max-height:190px;overflow:auto;width:100%}
-.capS .w{opacity:.2;transition:opacity .15s}
+/* the spoken answer: three lines at a time, revealed as it is spoken; the lines move up as it goes on (no scrollbar) */
+.capS{font-size:22px;line-height:1.35;font-weight:500;height:calc(3 * 1.35em);overflow:hidden;width:100%;max-width:30em;margin:0 auto;text-align:left}
+.capS .track{position:relative;transition:transform .35s ease}
+.capS .w{opacity:0;transition:opacity .2s}
 .capS .w.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.capS .track,.capS .w{transition:none}}
 .vchanged{font-size:13px;color:var(--warn);min-height:0}
 .recent{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px;text-align:left}
 .recent .it{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px;display:flex;gap:8px}
-.recent .it b{color:var(--ink);font-weight:600}
+.recent .it b{color:var(--ink);font-weight:600;white-space:nowrap;flex:none}
 .ptt{width:96px;height:96px;border-radius:50%;border:2px solid var(--ink);background:var(--panel2);font-weight:600;font-size:13px;flex:none;display:grid;place-items:center;align-content:center;gap:2px}
 .ptt svg{width:22px;height:22px}
 .ptt.rec{border-color:var(--danger);color:var(--danger);animation:pulse2 1.1s infinite}
@@ -199,16 +204,16 @@ button{cursor:pointer}
 .explain{display:none}
 .app.xopen .explain{display:flex}
 .xhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.xhead h2{font-size:14px;margin:0}
-.xhead select{max-width:58%;margin-left:auto;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:12px}
+.xhead h2{font-size:14px;margin:0;white-space:nowrap;flex:none}
+.xhead select{flex:1 1 auto;min-width:0;margin-left:auto;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:12px}
 .tabs{display:flex;gap:2px;padding:4px 8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tabs button{border:none;background:none;padding:6px 9px;border-bottom:2px solid transparent;color:var(--muted);font-size:13px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
 .xbody{flex:1;overflow:auto;padding:12px 14px;font-size:13px}
-.xbody h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 6px}
+.xbody h3{font-size:13px;font-weight:600;color:var(--muted);margin:16px 0 6px}
 .xbody h3:first-child{margin-top:0}
 .xbody .muted,.muted{color:var(--muted)}
-.xbody pre{font:11.5px/1.45 var(--mono);background:var(--code);border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;word-break:break-word;margin:0;max-height:420px;overflow:auto}
+.xbody pre{font:12px/1.5 var(--mono);background:var(--code);border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;word-break:break-word;margin:0;max-height:420px;overflow:auto}
 .kv{display:grid;grid-template-columns:132px 1fr;gap:4px 10px}
 .kv>div:nth-child(odd){color:var(--muted)}
 .stylebox{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2)}
@@ -228,7 +233,7 @@ table.t td.n{text-align:right}
 .legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .linkbtn{border:none;background:none;color:var(--accent);padding:0;font-size:12px;text-decoration:underline}
 .xempty{color:var(--muted);text-align:center;margin-top:30px}
-.srcpill{display:inline-block;font:11px var(--mono);background:var(--chip);border-radius:6px;padding:1px 6px}
+.srcpill{display:inline-block;font-size:12px;font-variant-numeric:tabular-nums;background:var(--chip);border-radius:6px;padding:1px 6px}
 
 /* ---------- snapshot modal */
 .snap{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;place-items:center;z-index:50}
@@ -252,7 +257,7 @@ table.t td.n{text-align:right}
 <body>
 <header class="top">
   <span class="brand">Ride assistant</span>
-  <span class="badge" id="driveBadge" title="The X-CPS study scenes are 12.4 s long; a longer drive is simulated by playing 6 scenes back to back. Scene 4 is synthetic.">Simulated drive · 6 scenes · 1 synthetic</span>
+  <span class="badge" id="driveBadge" title="The X-CPS study scenes are 12.4 s long; a longer drive is simulated by playing 6 scenes back to back. Scene 4 is synthetic.">Simulated drive: 6 scenes, 1 synthetic</span>
   <select id="drivePick" class="btn" style="display:none" aria-label="Drive" title="Which recorded nuPlan drive to play (reloads the page; the session transcript is saved first)"></select>
   <span class="emosrc" id="ansSrc" style="display:none" title="Where the answers come from"></span>
   <span class="emosrc" id="emoSrc" title="Where the emotion estimate comes from">Emotion: connecting…</span>
@@ -283,7 +288,7 @@ table.t td.n{text-align:right}
       <label><input type="checkbox" id="autoSave"> <span>Download it when the session ends (Reset, reload or closing the tab), if anything was asked</span></label>
       <div class="row"><button class="btn" id="saveNow" type="button">⤓ Download now</button><button class="btn" id="savePrev" type="button" style="display:none">⤓ Previous session</button></div>
       <p class="note" id="saveNote" style="margin:6px 0 0"></p>
-      <p class="note" style="margin:8px 0 0">Shortcuts: Space play/pause · E explain · M mute · V chat/voice</p>
+      <p class="note" style="margin:8px 0 0">Shortcuts: Space play or pause, E explain, M mute, V chat or voice</p>
     </div>
   </div>
   <button class="btn" id="reset" title="Reset the drive, conversation, memory and emotion estimate">⟲ Reset</button>
@@ -300,20 +305,20 @@ table.t td.n{text-align:right}
         <div class="light" id="light" aria-live="polite"><div class="lamp"><i class="r"></i><i class="y"></i><i class="g"></i></div><div><b id="lightT"></b><small id="lightS"></small></div></div>
       </div>
       <div class="hold" id="hold"></div>
-      <div class="toast" id="toast" role="status"><div><div class="tt" id="toastT"></div><div class="why">Offered without being asked · <span id="toastW"></span></div></div></div>
+      <div class="toast" id="toast" role="status"><div><div class="tt" id="toastT"></div><div class="why"><span id="toastW"></span></div></div></div>
       <div class="scenecard" id="scenecard"></div>
       <div class="foot">
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
           <span class="tag legendbox"><span><i class="k" style="background:var(--bev-ego)"></i>your car</span><span><i class="k" style="background:var(--bev-agent)"></i>road user (id)</span><span><i class="k" style="background:var(--bev-event)"></i>in an event</span><span><i class="k" style="background:var(--bev-focus)"></i>being discussed</span><span><i class="k" style="background:var(--bev-plan);border-radius:50%"></i>plan 0.5 s</span></span>
           <span class="tag" id="seglabel"></span>
-          <span class="tag" id="maptag">Map · <button class="roadinfo" id="roadInfoBtn">about</button></span>
+          <span class="tag" id="maptag">Map <button class="roadinfo" id="roadInfoBtn">about</button></span>
         </div>
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
       </div>
     </div>
     <div class="timeline">
       <div class="tl" id="tl" role="slider" aria-label="Drive timeline" tabindex="0"><div class="bar"><div class="prog" id="prog"></div></div></div>
-      <div class="tlcap"><span>click to seek · <span style="color:var(--warn)">●</span> events · <span style="color:var(--ok)">●</span> offered · <span style="color:var(--accent)">●</span> your questions</span><span id="segcap"></span></div>
+      <div class="tlcap"><span class="legendbox"><span><span style="color:var(--warn)">●</span> events</span><span><span style="color:var(--ok)">●</span> offered</span><span><span style="color:var(--accent)">●</span> your questions</span></span></div>
     </div>
   </section>
 
@@ -324,7 +329,7 @@ table.t td.n{text-align:right}
     </div>
     <div class="mem" id="mem"><b>Remembering:</b> nothing yet</div>
     <div class="view show" id="chatView">
-      <div class="chat" id="chat" aria-live="polite"><div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does. Answers are spoken aloud unless muted.</div></div>
+      <div class="chat" id="chat" aria-live="polite"><div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does.</div></div>
     </div>
     <div class="view" id="voiceView">
       <div class="voice">
@@ -794,10 +799,10 @@ const EST = (function () {
   EMOS.forEach((t, i) => { const row = STANDIN_SENSOR.counts[i]; const tot = row.reduce((a, b) => a + b, 0) + 4; B[t] = {}; EMOS.forEach((o, j) => (B[t][o] = (row[j] + 1) / tot)); });
   // speech/style.py STYLE_DIRECTIVES and asymmetric_cost() (replaced by the server's copy)
   let DIRECTIVES = {
-    anxious: "At most 2 short sentences. Lead with the current safety fact (gap, speed, closing rate). No jargon, no speculation, and never claim safety the evidence does not support.",
-    curious: "Full X-CPS structure: planner decision, predictor forecast, sensor evidence, top features and scores.",
-    confused: "Plain words and one analogy. No numbers beyond one key distance or speed; define any term used.",
-    calm: "X-CPS default, trimmed to about 3 sentences.",
+    anxious: "One short, steady sentence on what the car is doing to keep us clear. No numbers, and never promise safety the facts do not show.",
+    curious: "Two or three plain sentences: what happened, why, and what the car was watching. One number at most.",
+    confused: "One plain sentence, like explaining to a friend. No numbers and no technical words.",
+    calm: "One short sentence, the way a person would say it (\"Because the car in front stopped.\"). No numbers.",
   };
   const VOICE_CUE = " Note: the passenger's voice sounds tense; lead with the current safety fact.";
   const cost = (style, truth) => (style === truth ? 0 : truth === "anxious" ? 5 : 1);
@@ -1325,7 +1330,7 @@ const CTX = (function () {
     t.evidence = rep.evidence || {};
     t.messages = rep.messages && rep.messages.length >= 2 ? rep.messages : [{ role: "system", content: rep.system_message || "(X-CPS answered this question type directly, from its own data; our answer prompt was not used)" }, { role: "user", content: rep.messages && rep.messages[0] ? rep.messages[0].content : "" }];
     if (a.category) { t.cat = a.category; t.sub = a.subcategory || ""; }
-    t.resolution = { trace: ["road user: " + (t.res.agent_id != null ? "Agent " + t.res.agent_id : "our car") + " (" + t.res.agent_source + ")", "moment: " + seconds + " s of " + seg.id + " (" + t.res.frame_source + ")", "X-CPS answered: " + (a.category || "?") + " · " + (a.subcategory || "") + ", status " + rep.status].concat(rep.snapped_from_s != null ? ["attribution reused from the precomputed moment " + rep.snapped_from_s + " s"] : []) };
+    t.resolution = { trace: ["road user: " + (t.res.agent_id != null ? "Agent " + t.res.agent_id : "our car") + " (" + t.res.agent_source + ")", "moment: " + seconds + " s of " + seg.id + " (" + t.res.frame_source + ")", "X-CPS answered: " + (a.category || "?") + ", " + (a.subcategory || "") + ", status " + rep.status].concat(rep.snapped_from_s != null ? ["attribution reused from the precomputed moment " + rep.snapped_from_s + " s"] : []) };
   }
   function reply(t) { // integration.session.Session.ask's return value, filled from the mock
     const R = X.rendered(t), tot = t.plan.reduce((a, p) => a + p[1], 0);
@@ -1363,6 +1368,8 @@ const TTS = {
   stop() { if (this.ok) try { speechSynthesis.cancel(); } catch (e) {} this.speaking = false; this.meta = null; },
 };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// the question the passenger asked last: only its answer is spoken and captioned
+const isLatest = (t) => { const ts = X.turns; return !ts.length || ts[ts.length - 1] === t; };
 const MIC = { mode: "sim", rec: null, listening: null, channel: "text", processing: null, confirming: null };
 const EMO = { pending: 0 }; // emotion requests in flight (the turn is asked when the estimate arrives)
 
@@ -1430,7 +1437,7 @@ function liveFinish(t, rep, ep) {
   t.plan = stages.length ? stages : [["answer", rep.latency_s || 0]];
   // the road user the answer was about goes into the page's memory strip, at the moment asked about
   if (t.res.agent_id != null) { const ag = t.F.seg.scene.agents.find((a) => a.id === t.res.agent_id); const rr = ag && X.relOf(t.F.seg, clamp(t.res.frame, 0, t.F.seg.nf - 1), ag); if (rr) X.remember(rr, "Agent " + rr.id + " (asked: " + t.text.slice(0, 40) + ")", t.res.drive_T, t.id); }
-  X.memory.lastAction = { desc: (t.cat || "?") + " · " + (t.sub || "") + " at " + t.res.seconds + " s of " + t.F.seg.id, T: t.res.drive_T };
+  X.memory.lastAction = { desc: (t.cat || "?") + ", " + (t.sub || "") + " at " + t.res.seconds + " s of " + t.F.seg.id, T: t.res.drive_T };
   t.dueFull = S.E;
 }
 async function liveAsk(text, opts, o) {
@@ -1466,7 +1473,7 @@ async function liveRestyle(t) {
 // UI
 // =========================================================================================
 const EMO_LABEL = { calm: "calm", curious: "curious", anxious: "anxious", confused: "confused" };
-const CTX_WORD = { active: "Event in progress · short answers", notable: "Heads-up · brief answers", cruising: "Cruising" };
+const CTX_WORD = { active: "Event in progress", notable: "Heads-up", cruising: "Cruising" };
 const ui = { view: "chat", sugg: true, xOpen: false, xTab: "Emotion", xSel: null, xFollow: true, nodes: {}, theme: "auto" };
 
 // ---------- header controls
@@ -1505,7 +1512,7 @@ function renderEmoSrc() {
     b.title = "No emotion server (" + (c.error || "unreachable") + "). Emotion comes from lexical cues in the page. For the real models run: python -m integration.emotion_server, then open http://127.0.0.1:8765/";
   } else {
     const tm = c.info.text_model;
-    b.textContent = "Emotion: " + EST.modelLabel() + (sp && sp.state === "ready" ? " · voice: " + sp.arousal_backend : "");
+    b.textContent = "Emotion: " + EST.modelLabel() + (sp && sp.state === "ready" ? ", voice: " + sp.arousal_backend : "");
     b.title = "Emotion server: words " + tm.key + (tm.fallback_reason ? " (fallback; " + tm.requested + " unavailable: " + tm.fallback_reason + ")" : "") + "; HMM + cost-based style; " +
       (sp ? "speech " + sp.state + (sp.state === "ready" ? ": " + sp.asr_model + " on " + sp.asr_device + (sp.asr_device_note ? " (" + sp.asr_device_note + ")" : "") + ", voice tension " + sp.arousal_backend + " (" + sp.mode + " mode)" : sp.error ? " (" + sp.error + ")" : "") : "speech off");
   }
@@ -1521,7 +1528,7 @@ if (LIVE) {
   for (const d of LIVE.drives) { const o = document.createElement("option"); o.value = d.id; o.textContent = "Drive " + d.id + (d.built ? "" : " (not built)"); o.disabled = !d.built; o.selected = d.id === LIVE.drive; pick.appendChild(o); }
   pick.onchange = () => { const u = new URL(location.href); u.searchParams.set("drive", pick.value); location.href = u.toString(); };
   const sc = X.segs[0].scene, src = sc.source || {};
-  $("driveBadge").textContent = "Real drive · nuPlan " + LIVE.drive + " · " + Math.round(X.TOTAL) + " s";
+  $("driveBadge").textContent = "nuPlan drive " + LIVE.drive + ", " + Math.round(X.TOTAL) + " s";
   $("driveBadge").title = sc.description + (src.log ? " Log " + src.log + (src.location ? ", " + src.location : "") + "." : "") + " Recorded tracks; the planner's plan and the forecasts come from X-CPS's models run on it. No camera images, so no traffic-light scores. " + (sc.map ? "Drawn on nuPlan's HD map of the Las Vegas Strip." : "No map built (python -m integration.setup_map), so the road is illustrative.");
   $("beLive").checked = true; $("liveUrl").value = BACKEND.url;
   const mockRadio = document.querySelector("input[name=be][value=mock]"); mockRadio.disabled = true; mockRadio.parentNode.title = "The scripted answers belong to the X-CPS study drive (open the page from file:// for it)";
@@ -1582,14 +1589,14 @@ $("tl").onkeydown = (e) => { if (e.key === "ArrowRight") X.seek(S.T + 1); else i
 
 // ---------- snapshot (grounding links)
 function snapshot(T, title) {
-  $("snap").classList.add("show"); $("snapT").textContent = title + " · " + X.fmtT(T);
+  $("snap").classList.add("show"); $("snapT").textContent = title + " at " + X.fmtT(T);
   requestAnimationFrame(() => {
     const r = drawRoadView($("snapC"), T, { highlight: new Set(X.entityList().map((e) => e.key)), egoY: 0.68, zoom: 1.15 });
     if (!r) return; const F = r.F, p = [X.r1(F.ego.v) + " m/s"];
     if (F.lead) p.push("car ahead " + F.lead.fwd.toFixed(0) + " m");
     if (F.light.cmd === "red" || F.light.cmd === "green") p.push("light " + F.light.cmd + " (detector red p " + F.light.p.toFixed(2) + ")");
     p.push("scene " + (F.seg.i + 1) + " " + F.seg.id + ", " + (F.f / 10).toFixed(1) + " s");
-    $("snapF").textContent = p.join(" · ");
+    $("snapF").textContent = p.join("; ");
   });
   LOG.event("moment shown", { title, of_drive_s: +T.toFixed(1) });
 }
@@ -1627,7 +1634,7 @@ function userMsg(t) {
   const w = document.createElement("div"); w.className = "msg user";
   w.innerHTML = '<div class="bubble"></div><div class="meta"></div><div><button class="emo" type="button" aria-expanded="false"></button></div><div class="emo-pop"></div>';
   w.querySelector(".bubble").textContent = t.text;
-  w.querySelector(".meta").textContent = (MIC.channel === "speech" ? "said" : "asked") + " at " + X.fmtT(t.T) + " · scene " + (t.F.seg.i + 1);
+  w.querySelector(".meta").textContent = (MIC.channel === "speech" ? "said" : "asked") + " at " + X.fmtT(t.T);
   const pop = w.querySelector(".emo-pop"), btn = w.querySelector(".emo");
   btn.onclick = () => { pop.classList.toggle("show"); btn.setAttribute("aria-expanded", pop.classList.contains("show")); };
   const a = document.createElement("div"); a.className = "msg";
@@ -1638,7 +1645,7 @@ function userMsg(t) {
 }
 function renderEmo(t) {
   const n = ui.nodes[t.id]; if (!n) return; const w = n.user, e = t.emotion;
-  w.querySelector(".emo").innerHTML = emoDot(t.state) + "<span>" + (e.override ? "You set: " + t.state : "Sounds " + e.state + " · " + pct(e.confidence) + (t.state !== e.state ? " · " + t.state + " style" : "")) + (e.source === "stand-in" ? ' · <span class="standin">' + EST.STANDIN + "</span>" : "") + "</span>";
+  w.querySelector(".emo").innerHTML = emoDot(t.state) + "<span>" + (e.override ? "You set: " + t.state : "Sounds " + e.state + " (" + pct(e.confidence) + ")" + (t.state !== e.state ? ", " + t.state + " style" : "")) + (e.source === "stand-in" ? ' <span class="standin">(stand-in)</span>' : "") + "</span>";
   w.querySelector(".emo").title = e.source === "stand-in" ? "Estimated in the page from lexical cues: the emotion server was not reachable" : "Estimated by " + (e.model || "the model") + " and the HMM" + (e.channels && e.channels.audio && e.channels.audio.used ? ", with your voice's tension" : "");
   const pop = w.querySelector(".emo-pop");
   pop.innerHTML = '<div><b>Estimate:</b> ' + esc(e.most_likely || e.state) + ' (' + pct(e.belief ? e.belief[e.most_likely || e.state] : e.confidence) + ')' + (e.source === "stand-in" ? ' <span class="standin">(' + EST.STANDIN + ')</span>' : "") + '. <span class="muted">' + esc(e.reason) + '.</span></div><div class="muted" style="margin-top:4px">Not right? Pick how you feel; the answer is re-styled with the same evidence.</div><div class="chips opts"></div><label style="display:flex;gap:6px;margin-top:6px;align-items:center"><input type="checkbox" class="pin"> keep this for my next questions</label><button class="linkbtn" style="margin-top:6px">Open in Explain ›</button>';
@@ -1659,30 +1666,40 @@ function spokenText(t) {
   if (t.stale && t.stale.changed && t.stale.update) s = "Things changed since you asked. " + t.stale.update + " " + s;
   return s;
 }
+// Live answers: how long this one took, and what precomputing X-CPS's scores saved (the backend
+// reports how long scoring this moment takes from scratch, measured when it was scored)
+function answerTime(t) {
+  const r = t.live && t.reply;
+  if (!r || r.latency_s == null) return "";
+  const sc = r.scoring, took = ". Answered in " + X.r1(r.latency_s) + " s";
+  if (!sc || sc.seconds == null) return took;
+  return sc.precomputed ? took + ", about " + Math.round(r.latency_s + sc.seconds) + " s without precomputing"
+    : took + " (this moment was not precomputed)";
+}
 function renderAnswer(t) {
   const n = ui.nodes[t.id]; if (!n) return;
   const card = n.ans.querySelector(".card"), ph = card.querySelector(".ph"), body = card.querySelector(".body"), spin = card.querySelector(".spin");
   if (t.phase === "asked" || t.phase === "ack") { ph.textContent = "Got it, looking at " + X.fmtT(t.T) + "…"; return; }
   if (t.phase === "provisional" || t.phase === "restyling") {
     const eta = Math.max(0, t.dueFull - S.E);
-    ph.textContent = t.phase === "restyling" ? "Re-styling for '" + t.state + "'…" : t.live && !isFinite(t.dueFull) ? (t.streamText ? "Answer · being written" : "Quick answer · " + ((t.liveStatus && t.liveStatus.message) || "X-CPS is working on it")) : "Quick answer · full answer in ~" + Math.ceil(eta) + " s";
+    ph.textContent = t.phase === "restyling" ? "Re-styling for '" + t.state + "'…" : t.live && !isFinite(t.dueFull) ? (t.streamText ? "Writing the answer" : "Quick answer. " + ((t.liveStatus && t.liveStatus.message) || "X-CPS is working on it")) : "Quick answer, full answer in about " + Math.ceil(eta) + " s";
     if (!body.querySelector(".prov") || t.phase === "restyling") { body.innerHTML = '<div class="prov"></div>'; }
     body.querySelector(".prov").textContent = t.content.provisional;
     return;
   }
   spin.style.display = "none";
   const R = X.rendered(t);
-  ph.textContent = "Answer about " + X.fmtT(t.res ? t.res.drive_T : t.T) + " · " + t.state + " style · " + (R.level === "active" ? "one sentence (event in progress)" : R.level === "notable" ? "brief" : "full detail");
+  ph.textContent = "About " + X.fmtT(t.res ? t.res.drive_T : t.T) + ", " + t.state + " style" + answerTime(t);
   const oldActs = card.querySelector(".phase .acts"); oldActs.replaceWith(answerActions(t));
   body.innerHTML = '<div class="lead"></div>'; body.querySelector(".lead").textContent = R.shown;
   if (R.withheld) { const m = document.createElement("button"); m.className = "more"; m.textContent = "More (held back during the event)"; m.onclick = () => { const r = document.createElement("div"); r.className = "rest"; r.textContent = R.withheld; body.insertBefore(r, m); m.remove(); }; body.appendChild(m); }
-  if (t.stale && t.stale.changed) { const s = document.createElement("div"); s.className = "stale"; s.innerHTML = "<b>Things changed since you asked</b> (" + X.fmtT(t.T) + " → " + X.fmtT(t.stale.atT) + "): <span></span><div style='margin-top:3px'></div>"; s.querySelector("span").textContent = t.stale.changes.join("; ") + "."; s.querySelector("div").textContent = "Now: " + t.stale.update; body.appendChild(s); }
+  if (t.stale && t.stale.changed) { const s = document.createElement("div"); s.className = "stale"; s.innerHTML = "<b>Things changed since you asked</b> (" + X.fmtT(t.T) + " → " + X.fmtT(t.stale.atT) + "): <span></span><div style='margin-top:3px'></div>"; s.querySelector("span").textContent = t.stale.changes.join("; ") + "."; const u = (t.stale.update || "").trim(); s.querySelector("div").textContent = !u ? "" : /^(now|update)\b/i.test(u) ? u : "Now: " + u; body.appendChild(s); }
   body.appendChild(chipsEl(t.content.chips));
 }
 function proactiveMsg(p) {
   hideEmpty();
   const a = document.createElement("div"); a.className = "msg";
-  a.innerHTML = '<div class="card pro"><div class="phase">Offered at ' + X.fmtT(p.T) + ' · not asked</div><div class="lead"></div></div>';
+  a.innerHTML = '<div class="card pro"><div class="phase">Offered at ' + X.fmtT(p.T) + '</div><div class="lead"></div></div>';
   a.querySelector(".lead").textContent = p.text; a.querySelector(".card").appendChild(chipsEl(p.chips));
   chat.appendChild(a); scrollChat();
   $("toastT").textContent = p.text; $("toastW").textContent = p.event.title; $("toast").classList.add("show");
@@ -1693,7 +1710,7 @@ function renderMem() {
   const ents = X.entityList(), la = X.memory.lastAction;
   const parts = ents.slice(0, 3).map((e) => esc(e.labels[0]) + " (A" + e.id + ", scene " + (e.seg + 1) + ")");
   if (la) parts.push("last action explained: " + esc(la.desc));
-  $("mem").innerHTML = "<b>Remembering:</b> " + (parts.length ? parts.join(" · ") : "nothing yet") + (X.turns.length ? " · " + X.turns.length + " question" + (X.turns.length > 1 ? "s" : "") : "");
+  $("mem").innerHTML = "<b>Remembering:</b> " + (parts.length ? parts.join("; ") : "nothing yet");
   $("mem").title = $("mem").textContent;
 }
 
@@ -1705,7 +1722,7 @@ function renderSugg() {
   if (key === suggKey) return; suggKey = key;
   const el = $("sugg"); el.innerHTML = ""; el.style.display = ui.sugg ? "flex" : "none";
   if (!ui.sugg) return;
-  if (!av.length) { const s = document.createElement("span"); s.className = "none"; s.textContent = S.playing || S.T > 0 ? "Suggested questions appear when they fit the moment." : "Start the drive to see suggested questions."; el.appendChild(s); }
+  if (!av.length) { const s = document.createElement("span"); s.className = "none"; s.textContent = S.playing || S.T > 0 ? "" : "Start the drive to see suggested questions."; el.appendChild(s); }
   for (const sc of av) { const b = document.createElement("button"); b.textContent = sc.text; b.onclick = () => { if (ui.view === "voice") simulateListen(sc.text, sc.id, "suggested question, simulated speech"); else ask(sc.text, { scriptId: sc.id, origin: "suggested question, clicked" }); }; el.appendChild(b); }
 }
 
@@ -1838,10 +1855,19 @@ $("ptt").onclick = startMic; $("mic").onclick = startMic;
 const V = { words: null, idx: 0, timer: 0, done: true, ttsOn: false };
 function caption(text, userLine, extra, chips) {
   V.words = text.split(/\s+/); V.idx = 0; V.timer = 0; V.done = false; V.ttsOn = !TTS.muted && TTS.ok;
-  const c = $("capS"); c.innerHTML = ""; V.words.forEach((w) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w + " "; c.appendChild(s); });
+  const c = $("capS"); c.innerHTML = ""; const track = document.createElement("div"); track.className = "track"; c.appendChild(track);
+  V.words.forEach((w) => { const s = document.createElement("span"); s.className = "w"; s.textContent = w + " "; track.appendChild(s); });
   if (userLine != null) $("capU").textContent = userLine;
   $("vchanged").textContent = extra || "";
   const b = $("vbased"); b.innerHTML = ""; if (chips && chips.length) b.appendChild(chipsEl(chips));
+}
+// keep the line being spoken as the last of the three visible lines (whole lines, so none is cut)
+function captionFollow(word) {
+  const c = $("capS"), track = c.firstElementChild;
+  if (!word || !track) return;
+  const lineH = parseFloat(getComputedStyle(c).lineHeight) || 30;
+  const below = word.offsetTop + word.offsetHeight - c.clientHeight;
+  track.style.transform = below > 1 ? "translateY(" + -Math.ceil(below / lineH - 0.01) * lineH + "px)" : "";
 }
 function addRecent(kind, text) {
   const r = $("recent"); const d = document.createElement("div"); d.className = "it"; d.innerHTML = "<b></b><span></span>"; d.querySelector("b").textContent = kind; d.querySelector("span").textContent = text; r.prepend(d);
@@ -1849,7 +1875,7 @@ function addRecent(kind, text) {
 }
 function renderHeard(t) {
   const h = $("heard"); h.innerHTML = ""; const e = t.emotion;
-  const s = document.createElement("span"); s.textContent = (e.override ? "You set: " + t.state : "I hear: " + e.state + " (" + pct(e.confidence) + ")" + (t.state !== e.state ? ", answering " + t.state + " style" : "")) + (e.source === "stand-in" ? " (" + EST.STANDIN + ")" : e.channels && e.channels.audio && e.channels.audio.used ? " · voice " + e.channels.audio.bin : "") + " · ";
+  const s = document.createElement("span"); s.textContent = (e.override ? "You set: " + t.state : "I hear: " + e.state + " (" + pct(e.confidence) + ")" + (t.state !== e.state ? ", answering " + t.state + " style" : "")) + (e.source === "stand-in" ? " (stand-in)" : e.channels && e.channels.audio && e.channels.audio.used ? ", voice " + e.channels.audio.bin : "") + " ";
   h.appendChild(s);
   for (const st of EMOS) { const b = document.createElement("button"); b.className = "opt" + (st === t.state ? " sel" : ""); b.textContent = st; b.onclick = () => X.override(t.id, st, false); h.appendChild(b); }
   document.documentElement.style.setProperty("--ringc", "var(--emo-" + t.state + ")");
@@ -1859,33 +1885,38 @@ function renderHeard(t) {
 X.on((type, p) => {
   if (type === "turn") {
     CTX.prepare(p);
+    if (TTS.speaking && TTS.meta && TTS.meta.kind !== "replay") TTS.stop(); // a new question cuts off what the car was still saying
     userMsg(p); renderMem(); suggKey = ""; marker("q", p.T, "You asked: " + p.text);
     renderHeard(p); $("capU").textContent = "“" + p.text + "”"; caption("Got it, looking at " + X.fmtT(p.T) + ".", null);
-    addRecent("You · " + X.fmtT(p.T), p.text);
+    addRecent("You, " + X.fmtT(p.T), p.text);
     if (ui.xFollow) ui.xSel = p.id; renderX();
   } else if (type === "ack") { renderAnswer(p); }
   else if (type === "provisional") {
     renderAnswer(p);
+    if (!isLatest(p)) return; // a newer question was asked: this one stays in the chat, silently
     const msg = p.content.provisional + (p.dueFull - S.E >= 8 && isFinite(p.dueFull) ? " Full answer in about " + Math.round(p.dueFull - S.E) + " seconds." : "");
     caption(msg, null); TTS.speak(msg, { kind: "answer", id: p.id, phase: "provisional" });
   } else if (type === "full" || type === "restyled") {
     if (!p.live || !p.reply) { CTX.prepare(p); p.reply = CTX.reply(p); }
-    renderAnswer(p); renderEmo(p); renderMem(); renderHeard(p);
+    renderAnswer(p); renderEmo(p); renderMem();
+    if (type === "full" && !isLatest(p)) { addRecent("Answer, " + X.fmtT(S.T), X.rendered(p).shown); renderX(); return; } // answered late: not spoken over the newer question
+    renderHeard(p);
     const R = X.rendered(p);
     let extra = "";
-    if (p.stale && p.stale.changed) extra = "Things changed since you asked (" + X.fmtT(p.T) + " → " + X.fmtT(p.stale.atT) + "): " + p.stale.changes.join("; ") + ". Now: " + p.stale.update;
+    if (p.stale && p.stale.changed) extra = "Things changed since you asked (" + X.fmtT(p.T) + " → " + X.fmtT(p.stale.atT) + "): " + p.stale.changes.join("; ") + "." + ((u) => !u ? "" : " " + (/^(now|update)\b/i.test(u) ? u : "Now: " + u))((p.stale.update || "").trim());
     else if (S.mode === "pause" && type === "full") extra = "The car held while I answered (" + Math.max(0, p.arrivedE - p.E).toFixed(0) + " s); nothing changed.";
-    caption(R.shown, "“" + p.text + "” · answer about " + X.fmtT(p.res.drive_T) + " · " + p.state + " style", extra, p.content.chips);
+    caption(R.shown, "“" + p.text + "”", extra, p.content.chips);
     TTS.speak(spokenText(p), { kind: "answer", id: p.id, phase: "full" });
-    addRecent("Answer · " + X.fmtT(S.T), R.shown);
+    addRecent("Answer, " + X.fmtT(S.T), R.shown);
     renderX();
   } else if (type === "override") {
     EST.applyOverride(p.emotion, p.state); CTX.prepare(p);
     if (p.live && p.phase === "restyling") liveRestyle(p); // [live]
     renderEmo(p); renderAnswer(p); renderHeard(p); renderX();
   } else if (type === "proactive") {
-    proactiveMsg(p); caption(p.text, "(offered without being asked)", "", p.chips); addRecent("Offered · " + X.fmtT(p.T), p.text);
-    if (!(TTS.speaking && TTS.meta && TTS.meta.kind === "answer")) TTS.speak(p.text, { kind: "proactive" });
+    proactiveMsg(p); addRecent("Offered, " + X.fmtT(p.T), p.text);
+    const answering = (TTS.speaking && TTS.meta && TTS.meta.kind === "answer") || (V.words && !V.done);
+    if (!answering) { caption(p.text, "(offered without being asked)", "", p.chips); TTS.speak(p.text, { kind: "proactive" }); } // never over an answer
   } else if (type === "segment") {
     const sc = $("scenecard"); sc.innerHTML = "<b>Scene " + (p.i + 1) + " of " + X.segs.length + "</b><br><span class='muted'>" + esc(p.label) + "</span>"; sc.classList.remove("show"); void sc.offsetWidth; sc.classList.add("show");
   } else if (type === "end") { setPlayLabel(); }
@@ -2006,10 +2037,10 @@ const LOG = (function () {
     };
   }
   function readable(o) {
-    const where = (a) => "[" + a.drive_clock + " · scene " + a.scene_number + " " + a.scene + " " + a.scene_time_s.toFixed(1) + " s · " + a.local_time.slice(11) + "] ";
+    const where = (a) => "[" + a.drive_clock + ", scene " + a.scene_number + " " + a.scene + " " + a.scene_time_s.toFixed(1) + " s, " + a.local_time.slice(11) + "] ";
     const rows = o.conversation.map((c) => ({ s: c.at.session_s, line: where(c.at) + c.who[0].toUpperCase() + c.who.slice(1) + (c.origin ? " (" + c.origin + ")" : "") + ": " + c.text }));
     const detail = (a) => a.setting ? ": " + a.setting + " " + a.from + " -> " + a.to : a.set_style ? ": " + a.set_style + " (" + a.turn + ")" : a.title ? ": " + a.title + " at " + X.fmtT(a.of_drive_s) : a.scene ? ": " + a.scene : a.to_clock ? " to " + a.to_clock : a.reason ? " (" + a.reason + ")" : "";
-    for (const a of o.activity) if (a.type !== "car held" && a.type !== "car moving again") rows.push({ s: a.at.session_s, line: where(a.at) + "· " + a.type + detail(a) });
+    for (const a of o.activity) if (a.type !== "car held" && a.type !== "car moving again") rows.push({ s: a.at.session_s, line: where(a.at) + a.type + detail(a) });
     rows.sort((a, b) => a.s - b.s);
     return ["Mock D session " + o.session_id + ", " + o.started.local_time + (o.ended ? " to " + o.ended.local_time.slice(11) : " (open when saved)") + (o.end_reason ? ", ended by: " + o.end_reason : "")].concat(rows.map((x) => x.line));
   }
@@ -2103,7 +2134,7 @@ function doReset() {
   X.reset(); EST.reset(); S.playing = false; S.ended = false;
   if (LIVE) { fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session: BACKEND.session }) }).catch(() => {}); BACKEND.session = Math.random().toString(36).slice(2); } // [live] the backend's memory starts over too
   for (const k in ui.nodes) delete ui.nodes[k];
-  chat.innerHTML = '<div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does. Answers are spoken aloud unless muted.</div>';
+  chat.innerHTML = '<div class="empty" id="chatEmpty">Start the drive, then ask about anything the car does.</div>';
   ["capU", "vchanged", "heard"].forEach((id) => ($(id).textContent = "")); $("capS").innerHTML = ""; $("vbased").innerHTML = ""; $("recent").innerHTML = "";
   document.documentElement.style.removeProperty("--ringc");
   $("toast").classList.remove("show"); $("snap").classList.remove("show");
@@ -2123,7 +2154,7 @@ function renderX() {
   const tabs = $("xTabs"); tabs.innerHTML = "";
   for (const n of XTABS) { const b = document.createElement("button"); b.textContent = n; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", n === ui.xTab); if (n === ui.xTab) b.className = "on"; b.onclick = () => { ui.xTab = n; renderX(); }; tabs.appendChild(b); }
   const sel = $("xTurn"); sel.innerHTML = "";
-  X.turns.forEach((t, i) => { const o = document.createElement("option"); o.value = t.id; o.textContent = "Q" + (i + 1) + " · " + X.fmtT(t.T) + " · " + t.text.slice(0, 40) + (t.text.length > 40 ? "…" : ""); if (t.id === ui.xSel) o.selected = true; sel.appendChild(o); });
+  X.turns.forEach((t, i) => { const o = document.createElement("option"); o.value = t.id; o.textContent = "Q" + (i + 1) + " at " + X.fmtT(t.T) + ": " + t.text.slice(0, 40) + (t.text.length > 40 ? "…" : ""); if (t.id === ui.xSel) o.selected = true; sel.appendChild(o); });
   sel.style.display = X.turns.length ? "" : "none";
   const t = X.turns.find((x) => x.id === ui.xSel) || X.turns[X.turns.length - 1];
   const body = $("xBody");
@@ -2167,7 +2198,7 @@ function wireChart(el) {
     r.addEventListener("mousemove", (ev) => {
       const t = turns[+r.dataset.i], idx = X.turns.indexOf(t) + 1;
       const au = t.emotion.channels.audio;
-      tip.innerHTML = "<b>Q" + idx + " · " + X.fmtT(t.T) + "</b><br>" + EMOS.slice().reverse().map((e) => emoDot(e) + " " + e + " " + pct(t.emotion.belief[e])).join("<br>") + "<br><span class='muted'>words: " + esc(t.emotion.channels.text.label || "not used") + (au && au.used ? " · voice: " + au.bin : "") + " · style: " + t.state + (t.emotion.source === "stand-in" ? " · " + EST.STANDIN : "") + "</span>";
+      tip.innerHTML = "<b>Q" + idx + " at " + X.fmtT(t.T) + "</b><br>" + EMOS.slice().reverse().map((e) => emoDot(e) + " " + e + " " + pct(t.emotion.belief[e])).join("<br>") + "<br><span class='muted'>words: " + esc(t.emotion.channels.text.label || "not used") + (au && au.used ? ", voice: " + au.bin : "") + ", style: " + t.state + (t.emotion.source === "stand-in" ? " (stand-in)" : "") + "</span>";
       const bb = el.getBoundingClientRect(); tip.style.display = "block"; tip.style.left = clamp(ev.clientX - bb.left + 12, 0, bb.width - 170) + "px"; tip.style.top = ev.clientY - bb.top - 10 + "px";
     });
     r.addEventListener("mouseleave", () => (tip.style.display = "none"));
@@ -2180,7 +2211,7 @@ function xEmotion(t) {
   h += "<h3>Belief over the ride</h3>";
   h += '<div class="legend">' + EMOS.map((x) => '<span><i class="sw" style="background:var(--emo-' + x + ')"></i>' + x + "</span>").join("") + '<button class="linkbtn" id="beliefTableBtn" style="margin-left:auto">' + (ui.beliefTable ? "Show chart" : "Show as table") + "</button></div>";
   if (ui.beliefTable) {
-    h += '<table class="t"><tr><th>Q</th><th>asked</th>' + EMOS.map((x) => '<th class="n">' + x + "</th>").join("") + "<th>observed</th><th>style</th></tr>" + X.turns.filter((x) => x.emotion.belief).map((x, i) => "<tr><td>Q" + (i + 1) + "</td><td>" + X.fmtT(x.T) + "</td>" + EMOS.map((k) => '<td class="n">' + pct(x.emotion.belief[k]) + "</td>").join("") + "<td>" + esc(x.emotion.channels.text.label || "–") + (x.emotion.channels.audio && x.emotion.channels.audio.used ? " · voice " + x.emotion.channels.audio.bin : "") + (x.emotion.source === "stand-in" ? " (stand-in)" : "") + "</td><td>" + x.state + "</td></tr>").join("") + "</table>";
+    h += '<table class="t"><tr><th>Q</th><th>asked</th>' + EMOS.map((x) => '<th class="n">' + x + "</th>").join("") + "<th>observed</th><th>style</th></tr>" + X.turns.filter((x) => x.emotion.belief).map((x, i) => "<tr><td>Q" + (i + 1) + "</td><td>" + X.fmtT(x.T) + "</td>" + EMOS.map((k) => '<td class="n">' + pct(x.emotion.belief[k]) + "</td>").join("") + "<td>" + esc(x.emotion.channels.text.label || "–") + (x.emotion.channels.audio && x.emotion.channels.audio.used ? ", voice " + x.emotion.channels.audio.bin : "") + (x.emotion.source === "stand-in" ? " (stand-in)" : "") + "</td><td>" + x.state + "</td></tr>").join("") + "</table>";
   } else h += '<div class="chart">' + beliefChart(t.id) + '<div class="tip"></div></div><div class="muted" style="font-size:12px">Columns: the HMM belief after each question (hover for values, click to inspect). Dots: the style each answer used.</div>';
   const obsCh = e.observations && "speech_text" in e.observations ? "speech_text" : "text", S1 = EST.sensor(obsCh, e.source);
   // a typed question's observation can be the classifier's calibrated probabilities (soft evidence, hmm.py)
@@ -2194,17 +2225,17 @@ function xEmotion(t) {
   h += '</table><div class="muted" style="font-size:12px;margin-top:4px">Prior: the last belief pushed through hmm_parameters.TRANSITIONS. P(words | emotion): ' + (soft ? "the classifier's own probabilities at temperature " + (e.channels.text.temperature || 1).toFixed(2) + " (temperature.json), floored at 1%; the typed matrix is not used" : esc(EST.sensorText(obsCh, e.source))) + (SA ? ". Voice: " + esc((EST.conn.info.audio_sensor.file || "").split("/").pop()) + " (" + esc(EST.conn.info.audio_sensor.status) + "), raised to the channel weight" : "") + ".</div>";
   if (e.channels) {
     const tc = e.channels.text, cues = tc.cues ? EMOS.filter((k) => tc.cues[k] && tc.cues[k].length).map((k) => k + ": " + tc.cues[k].join(", ")).join("; ") : "";
-    const probs = tc.probabilities ? EMOS.map((k) => k + " " + pct(tc.probabilities[k])).join(" · ") : "";
-    h += "<h3>Channels</h3><div class='kv'><div>words (" + esc(tc.sensor) + ")</div><div>" + (tc.label ? "<b>" + esc(tc.label) + "</b> " + pct(tc.probabilities[tc.label]) : "<b>not used</b>") + ' · <span class="' + (e.source === "stand-in" ? "standin" : "muted") + '">' + esc(tc.model) + "</span>" + (probs ? '<br><span class="muted">' + probs + "</span>" : "") + (cues ? '<br><span class="muted">matched ' + esc(cues) + "</span>" : e.source === "stand-in" ? '<br><span class="muted">no cue matched, so calm</span>' : "") + (tc.note ? '<br><span class="muted">' + esc(tc.note) + "</span>" : "") + "</div>";
+    const probs = tc.probabilities ? EMOS.map((k) => k + " " + pct(tc.probabilities[k])).join(", ") : "";
+    h += "<h3>Channels</h3><div class='kv'><div>words (" + esc(tc.sensor) + ")</div><div>" + (tc.label ? "<b>" + esc(tc.label) + "</b> " + pct(tc.probabilities[tc.label]) : "<b>not used</b>") + ' <span class="' + (e.source === "stand-in" ? "standin" : "muted") + '">' + esc(tc.model) + "</span>" + (probs ? '<br><span class="muted">' + probs + "</span>" : "") + (cues ? '<br><span class="muted">matched ' + esc(cues) + "</span>" : e.source === "stand-in" ? '<br><span class="muted">no cue matched, so calm</span>' : "") + (tc.note ? '<br><span class="muted">' + esc(tc.note) + "</span>" : "") + "</div>";
     if (e.heard != null) h += "<div>heard</div><div>" + (e.heard ? "“" + esc(e.heard) + "” <span class='muted'>(" + (e.heard === e.transcript ? "confirmed" : "corrected to “" + esc(e.transcript) + "”") + " by the passenger)</span>" : "<span class='muted'>no words; the passenger typed what they said</span>") + "</div>";
     h += "<div>voice</div><div>";
-    if (au && au.used) h += "<b>" + esc(au.bin) + "</b> tension · arousal " + au.arousal.toFixed(2) + (au.arousal_z != null ? ", z " + (au.arousal_z >= 0 ? "+" : "") + au.arousal_z.toFixed(2) + " vs " + (au.weight < 1 ? "a typical voice (no baseline for you yet)" : "your own first questions") : "") + " · weight " + au.weight + '<br><span class="muted">' + esc((au.cues || []).join("; ")) + " · sensor " + esc(au.sensor_status || "") + "</span>";
+    if (au && au.used) h += "<b>" + esc(au.bin) + "</b> tension, arousal " + au.arousal.toFixed(2) + (au.arousal_z != null ? ", z " + (au.arousal_z >= 0 ? "+" : "") + au.arousal_z.toFixed(2) + " vs " + (au.weight < 1 ? "a typical voice (no baseline for you yet)" : "your own first questions") : "") + ", weight " + au.weight + '<br><span class="muted">' + esc((au.cues || []).join("; ")) + "; sensor " + esc(au.sensor_status || "") + "</span>";
     else h += '<span class="muted">' + esc((au && au.note) || "not used") + "</span>";
     h += "</div></div>";
   }
   if (e.expected_costs) {
     const mx = Math.max(...EMOS.map((x) => e.expected_costs[x]), 0.01);
-    h += "<h3>Expected cost of each style</h3><table class='t'>" + EMOS.map((x) => "<tr><td style='width:90px'>" + x + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i class='" + (x === t.state ? "hi" : "") + "' style='width:" + (e.expected_costs[x] / mx) * 100 + "%'></i></div><span style='min-width:74px;text-align:right'>" + e.expected_costs[x].toFixed(2) + (x === t.state ? " · used" : "") + "</span></div></td></tr>").join("") + "</table><div class='muted' style='font-size:12px;margin-top:4px'>Cost 5 for answering an anxious passenger in another style, 1 for any other mismatch (speech/style.py); the lowest expected cost wins unless you override.</div>";
+    h += "<h3>Expected cost of each style</h3><table class='t'>" + EMOS.map((x) => "<tr><td style='width:90px'>" + x + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i class='" + (x === t.state ? "hi" : "") + "' style='width:" + (e.expected_costs[x] / mx) * 100 + "%'></i></div><span style='min-width:74px;text-align:right'>" + e.expected_costs[x].toFixed(2) + (x === t.state ? " (used)" : "") + "</span></div></td></tr>").join("") + "</table><div class='muted' style='font-size:12px;margin-top:4px'>Cost 5 for answering an anxious passenger in another style, 1 for any other mismatch (speech/style.py); the lowest expected cost wins unless you override.</div>";
   }
   h += "<h3>Override</h3><div class='chips'>" + EMOS.map((x) => '<button class="opt' + (x === t.state ? " sel" : "") + '" data-ov="' + x + '">' + emoDot(x) + " " + x + "</button>").join("") + "</div><label style='display:flex;gap:6px;margin-top:6px'><input type='checkbox' id='xpin' " + (S.pinnedState ? "checked" : "") + "> keep for the next questions</label><div class='muted' style='font-size:12px;margin-top:4px'>The answer is re-written with the same evidence; the override is logged as a label for evaluating the estimator.</div>";
   return h;
@@ -2214,9 +2245,9 @@ function xMemory(t) {
   const c = t.context, r = c.resolved;
   let h = "<h3>What this question was resolved to</h3><div class='kv'><div>road user</div><div><b>" + (r.agent_id != null ? "Agent " + r.agent_id : "our car") + "</b> <span class='srcpill'>" + r.agent_source + "</span><br><span class='muted'>" + esc(CTX.AGENT_SRC[r.agent_source]) + "</span></div><div>moment</div><div><b>" + r.seconds + " s</b> of " + esc(t.res.scene) + " (drive " + X.fmtT(t.res.drive_T) + ") <span class='srcpill'>" + r.frame_source + "</span><br><span class='muted'>" + esc(CTX.FRAME_SRC[r.frame_source]) + "</span></div></div>";
   h += "<h3>Resolution trace</h3><pre>" + esc((t.resolution.trace || []).join("\n")) + "</pre>";
-  h += "<h3>Focus before this question</h3><div class='kv'><div>road user</div><div>" + (c.focus.agent_id != null ? "Agent " + c.focus.agent_id : "–") + "</div><div>moment</div><div>" + (c.focus.seconds != null ? c.focus.seconds + " s of " + esc(c.focus.scene) : "–") + "</div><div>question type</div><div>" + esc(c.focus.category ? c.focus.category + " · " + c.focus.subcategory : "–") + "</div></div>";
+  h += "<h3>Focus before this question</h3><div class='kv'><div>road user</div><div>" + (c.focus.agent_id != null ? "Agent " + c.focus.agent_id : "–") + "</div><div>moment</div><div>" + (c.focus.seconds != null ? c.focus.seconds + " s of " + esc(c.focus.scene) : "–") + "</div><div>question type</div><div>" + esc(c.focus.category ? c.focus.category + ", " + c.focus.subcategory : "–") + "</div></div>";
   const ents = Object.entries(c.entities);
-  h += "<h3>Road users in memory (keyed scene:agent)</h3>" + (ents.length ? "<table class='t'><tr><th>key</th><th>called</th><th>turns</th></tr>" + ents.map(([k, v]) => "<tr><td><span class='srcpill'>" + k + "</span></td><td>" + esc(v.labels.join(" · ")) + "</td><td>" + esc(v.mentioned_in_turns.join(", ")) + "</td></tr>").join("") + "</table><div class='muted' style='font-size:12px;margin-top:4px'>Ids repeat across scenes (scene 1 and 2 both have an agent 2), so memory never keys by id alone.</div>" : "<p class='muted'>none yet</p>");
+  h += "<h3>Road users in memory (keyed scene:agent)</h3>" + (ents.length ? "<table class='t'><tr><th>key</th><th>called</th><th>turns</th></tr>" + ents.map(([k, v]) => "<tr><td><span class='srcpill'>" + k + "</span></td><td>" + esc(v.labels.join("; ")) + "</td><td>" + esc(v.mentioned_in_turns.join(", ")) + "</td></tr>").join("") + "</table><div class='muted' style='font-size:12px;margin-top:4px'>Ids repeat across scenes (scene 1 and 2 both have an agent 2), so memory never keys by id alone.</div>" : "<p class='muted'>none yet</p>");
   h += "<h3>Last explained ego action</h3><p>" + esc(c.last_explained_action || "none") + "</p>";
   h += "<h3>What changed since the last question</h3><p>" + esc(c.update || "nothing (or this is the first question)") + "</p>";
   if (c.events_since_last_turn.length) h += "<h3>Drive events since the last question</h3><ul style='margin:0;padding-left:18px'>" + c.events_since_last_turn.map((e) => "<li>" + X.fmtT(e.drive_s) + " " + esc(e.event) + "</li>").join("") + "</ul>";
@@ -2236,7 +2267,7 @@ function xPrompt(t) {
 }
 // ---- Evidence tab
 function xEvidence(t) {
-  let h = "<div class='kv'><div>X-CPS category</div><div><b>" + esc(t.cat) + "</b> · " + esc(t.sub) + "</div><div>answer status</div><div>" + esc(t.phase === "full" ? (t.reply && t.reply.status) || "ok" : "pending (" + t.phase + ")") + "</div></div>";
+  let h = "<div class='kv'><div>X-CPS category</div><div><b>" + esc(t.cat) + "</b>, " + esc(t.sub) + "</div><div>answer status</div><div>" + esc(t.phase === "full" ? (t.reply && t.reply.status) || "ok" : "pending (" + t.phase + ")") + "</div></div>";
   h += "<h3>Based on</h3>" + (t.content.chips && t.content.chips.length ? "<div class='chips'>" + t.content.chips.map((c) => "<button data-snap='" + c.T + "' data-title='" + esc(c.label) + "'>" + esc(c.label) + ": " + esc(c.value) + " ↗</button>").join("") + "</div>" : "<p class='muted'>none</p>");
   h += "<h3>Evidence handed to the answer prompt</h3><pre>" + esc(JSON.stringify(t.evidence, null, 1)) + "</pre>";
   if (t.reply) h += "<details style='margin-top:12px'><summary>Backend reply (integration.session.Session.ask shape)</summary><pre>" + esc(JSON.stringify(t.reply, null, 1)) + "</pre></details>";
@@ -2265,8 +2296,12 @@ function xPipeline(t) {
   const tot = t.plan.reduce((a, p) => a + p[1], 0), mx = Math.max(...t.plan.map((p) => p[1]), 0.01);
   let h = xEmotionTimings(t);
   h += "<h3>Where the answer's wait went (" + (t.live ? "measured on the backend" : "simulated, latency × " + S.latencyScale) + ")</h3><table class='t'>" + t.plan.map((p) => "<tr><td style='width:46%'>" + esc(p[0]) + "</td><td><div style='display:flex;gap:6px;align-items:center'><div class='hbar' style='flex:1'><i style='width:" + (p[1] / mx) * 100 + "%'></i></div><span style='min-width:46px;text-align:right'>" + p[1].toFixed(1) + " s</span></div></td></tr>").join("") + "<tr><td><b>total</b></td><td style='text-align:right'><b>" + tot.toFixed(1) + " s</b></td></tr></table>";
-  h += "<h3>On the drive clock</h3><div class='kv'><div>asked</div><div>" + X.fmtT(t.T) + "</div><div>full answer</div><div>" + (t.arrivedT != null ? X.fmtT(t.arrivedT) : "pending") + "</div><div>drive went on for</div><div>" + (t.arrivedT != null ? (t.arrivedT - t.T).toFixed(1) + " s" + (S.mode === "pause" ? " (car held)" : "") : "…") + "</div><div>driving context</div><div>" + t.F.ctx.level + " · " + esc(X.LEVEL_RULE[t.F.ctx.level]) + "</div><div>staleness check</div><div>" + (t.stale ? (t.stale.changed ? esc(t.stale.changes.join("; ")) : "no material change") : "on arrival") + "</div></div>";
+  h += "<h3>On the drive clock</h3><div class='kv'><div>asked</div><div>" + X.fmtT(t.T) + "</div><div>full answer</div><div>" + (t.arrivedT != null ? X.fmtT(t.arrivedT) : "pending") + "</div><div>drive went on for</div><div>" + (t.arrivedT != null ? (t.arrivedT - t.T).toFixed(1) + " s" + (S.mode === "pause" ? " (car held)" : "") : "…") + "</div><div>driving context</div><div>" + t.F.ctx.level + ": " + esc(X.LEVEL_RULE[t.F.ctx.level]) + "</div><div>staleness check</div><div>" + (t.stale ? (t.stale.changed ? esc(t.stale.changes.join("; ")) : "no material change") : "on arrival") + "</div></div>";
   if (t.live && t.reply && t.reply.llm_calls != null) h += "<h3>Language model</h3><div class='kv'><div>answered by</div><div>" + esc(t.reply.source || "") + "</div><div>calls</div><div>" + t.reply.llm_calls + " (" + (t.reply.cache_hits || 0) + " from cache)</div><div>tokens</div><div>" + (t.reply.prompt_tokens || 0) + " in, " + (t.reply.completion_tokens || 0) + " out</div><div>cost</div><div>$" + (+t.reply.cost_usd || 0).toFixed(4) + "</div></div>";
+  if (t.live && t.reply && t.reply.scoring && t.reply.scoring.seconds != null) {
+    const sc = t.reply.scoring, lat = t.reply.latency_s || 0;
+    h += "<h3>Precomputing</h3><div class='kv'><div>this answer</div><div>" + X.r1(lat) + " s</div><div>X-CPS scoring of this moment</div><div>" + X.r1(sc.seconds) + " s, " + (sc.precomputed ? "done before the ride" : "done now, while you waited") + "</div>" + (sc.precomputed ? "<div>without precomputing</div><div>about " + Math.round(lat + sc.seconds) + " s</div>" : "") + "</div>";
+  }
   if (!t.live) h += "<h3>Measured on the real pipeline</h3><p class='muted' style='margin-top:0'>integration/README.md (red_light, a moment not seen before): reading the question 5.6 s (two calls, sent together), X-CPS evidence 23.8 s (almost all attribution; precompute.py moves it before the demo), our answer 3.2 s; about $0.003 per answer.</p>";
   return h;
 }
@@ -2288,25 +2323,25 @@ function frame(now) {
   if (V.words && !V.done) {
     V.timer += dt; const per = V.ttsOn ? 0.3 : 0.12, ws = $("capS").querySelectorAll(".w");
     while (V.timer > per && V.idx < ws.length) { ws[V.idx].classList.add("on"); V.idx++; V.timer -= per; }
-    if (V.idx >= ws.length || (V.ttsOn && !TTS.speaking && V.timer > 1.5)) { ws.forEach((w) => w.classList.add("on")); V.done = true; }
+    if (V.idx >= ws.length || (V.ttsOn && !TTS.speaking && V.timer > 1.5)) { ws.forEach((w) => w.classList.add("on")); V.idx = ws.length; V.done = true; }
+    captionFollow(ws[V.idx - 1]);
   }
   const hl = new Set(X.entityList().slice(0, 2).map((e) => e.key));
   const r = drawRoadView($("bev"), S.T, { highlight: hl, egoY: 0.7, zoom });
   if (r) {
     const F = r.F;
-    $("spd").textContent = X.mph(F.ego.v); $("spd2").textContent = X.r1(F.ego.v) + " m/s" + (Math.abs(F.ego.accel) > 0.6 ? " · " + (F.ego.accel > 0 ? "+" : "") + F.ego.accel.toFixed(1) + " m/s²" : "");
+    $("spd").textContent = X.mph(F.ego.v); $("spd2").textContent = X.r1(F.ego.v) + " m/s" + (Math.abs(F.ego.accel) > 0.6 ? ", " + (F.ego.accel > 0 ? "+" : "") + F.ego.accel.toFixed(1) + " m/s²" : "");
     const c = $("ctx"); c.textContent = CTX_WORD[F.ctx.level] + (F.ctx.events.length ? ": " + F.ctx.events[0].title : ""); c.className = "ctx" + (F.ctx.level === "active" ? " active" : "");
-    $("seglabel").textContent = "Scene " + (F.seg.i + 1) + "/" + X.segs.length + ": " + F.seg.label + " · " + (F.f / 10).toFixed(1) + " s";
-    $("segcap").textContent = "scene " + (F.seg.i + 1) + " · " + F.seg.id;
+    $("seglabel").textContent = "Scene " + (F.seg.i + 1) + "/" + X.segs.length + ": " + F.seg.label;
     // traffic light HUD: only when the scene commands a state
     const lt = $("light"), cmd = r.cmd;
     if (r.hasLight && (cmd === "red" || cmd === "green" || cmd === "yellow")) {
       lt.classList.add("show");
       lt.querySelectorAll(".lamp i").forEach((i) => i.classList.toggle("on", i.classList.contains(cmd[0])));
-      $("lightT").textContent = cmd[0].toUpperCase() + cmd.slice(1) + " light" + (r.nextStop ? " · " + (r.nextStop.d > 2.4 ? Math.round(r.nextStop.d - 2.4) + " m ahead" : "passed") : "");
-      $("lightS").textContent = F.seg.scene.lights ? "recorded in the nuPlan log" : "commanded · detector red p " + F.light.p.toFixed(2);
+      $("lightT").textContent = cmd[0].toUpperCase() + cmd.slice(1) + " light" + (r.nextStop ? ", " + (r.nextStop.d > 2.4 ? Math.round(r.nextStop.d - 2.4) + " m ahead" : "passed") : "");
+      $("lightS").textContent = F.seg.scene.lights ? "recorded in the nuPlan log" : "detector: red " + Math.round(F.light.p * 100) + "%";
     } else lt.classList.remove("show");
-    if (F.seg.i !== lastSeg) { lastSeg = F.seg.i; $("maptag").firstChild.textContent = r.onMap ? "Map: " + r.B.map.name + " · " : "No map for this scene: straight road (illustrative) · "; }
+    if (F.seg.i !== lastSeg) { lastSeg = F.seg.i; $("maptag").firstChild.textContent = r.onMap ? "Map: " + r.B.map.name + " " : "No map for this scene: straight road (illustrative) "; }
   }
   LOG.tick();
   $("hold").textContent = S.holdReason ? "Car held: " + S.holdReason.replace(/^car held /, "") : "";
@@ -2319,7 +2354,7 @@ function frame(now) {
   let st = "idle"; if (MIC.listening) st = "listening"; else if (MIC.processing || EMO.pending) st = "hearing"; else if (MIC.confirming) st = "confirm"; else if ((TTS.speaking) || (V.words && !V.done)) st = "speaking"; else if (pend.length) st = "thinking";
   $("orb").className = "orb " + (st === "hearing" ? "thinking" : st === "confirm" ? "listening" : st);
   const etas = pend.filter((t) => isFinite(t.dueFull)).map((t) => t.dueFull - S.E);
-  $("vstatus").textContent = st === "listening" ? "Listening…" : st === "hearing" ? (MIC.processing ? "Working out what you said and how you said it…" : "Reading how you asked…") : st === "confirm" ? "Is that what you asked?" + (S.mode === "pause" ? " (car held)" : "") : st === "speaking" ? "Speaking" + (TTS.muted ? " (muted, captions only)" : "") : st === "thinking" ? "Thinking" + (etas.length ? " · full answer in ~" + Math.ceil(Math.max(0, Math.min(...etas))) + " s" : "") + (S.mode === "pause" ? " (car held)" : " (still driving)") : S.ended ? "Drive finished" : S.playing ? "Idle, watching the road" : "Paused";
+  $("vstatus").textContent = st === "listening" ? "Listening…" : st === "hearing" ? (MIC.processing ? "Working out what you said and how you said it…" : "Reading how you asked…") : st === "confirm" ? "Is that what you asked?" + (S.mode === "pause" ? " (car held)" : "") : st === "speaking" ? "Speaking" + (TTS.muted ? " (muted, captions only)" : "") : st === "thinking" ? "Thinking" + (etas.length ? ", about " + Math.ceil(Math.max(0, Math.min(...etas))) + " s" : "") + (S.mode === "pause" ? " (car held)" : "") : S.ended ? "Drive finished" : S.playing ? "Watching the road" : "Paused";
   if (S.ended !== ui.ended || S.playing !== ui.playing) { ui.ended = S.ended; ui.playing = S.playing; setPlayLabel(); }
   renderSugg(); if (MIC.processing && $("pttL").textContent !== "Working…") renderMicBtns(); else if (!MIC.processing && !MIC.listening && $("pttL").textContent === "Working…") renderMicBtns();
   requestAnimationFrame(frame);

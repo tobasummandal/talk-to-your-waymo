@@ -56,6 +56,10 @@ DATA_FILES = [
     "emotion_classifier/saved_models/gpt2_plain/model.safetensors",  # the system's emotion classifier
     "emotion_classifier/saved_models/gpt2/model.safetensors",        # Kate's original, for the dashboard
 ]
+# The GPT-2 weights (~1 GB together): too large for Railway's upload, so on Railway they live on the
+# service's volume instead (integration/railway_start.py, docs/RAILWAY.md). With the environment
+# variable TTYW_WEIGHTS_ON_VOLUME=1 (the Dockerfile sets it), place_data does not ask for them.
+WEIGHT_FILES = [f for f in DATA_FILES if f.endswith("model.safetensors")]
 TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 
 
@@ -90,7 +94,7 @@ def install_packages(gpu: bool) -> None:
     py = sys.executable
     say(f"Installing the packages into {sys.prefix} (several minutes the first time) ...")
     run([py, "-m", "pip", "install", "--upgrade", "pip"])
-    torch = [py, "-m", "pip", "install", "torch>=2.2"]
+    torch = [py, "-m", "pip", "install", "torch>=2.2", "torchvision"]  # together: a matching pair
     if sys.platform.startswith("linux") and not gpu:
         torch += ["--index-url", TORCH_CPU_INDEX]  # Linux's default build carries CUDA (several GB)
     run(torch)
@@ -154,8 +158,16 @@ def download(url: str, to: Path) -> None:
     part.replace(to)
 
 
+def data_files() -> list:
+    """The bundle's files this install needs: all of them, or all but the GPT-2 weights on Railway."""
+    if os.environ.get("TTYW_WEIGHTS_ON_VOLUME") == "1":
+        return [f for f in DATA_FILES if f not in WEIGHT_FILES]
+    return list(DATA_FILES)
+
+
 def place_data(given: str | None) -> None:
-    missing = [f for f in DATA_FILES if not (ROOT / f).is_file()]
+    wanted = data_files()
+    missing = [f for f in wanted if not (ROOT / f).is_file()]
     zpath = find_zip(given)
     if zpath is None:
         url = given if given and given.startswith(("http://", "https://")) else DATA_URL
@@ -174,7 +186,7 @@ def place_data(given: str | None) -> None:
         except KeyError:
             sys.exit(f"{zpath} has no {MANIFEST}: not a talk-to-your-waymo data bundle")
         files = manifest["files"]
-        for name in DATA_FILES:
+        for name in wanted:
             if name not in files:
                 sys.exit(f"{zpath} lacks {name}: make it again with integration/make_bundles.py")
             want, target = files[name], ROOT / name

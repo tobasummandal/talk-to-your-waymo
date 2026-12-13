@@ -26,12 +26,9 @@
   const sceneOfT = (h, T) => { const s = h.segs.find((x) => T >= x.t0 && T < x.t0 + x.dur) || h.segs[h.segs.length - 1]; return s; };
 
   function fastPath(F, h) {
-    // what the car can say at once, from the recorded drive (INTEGRATION.md 6: provisional answer)
-    const parts = ["Right now we're at " + h.r1(F.ego.v) + " m/s (" + h.mph(F.ego.v) + " mph)"];
-    if (F.lead) parts.push("the vehicle ahead in our lane is " + F.lead.fwd.toFixed(0) + " m away");
-    else if (F.nearest) parts.push("the closest road user is " + F.nearest.dist.toFixed(0) + " m away, " + h.sideWord(F.nearest));
-    if (F.ctx.events.length) parts.push(F.ctx.events.map((e) => e.title.toLowerCase()).join(", "));
-    return parts.join("; ") + ".";
+    // what the car says at once while the real answer is written (INTEGRATION.md 6: provisional
+    // answer): a holding line, not numbers; the numbers are in the chips below it
+    return "One moment, let me check.";
   }
   function chipsAt(F, h) {
     const c = [h.chip("our speed", h.r1(F.ego.v) + " m/s", F.T)];
@@ -40,7 +37,7 @@
     return c;
   }
   function pending(F, h) {
-    const wait = "Waiting for the full answer (X-CPS + " + ((MD.live.info || {}).answer_model || "the language model") + ").";
+    const wait = "Checking what happened.";
     return {
       provisional: fastPath(F, h), calm: wait, curious: wait, anxious: wait, confused: wait,
       chips: chipsAt(F, h),
